@@ -3,11 +3,11 @@ package com.kitsuneeesan.jadwalshalat
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Outline
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -16,7 +16,7 @@ import kotlin.concurrent.thread
 
 /**
  * Debug only: marketing shots for the README / social posts.
- *   adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene night|day|logo|quran
+ *   adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene night|day|quran
  */
 class ShowcaseActivity : Activity() {
     private val dp by lazy { resources.displayMetrics.density }
@@ -29,24 +29,9 @@ class ShowcaseActivity : Activity() {
         setContentView(root)
         window.insetsController?.hide(WindowInsets.Type.systemBars())
         when (val scene = intent.getStringExtra("scene") ?: "night") {
-            "logo" -> logo(root)
             "quran" -> quran(root)
             else -> widgets(root, night = scene == "night")
         }
-    }
-
-    private fun logo(root: FrameLayout) {
-        root.setBackgroundColor(Color.WHITE)
-        val tile = FrameLayout(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF3E8E5E.toInt(), 0xFF1A7F86.toInt()),
-            ).apply { cornerRadius = 56 * dp }
-        }
-        tile.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_mosque)
-            setColorFilter(Color.WHITE)
-        }, FrameLayout.LayoutParams(px(130f), px(130f), Gravity.CENTER))
-        root.addView(tile, FrameLayout.LayoutParams(px(220f), px(220f), Gravity.CENTER))
     }
 
     /** The Quran widget at 4x2 and 4x1 (both transparent) on the night wallpaper. */
@@ -82,32 +67,45 @@ class ShowcaseActivity : Activity() {
                 if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         }
         val themed = createConfigurationContext(config)
-        val width = resources.displayMetrics.widthPixels / dp - 32
-        val half = (width - 14) / 2
+        // One UI Home's real widget sizes (dp): 4 / 3 / 2 columns are 334 / 245 / 156 wide, 1 / 2 rows 72 / 182 tall.
+        // Centred: the 4x2 card, the 4x1 row, the 2x3 beside the 2x2 over the 2x1, and the 3x2 clock underneath
+        // (778dp in all), so the README images are crops at fixed offsets.
+        val width = 334f
+        val half = 156f
+        val gap = 22f
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(grid, FrameLayout.LayoutParams(px(width), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
         thread {
-            // Order matches BaseWidget.SIZES: tiny, row, small, tall, card.
-            val (tiny, row, small, tall, card) = BaseWidget.previews(themed).map { it.second }
+            // Order matches BaseWidget.SIZES: tiny, row, small, tall, clock, card.
+            val all = BaseWidget.previews(themed).map { it.second }
+            val (tiny, row, small, tall, clock) = all
+            val card = all[5]
             runOnUiThread {
                 fun slot(parent: LinearLayout, rv: android.widget.RemoteViews, w: Float, h: Float, top: Float = 0f) {
                     val frame = FrameLayout(themed)
                     frame.addView(rv.apply(themed, frame))
+                    // The shape One UI Home clips widgets to: a 1-row widget is a pill, taller ones get 24dp corners.
+                    val radius = px(if (h <= 72f) h / 2 else 24f).toFloat()
+                    frame.outlineProvider = object : ViewOutlineProvider() {
+                        override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, radius)
+                    }
+                    frame.clipToOutline = true
                     parent.addView(frame, LinearLayout.LayoutParams(px(w), px(h)).apply { topMargin = px(top) })
                 }
-                slot(grid, card, width, 190f)
-                slot(grid, row, width, 86f, 14f)
+                slot(grid, card, width, 182f)
+                slot(grid, row, width, 72f, gap)
                 val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                grid.addView(bottom, LinearLayout.LayoutParams(px(width), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(14f) })
+                grid.addView(bottom, LinearLayout.LayoutParams(px(width), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(gap) })
                 val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 bottom.addView(left)
-                bottom.addView(View(this), LinearLayout.LayoutParams(px(14f), 1))
+                bottom.addView(View(this), LinearLayout.LayoutParams(px(gap), 1))
                 bottom.addView(right)
-                slot(left, tall, half, 300f)
-                slot(right, small, half, 190f)
-                slot(right, tiny, half, 96f, 14f)
+                slot(left, tall, half, 182f + gap + 72f)
+                slot(right, small, half, 182f)
+                slot(right, tiny, half, 72f, gap)
+                slot(grid, clock, 245f, 182f, gap)
             }
         }
     }
