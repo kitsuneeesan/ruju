@@ -1,0 +1,8 @@
+<!-- Dial of the 3x2 widget's AnalogClock: a faint disc with hour ticks. AnalogClock draws it (and the hands)
+     at this size, so it must match DIAL in PrayerWidget.kt; the prayer markers sit on it at their hours. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="136dp" android:height="136dp" android:viewportWidth="136" android:viewportHeight="136">
+    <path android:pathData="M2,68A66,66 0 1,1 134,68A66,66 0 1,1 2,68Z" android:fillColor="@color/w_divider" />
+    <path android:pathData="M68.00,12.00L68.00,6.00M124.00,68.00L130.00,68.00M68.00,124.00L68.00,130.00M12.00,68.00L6.00,68.00" android:strokeColor="@color/w_muted" android:strokeWidth="2.6" android:strokeLineCap="round" />
+    <path android:pathData="M97.25,17.34L99.00,14.31M118.66,38.75L121.69,37.00M118.66,97.25L121.69,99.00M97.25,118.66L99.00,121.69M38.75,118.66L37.00,121.69M17.34,97.25L14.31,99.00M17.34,38.75L14.31,37.00M38.75,17.34L37.00,14.31" android:strokeColor="@color/w_muted" android:strokeWidth="1.8" android:strokeLineCap="round" />
+</vector>

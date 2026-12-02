@@ -1,24 +1,36 @@
 <resources>
-    <!-- Launcher icon / app -->
-    <color name="bg">#F7F5F0</color>
+    <!-- Base colour of the line icons (ic_*); every use tints them. -->
     <color name="green">#4F6F52</color>
 
-    <!-- Widget, light theme: milky frosted glass with dark text. Dark overrides in values-night. -->
-    <color name="w_base">#8CFFFFFF</color>
-    <color name="w_sheen_start">#73FFFFFF</color>
-    <color name="w_sheen_end">#0DFFFFFF</color>
-    <color name="w_stroke">#B3FFFFFF</color>
+    <!--
+        Widget, light theme: dark text on a light panel. Dark overrides in values-night; on Android 12+ the accent
+        and the panel tint follow the phone's colour palette (values-v31, values-night-v31).
+        Like One UI's widget opacity, the panel is the theme's surface colour (w_solid) at one of four levels,
+        picked in Settings: 55%, 70%, 85% (res/color/w_panel_*) or solid. One UI Home blurs the wallpaper under
+        the see-through ones (see setPanel in PrayerWidget.kt).
+    -->
+    <color name="w_solid">#FFFAFAFA</color>
     <color name="w_text">#1E2320</color>
     <color name="w_muted">#A61E2320</color>
     <color name="w_accent">#2F6B45</color>
     <color name="w_icon">#B31E2320</color>
     <color name="w_divider">#1F1E2320</color>
     <color name="w_track">#261E2320</color>
-    <color name="w_active_bg">#73FFFFFF</color>
-    <color name="w_active_stroke">#CCFFFFFF</color>
     <color name="w_warn">#C98A12</color>
     <color name="w_late">#D64541</color>
     <color name="w_shadow">#00000000</color>
     <!-- Text shadow for the Quran widgets, which have no panel behind them (same in light and dark). -->
     <color name="q_shadow">#73000000</color>
+    <!-- Darkens a picture behind the Quran widget so its white text stays readable. -->
+    <color name="q_scrim">#4D000000</color>
+
+    <!-- Settings screens. -->
+    <color name="ui_bg">#F2F4F2</color>
+    <color name="ui_card">#FFFFFF</color>
+    <color name="ui_text">#1A1C1A</color>
+    <color name="ui_muted">#6E736F</color>
+    <color name="ui_line">#14000000</color>
+    <color name="ui_track">#2E000000</color>
+    <color name="ui_thumb">#FFFFFF</color>
+    <color name="ui_on_accent">#FFFFFF</color>
 </resources>

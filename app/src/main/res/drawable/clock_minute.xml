@@ -1,0 +1,6 @@
+<!-- Minute hand, with the centre cap on top of both hands. Same size as clock_face. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="136dp" android:height="136dp" android:viewportWidth="136" android:viewportHeight="136">
+    <path android:pathData="M68,68V18" android:strokeColor="@color/w_text" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M63.5,68A4.5,4.5 0 1,1 72.5,68A4.5,4.5 0 1,1 63.5,68Z" android:fillColor="@color/w_accent" />
+</vector>

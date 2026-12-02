@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- widgetStyle/widgetSize: Samsung One UI attributes (attrs.xml); with them its home screen blurs the wallpaper
+     under the widget's see-through @android:id/background. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:minWidth="110dp" android:minHeight="110dp"
     android:minResizeWidth="100dp" android:minResizeHeight="50dp"
     android:targetCellWidth="2" android:targetCellHeight="2"
@@ -8,4 +11,5 @@
     android:initialLayout="@layout/w_small" android:previewLayout="@layout/w_small"
     android:configure="com.kitsuneeesan.jadwalshalat.MainActivity"
     android:widgetFeatures="reconfigurable"
-    android:widgetCategory="home_screen|keyguard" />
+    android:widgetCategory="home_screen|keyguard"
+    app:widgetStyle="colorful" app:widgetSize="small|wideSmall|medium|large" />
