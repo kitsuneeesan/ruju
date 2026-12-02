@@ -1,0 +1,5 @@
+<!-- Hour hand (pointing at 12; AnalogClock rotates it about the centre). Same size as clock_face. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="136dp" android:height="136dp" android:viewportWidth="136" android:viewportHeight="136">
+    <path android:pathData="M68,68V38" android:strokeColor="@color/w_text" android:strokeWidth="5" android:strokeLineCap="round" />
+</vector>

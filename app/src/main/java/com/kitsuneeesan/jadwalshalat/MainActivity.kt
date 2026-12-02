@@ -3,37 +3,47 @@ package com.kitsuneeesan.jadwalshalat
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
+import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.Spinner
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.concurrent.thread
 
-/** Widget settings: shown when a widget is added and from the widget's "Settings" (reconfigure). */
+/** Settings: shown when a prayer widget is added and from the widget's "Settings" (reconfigure). */
 class MainActivity : Activity() {
-    private lateinit var auto: Switch
-    private lateinit var province: Spinner
-    private lateinit var city: Spinner
-    private lateinit var save: Button
-    private lateinit var background: Button
-    private lateinit var exactAlarm: Button
+    private val ui by lazy { Ui(this) }
+    private lateinit var place: TextView
     private lateinit var status: TextView
+    private lateinit var today: LinearLayout
+    private lateinit var auto: Switch
+    private lateinit var province: TextView
+    private lateinit var city: TextView
+    private lateinit var manual: List<View>
+    private lateinit var background: View
+    private lateinit var mock: LinearLayout
+    private lateinit var mockName: TextView
+    private lateinit var mockTime: TextView
+    private lateinit var mockIn: TextView
+    private lateinit var exactAlarm: View
 
-    private val prayerKeys = Shalat.KEYS
-    private val prayerLabels = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya)
+    private val labels = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya)
+    private val icons = intArrayOf(R.drawable.ic_subuh, R.drawable.ic_dzuhur, R.drawable.ic_ashar, R.drawable.ic_maghrib, R.drawable.ic_isya)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,48 +51,74 @@ class MainActivity : Activity() {
         val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
 
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-        fun label(text: String, size: Float = 14f) = TextView(this).apply { this.text = text; textSize = size; setPadding(0, pad / 2, 0, 0) }
-        fun button(text: Int, onClick: () -> Unit) = Button(this).apply { setText(text); setOnClickListener { onClick() } }.also(col::addView)
+        // Header: where, then today's times with the next prayer picked out.
+        val page = ui.page()
+        page.addView(ui.title(R.string.app_name))
+        place = ui.text(Shalat.location(this).let { (p, k) -> "$k, $p" }, 15f, R.color.ui_muted).apply {
+            val pin = getDrawable(R.drawable.ic_pin)!!.mutate().apply { setBounds(0, 0, ui.px(16), ui.px(16)); setTint(getColor(R.color.ui_muted)) }
+            setCompoundDrawablesRelative(pin, null, null, null)
+            compoundDrawablePadding = ui.px(6)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ui.px(8), ui.px(8), ui.px(8), 0)
+        }
+        page.addView(place)
+        status = ui.text("", 13f, R.color.w_accent).apply { setPadding(ui.px(8), ui.px(6), ui.px(8), 0); visibility = View.GONE }
+        page.addView(status)
+        today = LinearLayout(this).apply {
+            setPadding(ui.px(8), ui.px(8), ui.px(8), ui.px(8))
+            background = ui.rounded(R.color.ui_card)
+            visibility = View.GONE // until the times are in
+        }
+        page.addView(today, ui.spaced(20))
 
-        col.addView(label(getString(R.string.app_name), 24f))
+        val location = ui.section(page, R.string.section_location)
         auto = Switch(this).apply {
-            setText(R.string.auto_location)
-            textSize = 16f
-            setPadding(0, pad, 0, 0)
             isChecked = Shalat.isAuto(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Shalat.setAuto(this@MainActivity, on); applyMode() }
-        }.also(col::addView)
-        col.addView(label(getString(R.string.province)))
-        province = Spinner(this).also(col::addView)
-        col.addView(label(getString(R.string.city)))
-        city = Spinner(this).also(col::addView)
-        save = button(R.string.save) {
-            val p = province.selectedItem as? String
-            val k = city.selectedItem as? String
-            if (p != null && k != null) { Shalat.saveLocation(this, p, k); refresh() }
         }
-        background = button(R.string.background_location) {
+        location.addView(ui.row(getString(R.string.auto_location), getString(R.string.auto_location_hint), R.drawable.ic_pin, auto) { auto.toggle() })
+        province = ui.value()
+        city = ui.value()
+        manual = listOf(
+            ui.row(getString(R.string.province), end = province) { pickProvince() },
+            ui.row(getString(R.string.city), end = city) { pickCity(Shalat.location(this).first) },
+        )
+        manual.forEach(location::addView)
+        background = ui.row(getString(R.string.background_location), end = ui.value()) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2)
         }
-        exactAlarm = button(R.string.exact_alarm) {
+        location.addView(background)
+
+        val look = ui.section(page, R.string.bg_title)
+        look.addView(opacityPreview(), LinearLayout.LayoutParams(MATCH_PARENT, ui.px(184)))
+        look.addView(opacitySlider())
+        exactAlarm = ui.row(getString(R.string.exact_alarm), end = ui.value()) {
             startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
         }
-        col.addView(label(getString(R.string.quran), 18f))
-        val quranButton = button(R.string.save_quran) {}
-        quranButton.setOnClickListener { saveQuran(quranButton) }
-        button(R.string.done) { finish() }
-        status = label("").also(col::addView)
-        setContentView(FrameLayout(this).apply { fitsSystemWindows = true; addView(ScrollView(this@MainActivity).apply { addView(col) }) })
+        look.addView(exactAlarm)
+        page.addView(ui.footer(getString(R.string.panel_hint)))
 
-        province.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                val name = province.selectedItem as String
-                load(city, { Shalat.cities(name) }, Shalat.location(this@MainActivity).second)
+        val adhan = ui.section(page, R.string.adhan_section)
+        labels.forEachIndexed { i, label ->
+            val toggle = Switch(this).apply {
+                isChecked = Adhan.isOn(this@MainActivity, i)
+                setOnCheckedChangeListener { _, on ->
+                    Adhan.setOn(this@MainActivity, i, on)
+                    if (on && !Adhan.canNotify(this@MainActivity)) {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS)
+                    }
+                    thread { Adhan.scheduleNext(this@MainActivity) }
+                }
             }
-            override fun onNothingSelected(p: AdapterView<*>?) {}
+            adhan.addView(ui.row(getString(label), icon = icons[i], end = toggle) { toggle.toggle() })
         }
+        adhan.addView(ui.row(getString(R.string.adhan_test), icon = R.drawable.ic_mosque, end = ui.value()) {
+            if (!Adhan.canNotify(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS)
+            Adhan.ring(this, 2, System.currentTimeMillis()) // plays the regular adhan; Stop is on the notification
+        })
+        page.addView(ui.footer(getString(R.string.adhan_hint)))
+
+        page.addView(ui.pill(getString(R.string.done)) { finish() }, ui.spaced(32))
     }
 
     override fun onResume() {
@@ -91,73 +127,148 @@ class MainActivity : Activity() {
         applyMode()
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) = applyMode()
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        if (requestCode != NOTIFICATIONS) applyMode()
+    }
+
+    private companion object {
+        const val NOTIFICATIONS = 3
+    }
 
     private fun visibleIf(on: Boolean) = if (on) View.VISIBLE else View.GONE
 
-    /** Auto: detect location (asking for permission first). Manual: user picks from the spinners. */
+    private fun setStatus(text: String) {
+        status.text = text
+        status.visibility = visibleIf(text.isNotEmpty())
+    }
+
+    /** Auto: detect the location (asking for permission first). Manual: pick a province and city. */
     private fun applyMode() {
         val on = auto.isChecked
-        province.isEnabled = !on
-        city.isEnabled = !on
-        save.visibility = visibleIf(!on)
+        manual.forEach { it.visibility = visibleIf(!on) }
         background.visibility = visibleIf(on && Shalat.hasLocation(this) && !Shalat.hasLocation(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION))
         if (!on) {
-            loadSpinners()
             refresh()
             return
         }
         if (!Shalat.hasLocation(this)) {
-            loadSpinners()
-            status.setText(R.string.need_location)
+            refresh(getString(R.string.need_location))
             return requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 1)
         }
-        status.setText(R.string.detecting)
+        setStatus(getString(R.string.detecting))
         thread {
             val found = runCatching { Shalat.autoLocate(this) }.getOrDefault(false)
-            runOnUiThread { loadSpinners() }
-            refresh(if (found) "" else getString(R.string.not_detected) + "\n")
+            refresh(if (found) "" else getString(R.string.not_detected))
         }
     }
 
-    private fun loadSpinners() = load(province, { Shalat.provinces() }, Shalat.location(this).first)
+    /** Manual location: a province, then one of its regencies/cities; saved once both are picked. */
+    private fun pickProvince() = pick(R.string.province, { Shalat.provinces() }, Shalat.location(this).first) { pickCity(it) }
 
-    private fun load(spinner: Spinner, fetch: () -> List<String>, selected: String) = thread {
+    private fun pickCity(provinsi: String) = pick(R.string.city, { Shalat.cities(provinsi) }, Shalat.location(this).second) {
+        Shalat.saveLocation(this, provinsi, it)
+        refresh()
+    }
+
+    private fun pick(title: Int, fetch: () -> List<String>, current: String, picked: (String) -> Unit) = thread {
         val items = runCatching(fetch)
         runOnUiThread {
-            items.onSuccess {
-                spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, it)
-                spinner.setSelection(it.indexOf(selected).coerceAtLeast(0))
-            }.onFailure { status.text = getString(R.string.list_failed, it.message) }
+            if (isFinishing) return@runOnUiThread
+            items.onSuccess { list ->
+                AlertDialog.Builder(this).setTitle(title)
+                    .setSingleChoiceItems(list.toTypedArray(), list.indexOf(current)) { dialog, i -> dialog.dismiss(); picked(list[i]) }
+                    .show()
+            }.onFailure { setStatus(getString(R.string.list_failed, it.message)) }
         }
     }
 
-    /** Download every surah that isn't saved yet, so the verse widget works fully offline. */
-    private fun saveQuran(button: Button) {
-        button.isEnabled = false
-        thread {
-            var saved = 0
-            for (n in 1..114) {
-                if (runCatching { Quran.surah(this, n) }.isSuccess) saved++
-                runOnUiThread { button.text = getString(R.string.saving_quran, n) }
+    /** A sample widget on a picture, in the chosen opacity (like One UI's widget settings). */
+    private fun opacityPreview() = FrameLayout(this).apply {
+        addView(ui.picture(R.drawable.qbg_ocean))
+        mockName = ui.text(getString(R.string.next), 13f, R.color.w_accent, medium = true)
+        mockTime = ui.text("--:--", 30f, R.color.w_text, medium = true)
+        mockIn = ui.text("", 12f, R.color.w_muted)
+        mock = ui.column().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ui.px(20), 0, ui.px(20), 0)
+            listOf(mockName, mockTime, mockIn).forEach(::addView)
+            background = ui.rounded(BaseWidget.panel(this@MainActivity), 28)
+        }
+        addView(mock, FrameLayout.LayoutParams(ui.px(184), ui.px(108), Gravity.CENTER))
+    }
+
+    /** Four stops, like One UI's widget opacity; the widgets re-render once the thumb is let go. */
+    private fun opacitySlider() = ui.column().apply {
+        setPadding(ui.px(18), ui.px(16), ui.px(18), ui.px(12))
+        addView(ui.text(getString(R.string.opacity), 16f))
+        addView(SeekBar(this@MainActivity).apply {
+            max = BaseWidget.PANELS.size - 1
+            progress = BaseWidget.panelLevel(this@MainActivity)
+            tickMark = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setSize(ui.px(6), ui.px(6))
+                color = getColorStateList(R.color.ui_muted)
             }
-            QuranWidget.render(this)
-            runOnUiThread {
-                button.isEnabled = true
-                button.text = if (saved == 114) getString(R.string.quran_saved) else getString(R.string.quran_save_failed, saved)
-            }
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, level: Int, fromUser: Boolean) {
+                    BaseWidget.setPanelLevel(this@MainActivity, level)
+                    mock.background = ui.rounded(BaseWidget.PANELS[level], 28)
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    thread {
+                        BaseWidget.render(this@MainActivity)
+                        QuranWidget.render(this@MainActivity) // its Glass background uses the same level
+                    }
+                }
+            })
+        }, ui.spaced(12))
+    }
+
+    private fun showTimes(times: List<LocalTime>) {
+        val (next, minutes) = Shalat.next(times, times[0], LocalTime.now())
+        val left = if (minutes >= 60) getString(R.string.countdown_hm, minutes / 60, minutes % 60) else getString(R.string.countdown_m, minutes)
+        mockName.text = getString(labels[next])
+        mockTime.text = "%02d:%02d".format(times[next].hour, times[next].minute)
+        mockIn.text = getString(R.string.time_in, left)
+        today.removeAllViews()
+        today.visibility = View.VISIBLE
+        times.forEachIndexed { i, t ->
+            val on = i == next
+            today.addView(ui.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, ui.px(12), 0, ui.px(12))
+                if (on) background = ui.rounded(R.color.ui_accent_soft, 18)
+                addView(ImageView(context).apply {
+                    setImageResource(icons[i])
+                    imageTintList = getColorStateList(if (on) R.color.w_accent else R.color.ui_muted)
+                }, LinearLayout.LayoutParams(ui.px(22), ui.px(22)))
+                // Full-width lines (a vertical LinearLayout's default), so centre the text itself.
+                addView(ui.text(getString(labels[i]), 12f, if (on) R.color.w_accent else R.color.ui_muted, medium = on)
+                    .apply { gravity = Gravity.CENTER; setPadding(0, ui.px(6), 0, 0) })
+                addView(ui.text("%02d:%02d".format(t.hour, t.minute), 16f, if (on) R.color.w_accent else R.color.ui_text, medium = true)
+                    .apply { gravity = Gravity.CENTER; setPadding(0, ui.px(2), 0, 0) })
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
     }
 
-    /** Re-render the widgets and show today's schedule as confirmation. */
+    /** Re-render the widgets and show the (new) location and today's times. */
     private fun refresh(note: String = "") = thread {
         val (p, k) = Shalat.location(this)
-        val text = runCatching {
-            val today = LocalDate.now()
-            val day = Shalat.find(Shalat.month(this, today.year, today.monthValue), today)!!
-            prayerKeys.indices.joinToString("\n") { "${getString(prayerLabels[it])}  ${day.getString(prayerKeys[it])}" }
-        }.getOrElse { getString(R.string.schedule_failed, it.message) }
+        val times = runCatching {
+            val d = LocalDate.now()
+            Shalat.times(Shalat.find(Shalat.month(this, d.year, d.monthValue), d)!!)
+        }
         BaseWidget.render(this)
-        runOnUiThread { status.text = "$note$k, $p\n\n$text" }
+        Adhan.scheduleNext(this) // times depend on the location
+        runOnUiThread {
+            place.text = "$k, $p"
+            province.text = p
+            city.text = k
+            times.onSuccess(::showTimes)
+            setStatus(times.exceptionOrNull()?.let { getString(R.string.schedule_failed, it.message) } ?: note)
+        }
     }
 }

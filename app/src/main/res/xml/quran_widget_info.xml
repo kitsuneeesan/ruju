@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- widgetStyle/widgetSize: Samsung One UI attributes (attrs.xml); with them its home screen blurs the wallpaper
+     under the widget's see-through @android:id/background. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:minWidth="250dp" android:minHeight="110dp"
     android:minResizeWidth="180dp" android:minResizeHeight="100dp"
     android:targetCellWidth="4" android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/w_quran" android:previewLayout="@layout/w_quran"
-    android:configure="com.kitsuneeesan.jadwalshalat.MainActivity"
-    android:widgetFeatures="reconfigurable|configuration_optional"
-    android:widgetCategory="home_screen|keyguard" />
+    android:configure="com.kitsuneeesan.jadwalshalat.QuranStyleActivity"
+    android:widgetFeatures="reconfigurable"
+    android:widgetCategory="home_screen|keyguard"
+    app:widgetStyle="colorful" app:widgetSize="small|wideSmall|medium|large" />

@@ -2,3 +2,6 @@ build/
 .gradle/
 .kotlin/
 local.properties
+
+# Adhan recordings are embedded for personal builds only; not ours to redistribute.
+app/src/main/res/raw/adhan*.mp3

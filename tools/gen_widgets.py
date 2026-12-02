@@ -51,11 +51,29 @@ def progress(top=10, id="progress", height=4, extra=""):
 
 
 def root(children, orientation="vertical", padding="16dp", extra="", glass=True):
-    bg = 'android:background="@drawable/bg_glass" ' if glass else ""
-    return (f'<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout {NS} android:id="@+id/root" '
+    # @android:id/background: One UI Home blurs the wallpaper under it while its colour is see-through
+    # (the opacity level is set in code, see setPanel in PrayerWidget.kt).
+    # padding=None: set paddingHorizontal/paddingVertical in extra instead (android:padding overrides them).
+    bg = 'android:background="@color/w_panel_2" ' if glass else ""
+    pad = f'android:padding="{padding}" ' if padding else ""
+    return (f'<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout {NS} android:id="@android:id/background" '
             'android:layout_width="match_parent" android:layout_height="match_parent" '
             f'{bg}android:orientation="{orientation}" '
-            f'android:padding="{padding}" {extra}>\n' + "\n".join(children) + "\n</LinearLayout>\n")
+            f'{pad}{extra}>\n' + "\n".join(children) + "\n</LinearLayout>\n")
+
+
+def framed(layout_xml):
+    """Wrap a root LinearLayout in a rounded frame with a background image (q_bg) and a darkening scrim
+    (q_scrim) behind it; both hidden until the widget's chosen background needs them."""
+    head, body = layout_xml.split("\n", 1)
+    body = body.replace('android:id="@android:id/background" ', "").replace(NS + " ", "")
+    return (f'{head}\n<FrameLayout {NS} android:id="@android:id/background" android:layout_width="match_parent" '
+            'android:layout_height="match_parent" android:background="@drawable/q_clip" android:clipToOutline="true">\n'
+            '<ImageView android:id="@+id/q_bg" android:layout_width="match_parent" android:layout_height="match_parent" '
+            'android:scaleType="centerCrop" android:visibility="gone" />\n'
+            '<ImageView android:id="@+id/q_scrim" android:layout_width="match_parent" android:layout_height="match_parent" '
+            'android:background="@color/q_scrim" android:visibility="gone" />\n'
+            + body + "</FrameLayout>\n")
 
 
 def location():
@@ -76,17 +94,17 @@ def header(compact=False):
     """Focused prayer's badge + location (+ label when there's room): fills the top of the card / 2x2."""
     if compact:
         return ll([badge(40, 22), spacer(), location()], "horizontal", extra='android:gravity="center_vertical"')
-    return ll([badge(),
+    return ll([badge(36, 20),
                ll([text("focus_label", 11, "muted", value="@string/now"),
                    ll([location()], extra='android:layout_marginTop="4dp"')],
                   w="0dp", extra='android:layout_weight="1" android:layout_marginStart="10dp"')],
               "horizontal", extra='android:gravity="center_vertical"')
 
 
-def list_rows(name_sp=13, time_sp=14, gap=10):
+def list_rows(name_sp=13, time_sp=14, gap=10, icon_dp=14):
     rows = []
     for key, label in PRAYERS:
-        rows.append(ll([icon(f"ic_{key}", 16),
+        rows.append(ll([icon(f"ic_{key}", icon_dp),
                         text(f"name_{key}", name_sp, "muted", medium=True, value=label,
                              extra=f'android:layout_marginStart="{gap}dp" android:layout_width="0dp" android:layout_weight="1"'),
                         text(f"time_{key}", time_sp, "text", bold=True, value="--:--", extra='android:layout_marginStart="6dp"')],
@@ -115,10 +133,10 @@ def small():  # 2x2: the prayer in focus on top, then all five times
                     extra='android:layout_width="0dp" android:layout_weight="1"'),
                text("focus_in", 11, "muted")], "horizontal", extra='android:gravity="center_vertical"')
     return root([head,
-                 text("focus_time", 28, "text", bold=True, value="--:--", extra='android:layout_marginTop="1dp"'),
+                 text("focus_time", 24, "text", bold=True, value="--:--", extra='android:layout_marginTop="1dp"'),
                  progress(6),
-                 ll(list_rows(11, 12, 6), h="0dp", extra='android:layout_weight="1" android:layout_marginTop="6dp"')],
-                padding="14dp")
+                 ll(list_rows(11, 12, 6, 12), h="0dp", extra='android:layout_weight="1" android:layout_marginTop="6dp"')],
+                padding="12dp")
 
 
 def tall():  # 2x3+: next prayer header + schedule list
@@ -130,27 +148,48 @@ def tall():  # 2x3+: next prayer header + schedule list
                  progress(), ll(list_rows(12, 13, 8), h="0dp", extra='android:layout_weight="1" android:layout_marginTop="10dp"')])
 
 
+def clock():  # 3x2: an analog clock with the five prayers marked on its dial, and the prayer in focus beside it
+    # Markers: hidden until placed at their hour by margins (see mark in PrayerWidget.kt; needs Android 12).
+    # The dial size matches clock_face.xml and DIAL in PrayerWidget.kt.
+    marks = [icon(f"ic_{key}", 18, f"mark_{key}", extra='android:layout_gravity="top|left" android:padding="3dp" '
+                                                       'android:visibility="gone" ')
+             for key, _ in PRAYERS]
+    face = ('<AnalogClock android:layout_width="match_parent" android:layout_height="match_parent" '
+            'android:dial="@drawable/clock_face" android:hand_hour="@drawable/clock_hour" '
+            'android:hand_minute="@drawable/clock_minute" />')
+    dial = ('<FrameLayout android:layout_width="136dp" android:layout_height="136dp">\n'
+            + "\n".join(marks + [face]) + "\n</FrameLayout>")
+    col = ll([text("focus_label", 11, "muted", value="@string/next"),
+              text("focus_name", 14, "accent", medium=True, value="—", extra='android:layout_marginTop="2dp"'),
+              text("focus_time", 24, "text", bold=True, value="--:--", extra='android:layout_marginTop="2dp"'),
+              text("focus_in", 11, "muted", extra='android:layout_marginTop="4dp"'),
+              progress(10)],
+             w="0dp", extra='android:layout_weight="1" android:layout_marginStart="12dp"')
+    return root([dial, col], "horizontal", "14dp", 'android:gravity="center_vertical"')
+
+
 def row():  # 3x1, 4x1: schedule only
     cells = []
     for i, (key, label) in enumerate(PRAYERS):
         if i:
             cells.append(divider())
-        cells.append(ll([icon(f"ic_{key}", 18),
-                         text(f"name_{key}", 11, "muted", medium=True, value=label, extra='android:layout_marginTop="3dp"'),
+        cells.append(ll([icon(f"ic_{key}", 16),
+                         text(f"name_{key}", 11, "muted", medium=True, value=label, extra='android:layout_marginTop="2dp"'),
                          text(f"time_{key}", 15, "text", bold=True, value="--:--", extra='android:layout_marginTop="2dp"'),
-                         progress(5, f"bar_{key}", 3, 'android:layout_marginHorizontal="14dp" android:visibility="gone" ')],
+                         progress(3, f"bar_{key}", 3, 'android:layout_marginHorizontal="14dp" android:visibility="gone" ')],
                         w="0dp", h="match_parent",
                         extra=f'android:id="@+id/cell_{key}" android:layout_weight="1" android:gravity="center" '
                               'android:background="@drawable/cell_idle"'))
-    return root(cells, "horizontal", "6dp")
+    return root(cells, "horizontal", None, 'android:paddingHorizontal="6dp" android:paddingVertical="4dp"')
 
 
 def tiny():  # 2x1: next prayer at a glance
     col = ll([text("focus_name", 12, "accent", medium=True, value="—"),
-              text("focus_time", 22, "text", bold=True, value="--:--", extra='android:layout_marginTop="2dp"'),
-              text("focus_in", 11, "muted", extra='android:layout_marginTop="2dp"')],
+              text("focus_time", 20, "text", bold=True, value="--:--", extra='android:layout_marginTop="1dp"'),
+              text("focus_in", 11, "muted", extra='android:layout_marginTop="1dp"')],
              w="0dp", extra='android:layout_weight="1" android:layout_marginStart="10dp"')
-    return root([badge(40, 22), col], "horizontal", "10dp", 'android:gravity="center_vertical"')
+    return root([badge(34, 18), col], "horizontal", None,
+                'android:gravity="center_vertical" android:paddingHorizontal="10dp" android:paddingVertical="6dp"')
 
 
 def paragraph(id, weight, color, min_sp, max_sp, extra=""):
@@ -182,7 +221,7 @@ QURAN_SHADOW = 'android:shadowColor="@color/q_shadow" android:shadowDy="1" andro
 
 
 def quran():  # verse of the day
-    head = ll([icon("ic_quran", 24, None, "icon"),
+    head = ll([icon("ic_quran", 24, "q_icon", "icon"),
                ll([text("q_name", 13, "text", medium=True, value="@string/widget_quran", shadow="q_shadow"),
                    text("q_meta", 11, "muted", extra='android:layout_marginTop="3dp"', shadow="q_shadow")],
                   w="0dp", extra='android:layout_weight="1" android:layout_marginStart="10dp"'),
@@ -196,7 +235,7 @@ def quran():  # verse of the day
     dots = text("q_dots", 10, "muted", extra='android:layout_gravity="center_horizontal" android:letterSpacing="0.3"',
                 shadow="q_shadow")
     # No glass panel: the verse sits straight on the wallpaper, in plain white/grey with a soft shadow.
-    return root([head, page, dots], glass=False)
+    return framed(root([head, page, dots], glass=False))
 
 
 def quran_compact():  # verse of the day, 4x1: ‹ [one page, then "Surah 1:7  ● ○" centred underneath] ›
@@ -205,8 +244,8 @@ def quran_compact():  # verse of the day, 4x1: ‹ [one page, then "Surah 1:7  �
                       shadow="q_shadow")],
                 w="0dp", h="match_parent", extra='android:layout_weight="1" android:layout_marginHorizontal="6dp"')
     # The chevrons sit right at the widget's edges.
-    return root([chevron("q_prev", "ic_chevron_left"), middle, chevron("q_next", "ic_chevron_right")],
-                "horizontal", "2dp", 'android:gravity="center_vertical" android:paddingVertical="10dp"', glass=False)
+    return framed(root([chevron("q_prev", "ic_chevron_left"), middle, chevron("q_next", "ic_chevron_right")],
+                       "horizontal", "2dp", 'android:gravity="center_vertical" android:paddingVertical="6dp"', glass=False))
 
 
 def quran_line():
@@ -230,7 +269,7 @@ def quran_item(size, color, extra=""):
 
 for old in RES.glob("w_*.xml"):
     old.unlink()
-for kind, fn in dict(card=card, small=small, tall=tall, row=row, tiny=tiny, lock=lock, quran=quran,
+for kind, fn in dict(card=card, clock=clock, small=small, tall=tall, row=row, tiny=tiny, lock=lock, quran=quran,
                      quran_compact=quran_compact).items():
     (RES / f"w_{kind}.xml").write_text(fn())
 (RES / "w_quran_line.xml").write_text(quran_line())

@@ -43,6 +43,8 @@ open class QuranWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context) {}
 
+    override fun onDeleted(context: Context, ids: IntArray) = ids.forEach { QuranBackground.delete(context, it) }
+
     // Resizing changes how much of the verse fits on a page.
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         refresh(context) {}
@@ -70,18 +72,19 @@ open class QuranWidget : AppWidgetProvider() {
 
         /**
          * Lays a verse out on pages the size of the verse area ([widthDp] x [heightDp]), measuring text with the
-         * same fonts and sizes as w_quran_line (Arabic 22sp over transliteration 12sp italic) and w_quran_tr (13sp).
+         * same fonts and sizes as w_quran_line (Arabic 22sp over transliteration 12sp italic) and w_quran_tr (13sp),
+         * all times [scale].
          */
-        private class Pager(c: Context, widthDp: Int, heightDp: Int) {
+        private class Pager(c: Context, widthDp: Int, heightDp: Int, scale: Float) {
             private val dm = c.resources.displayMetrics
             private fun dp(v: Int) = v * dm.density
             private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, dm)
-            private val arabic = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(22f) }
+            private val arabic = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(AR_SP * scale) }
             private val latin = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = sp(12f)
+                textSize = sp(LAT_SP * scale)
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
             }
-            private val translation = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(13f) }
+            private val translation = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(TR_SP * scale) }
 
             private val width = dp(widthDp).toInt()
             private val height = dp(heightDp)
@@ -129,6 +132,12 @@ open class QuranWidget : AppWidgetProvider() {
             return prefix + gap + List(count) { if (it == current) "●" else "○" }.joinToString(" ")
         }
 
+        // Text sizes in w_quran_line / w_quran_tr / w_quran_compact's meta line, before the 4x1 scales them down.
+        private const val AR_SP = 22f
+        private const val LAT_SP = 12f
+        private const val TR_SP = 13f
+        private const val META_SP = 10f
+
         /** Below this height (dp) the widget uses the 4x1 layout. */
         private const val COMPACT_BELOW_DP = 150
 
@@ -137,9 +146,12 @@ open class QuranWidget : AppWidgetProvider() {
          * sent, so the launcher swaps between them instantly while resizing (the options-changed refresh then
          * re-paginates for the exact size). May download the surah. Blocking.
          */
-        internal fun views(c: Context, widthDp: Int, heightDp: Int, lockScreen: Boolean = false): RemoteViews {
+        internal fun views(
+            c: Context, widthDp: Int, heightDp: Int, lockScreen: Boolean = false,
+            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+        ): RemoteViews {
             fun build(height: Int, compact: Boolean) =
-                layout(c, widthDp, height, compact).also { if (lockScreen) it.clearBackground() }
+                layout(c, widthDp, height, compact, widgetId).also { if (lockScreen) it.clearBackground() }
             if (Build.VERSION.SDK_INT < 31) return build(heightDp, heightDp < COMPACT_BELOW_DP)
             return RemoteViews(mapOf(
                 SizeF(0f, 0f) to build(minOf(heightDp, COMPACT_BELOW_DP - 1), compact = true),
@@ -147,9 +159,23 @@ open class QuranWidget : AppWidgetProvider() {
             ))
         }
 
-        internal fun layout(c: Context, widthDp: Int, heightDp: Int, compact: Boolean): RemoteViews {
+        private const val WHITE = 0xFFFFFFFF.toInt()
+        private const val SOFT_WHITE = 0xD9FFFFFF.toInt()
+
+        internal fun layout(
+            c: Context, widthDp: Int, heightDp: Int, compact: Boolean,
+            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+        ): RemoteViews {
             val (s, a) = Quran.current(c)
             val v = RemoteViews(c.packageName, if (compact) R.layout.w_quran_compact else R.layout.w_quran)
+            // On a picture background everything turns white (the picture is darkened a little behind it).
+            val onImage = QuranBackground.apply(c, v, widgetId, widthDp, heightDp)
+            if (onImage) {
+                v.setTextColor(R.id.q_name, WHITE)
+                v.setTextColor(R.id.q_meta, SOFT_WHITE)
+                v.setTextColor(R.id.q_dots, SOFT_WHITE)
+                listOf(R.id.q_icon, R.id.q_prev, R.id.q_next).forEach { v.setInt(it, "setColorFilter", WHITE) }
+            }
             v.setOnClickPendingIntent(R.id.q_prev, button(c, PREV, 10))
             v.setOnClickPendingIntent(R.id.q_next, button(c, NEXT, 11))
             v.setOnClickPendingIntent(R.id.q_body, button(c, PAGE, 12))
@@ -168,8 +194,12 @@ open class QuranWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.q_name, "${surah.getString("namaLatin")} · ${surah.getString("arti")}")
             // Verse area: what's left of the widget around it (padding, header and dots / buttons and meta line).
             // ponytail: 4dp of slack for rounding; tune if a page ever clips.
-            val pager = if (compact) Pager(c, widthDp - 4 - 2 * 32 - 16 - 4, heightDp - 20 - 14 - 4)
-            else Pager(c, widthDp - 32 - 4, heightDp - 32 - 40 - 6 - 14 - 4)
+            // One UI lays its colourful (blurred) widgets out at their real size, so a 4x1 is only ~72dp tall: there the
+            // text shrinks to fit a line, from full size at 96dp down to 70% at 72dp.
+            val k = if (compact) ((heightDp - 16) / 80f).coerceIn(0.6f, 1f) else 1f
+            val pager = if (compact) Pager(c, widthDp - 4 - 2 * 32 - 16 - 4, (heightDp - 12 - 14 * k - 4).toInt(), k)
+            else Pager(c, widthDp - 32 - 4, heightDp - 32 - 40 - 6 - 14 - 4, k)
+            if (compact) v.setTextViewTextSize(R.id.q_meta, TypedValue.COMPLEX_UNIT_SP, META_SP * k)
             val pages = pager.pages(Quran.verse(c, s, a))
             val current = Quran.page(c) % pages.size
             // 4x1: "Al-Fatihah 1:7  ● ○ ○" centred under the verse, which is centred too.
@@ -179,10 +209,15 @@ open class QuranWidget : AppWidgetProvider() {
                 is Pager.Line -> RemoteViews(c.packageName, R.layout.w_quran_line).apply {
                     setTextViewText(R.id.q_ar, block.arabic)
                     setTextViewText(R.id.q_lat, block.latin)
+                    setTextViewTextSize(R.id.q_ar, TypedValue.COMPLEX_UNIT_SP, AR_SP * k)
+                    setTextViewTextSize(R.id.q_lat, TypedValue.COMPLEX_UNIT_SP, LAT_SP * k)
+                    if (onImage) { setTextColor(R.id.q_ar, WHITE); setTextColor(R.id.q_lat, SOFT_WHITE) }
                     gravity?.let { setInt(R.id.q_ar, "setGravity", it); setInt(R.id.q_lat, "setGravity", it) }
                 }
                 is Pager.Translation -> RemoteViews(c.packageName, R.layout.w_quran_tr).apply {
                     setTextViewText(R.id.q_item, block.text)
+                    setTextViewTextSize(R.id.q_item, TypedValue.COMPLEX_UNIT_SP, TR_SP * k)
+                    if (onImage) setTextColor(R.id.q_item, SOFT_WHITE)
                     gravity?.let { setInt(R.id.q_item, "setGravity", it) }
                     if (pages[current].size > 1) setViewPadding(R.id.q_item, 0, (6 * c.resources.displayMetrics.density).toInt(), 0, 0)
                 }
@@ -202,7 +237,7 @@ open class QuranWidget : AppWidgetProvider() {
                 // Portrait: the narrowest width and the tallest height.
                 val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
                 val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 200)
-                manager.updateAppWidget(id, views(c, width, height, manager.isOnLockScreen(id)))
+                manager.updateAppWidget(id, views(c, width, height, manager.isOnLockScreen(id), id))
             }
             // Fetch the following surah ahead of time so tomorrow's verse also works offline.
             val next = Quran.current(c).first % 114 + 1

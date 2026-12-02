@@ -13,11 +13,14 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.concurrent.thread
+import kotlin.math.cos
+import kotlin.math.sin
 
 // One provider per starting size; all responsive (resizing swaps the layout) and all follow the
 // phone's light/dark theme via values-night. Class names are kept from earlier versions so widgets
@@ -32,8 +35,19 @@ internal fun AppWidgetManager.isOnLockScreen(id: Int) =
     getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, -1) ==
         AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 
-/** Remove the glass panel (every widget layout's root is R.id.root), leaving the content transparent. */
-internal fun RemoteViews.clearBackground() = setInt(R.id.root, "setBackgroundColor", Color.TRANSPARENT)
+/**
+ * Colour the widget's panel: every layout's root is `@android:id/background`. While it's see-through (alpha 1..254)
+ * and the provider declares Samsung's widgetStyle="colorful" + a widgetSize, One UI Home (7+) blurs the wallpaper
+ * under it, like its own widgets; elsewhere it's a plain tinted panel. One UI clips it to its own shape: a 1-row
+ * widget with a widgetSize is always a pill (half its height), like Samsung's own. [color] is a resource, so on
+ * Android 12+ the launcher resolves it for the current light/dark theme.
+ */
+internal fun RemoteViews.setPanel(c: Context, color: Int) =
+    if (Build.VERSION.SDK_INT >= 31) setColor(android.R.id.background, "setBackgroundColor", color)
+    else setInt(android.R.id.background, "setBackgroundColor", c.getColor(color))
+
+/** No panel (and so no blur): the content sits straight on the wallpaper. */
+internal fun RemoteViews.clearBackground() = setInt(android.R.id.background, "setBackgroundColor", Color.TRANSPARENT)
 
 abstract class BaseWidget : AppWidgetProvider() {
 
@@ -59,7 +73,10 @@ abstract class BaseWidget : AppWidgetProvider() {
                 if (locate && Shalat.isAuto(context)) {
                     val before = Shalat.location(context)
                     runCatching { Shalat.autoLocate(context) }
-                    if (Shalat.location(context) != before) render(context)
+                    if (Shalat.location(context) != before) {
+                        render(context)
+                        Adhan.scheduleNext(context)
+                    }
                 }
             } finally {
                 pending.finish()
@@ -94,14 +111,16 @@ abstract class BaseWidget : AppWidgetProvider() {
 
         /**
          * Minimum size (dp) for each layout. The launcher uses the closest one that fits.
-         * One cell on a typical phone is ~100dp wide and ~96/218/340dp tall for 1/2/3 rows.
+         * On One UI Home (colorful widgets get their real size) 2/3/4 columns are ~156/245/334dp wide and
+         * 1/2/3 rows ~72/182/292dp tall.
          */
         private val SIZES = listOf(
             SizeF(0f, 0f) to R.layout.w_tiny,        // 2x1
             SizeF(220f, 60f) to R.layout.w_row,      // 3x1, 4x1
             SizeF(100f, 150f) to R.layout.w_small,   // 2x2
-            SizeF(100f, 300f) to R.layout.w_tall,    // 2x3+
-            SizeF(280f, 150f) to R.layout.w_card,    // 3x2, 4x2+
+            SizeF(100f, 250f) to R.layout.w_tall,    // 2x3+
+            SizeF(230f, 150f) to R.layout.w_clock,   // 3x2
+            SizeF(300f, 150f) to R.layout.w_card,    // 4x2+
         )
 
         private val CELL = intArrayOf(R.id.cell_subuh, R.id.cell_dzuhur, R.id.cell_ashar, R.id.cell_maghrib, R.id.cell_isya)
@@ -110,6 +129,24 @@ abstract class BaseWidget : AppWidgetProvider() {
         private val BAR = intArrayOf(R.id.bar_subuh, R.id.bar_dzuhur, R.id.bar_ashar, R.id.bar_maghrib, R.id.bar_isya)
         private val LABEL = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya)
         private val ICON = intArrayOf(R.drawable.ic_subuh, R.drawable.ic_dzuhur, R.drawable.ic_ashar, R.drawable.ic_maghrib, R.drawable.ic_isya)
+        private val MARK = intArrayOf(R.id.mark_subuh, R.id.mark_dzuhur, R.id.mark_ashar, R.id.mark_maghrib, R.id.mark_isya)
+
+        /** The 3x2 clock: its dial's size (clock_face.xml), a prayer marker's size, and how far out markers sit (dp). */
+        private const val DIAL = 136f
+        private const val MARK_SIZE = 18f
+        private const val MARK_RADIUS = 44f
+
+        /**
+         * The panel colour per opacity level, chosen in Settings like One UI's (see setPanel); the last is solid, so
+         * no blur. Lock-screen copies have no panel.
+         */
+        val PANELS = intArrayOf(R.color.w_panel_1, R.color.w_panel_2, R.color.w_panel_3, R.color.w_solid)
+
+        fun panelLevel(c: Context) = Shalat.prefs(c).getInt("opacity", 1).coerceIn(PANELS.indices)
+
+        fun setPanelLevel(c: Context, level: Int) = Shalat.prefs(c).edit().putInt("opacity", level).apply()
+
+        fun panel(c: Context) = PANELS[panelLevel(c)]
 
         private fun hhmm(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
 
@@ -133,10 +170,11 @@ abstract class BaseWidget : AppWidgetProvider() {
 
         private fun views(c: Context, layout: Int, s: State?): RemoteViews {
             val v = RemoteViews(c.packageName, layout)
+            v.setPanel(c, panel(c))
             v.setTextViewText(R.id.location, Shalat.location(c).second)
             // Tap = refresh in place (re-detects location too); settings live behind the widget's reconfigure.
             v.setOnClickPendingIntent(
-                R.id.root,
+                android.R.id.background,
                 PendingIntent.getBroadcast(c, 1, Intent(c, PrayerWidget::class.java).setAction(TAP), PendingIntent.FLAG_IMMUTABLE),
             )
             if (s == null) {
@@ -159,6 +197,17 @@ abstract class BaseWidget : AppWidgetProvider() {
                     v.setProgressBar(BAR[i], 1000, bar, false)
                     tint(v, BAR[i], barColor)
                 }
+            }
+            // 3x2 clock: each prayer's marker sits on the dial at its hour (12-hour, like the hands); the one in focus
+            // is highlighted. Placing views by margin needs Android 12; older ones show just the clock.
+            if (Build.VERSION.SDK_INT >= 31) s.times.forEachIndexed { i, time ->
+                val a = Math.toRadians((time.hour % 12 + time.minute / 60.0) * 30)
+                val dp = TypedValue.COMPLEX_UNIT_DIP
+                v.setViewLayoutMargin(MARK[i], RemoteViews.MARGIN_LEFT, (DIAL / 2 + MARK_RADIUS * sin(a) - MARK_SIZE / 2).toFloat(), dp)
+                v.setViewLayoutMargin(MARK[i], RemoteViews.MARGIN_TOP, (DIAL / 2 - MARK_RADIUS * cos(a) - MARK_SIZE / 2).toFloat(), dp)
+                v.setColor(MARK[i], "setColorFilter", if (i == s.focus) R.color.w_accent else R.color.w_icon)
+                v.setInt(MARK[i], "setBackgroundResource", if (i == s.focus) R.drawable.badge_glass else 0)
+                v.setViewVisibility(MARK[i], View.VISIBLE)
             }
             v.setTextViewText(R.id.focus_label, c.getString(if (s.current != null) R.string.now else R.string.next))
             v.setTextViewText(R.id.focus_name, c.getString(LABEL[s.focus]))

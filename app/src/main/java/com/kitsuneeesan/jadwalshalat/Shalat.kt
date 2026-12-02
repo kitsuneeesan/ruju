@@ -125,7 +125,7 @@ object Shalat {
     fun cities(provinsi: String) =
         call("/kabkota", JSONObject().put("provinsi", provinsi)).getJSONArray("data").strings()
 
-    /** Monthly schedule for the saved location; only the latest month is cached. */
+    /** Monthly schedule for the saved location; months before the current one (or for another place) are dropped. */
     fun month(c: Context, year: Int, month: Int): JSONArray {
         val (provinsi, kabkota) = location(c)
         val key = "$CACHE$provinsi|$kabkota|$year-$month"
@@ -135,7 +135,12 @@ object Shalat {
             .put("bulan", month).put("tahun", year)
         val days = call("", body).getJSONObject("data").getJSONArray("jadwal")
         val edit = p.edit()
-        p.all.keys.filter { it.startsWith(CACHE) }.forEach { edit.remove(it) }
+        val now = LocalDate.now()
+        val place = "$CACHE$provinsi|$kabkota|"
+        p.all.keys.filter { it.startsWith(CACHE) }.filter { k ->
+            val (y, m) = k.substringAfterLast('|').split('-').map { it.toInt() }
+            !k.startsWith(place) || y * 12 + m < now.year * 12 + now.monthValue
+        }.forEach { edit.remove(it) }
         edit.putString(key, days.toString()).apply()
         return days
     }

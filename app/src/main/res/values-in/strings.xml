@@ -21,7 +21,6 @@
     <string name="auto_location">Lokasi otomatis</string>
     <string name="province">Provinsi</string>
     <string name="city">Kabupaten/Kota</string>
-    <string name="save">Simpan</string>
     <string name="done">Selesai</string>
     <string name="background_location">Ikuti lokasi saat app tertutup</string>
     <string name="exact_alarm">Izinkan update countdown tiap menit</string>
@@ -41,4 +40,26 @@
     <string name="quran_save_failed">Tersimpan %1$d dari 114 surat. Cek koneksi lalu coba lagi.</string>
     <string name="widget_quran_row">Ayat Al-Qur\'an · Baris</string>
     <string name="widget_prayer_lock">Jadwal Shalat · Layar kunci</string>
+    <string name="bg_title">Background widget</string>
+    <string name="bg_transparent">Transparan</string>
+    <string name="bg_glass">Kaca</string>
+    <string name="bg_aurora">Aurora</string>
+    <string name="bg_dawn">Fajar</string>
+    <string name="bg_sunset">Senja</string>
+    <string name="bg_ocean">Laut</string>
+    <string name="bg_forest">Hutan</string>
+    <string name="bg_photo">Foto sendiri</string>
+    <string name="bg_photo_failed">Gambarnya gagal dibuka.</string>
+    <string name="adhan_section">Notifikasi adzan</string>
+    <string name="adhan_channel">Adzan</string>
+    <string name="adhan_channel_desc">Notifikasi saat masuk waktu shalat</string>
+    <string name="adhan_title">Waktunya %1$s</string>
+    <string name="adhan_text">%1$s · %2$s</string>
+    <string name="adhan_hint">Adzan diputar penuh dengan volume alarm. Ketuk Berhenti di notifikasi untuk menghentikan.</string>
+    <string name="adhan_stop">Berhenti</string>
+    <string name="adhan_test">Coba adzan</string>
+    <string name="section_location">Lokasi</string>
+    <string name="auto_location_hint">Mengikuti posisi HP</string>
+    <string name="panel_hint">Berlaku untuk widget jadwal shalat dan background Glass di widget Quran. Widget di lockscreen tetap transparan.</string>
+    <string name="opacity">Opasitas</string>
 </resources>

@@ -21,7 +21,6 @@
     <string name="auto_location">Automatic location</string>
     <string name="province">Province</string>
     <string name="city">Regency/City</string>
-    <string name="save">Save</string>
     <string name="done">Done</string>
     <string name="background_location">Follow location while app is closed</string>
     <string name="exact_alarm">Allow countdown to update every minute</string>
@@ -41,4 +40,26 @@
     <string name="quran_save_failed">Saved %1$d of 114 surahs. Check your connection and try again.</string>
     <string name="widget_quran_row">Quran Verse · Row</string>
     <string name="widget_prayer_lock">Prayer Times · Lock screen</string>
+    <string name="bg_title">Widget background</string>
+    <string name="bg_transparent">Transparent</string>
+    <string name="bg_glass">Glass</string>
+    <string name="bg_aurora">Aurora</string>
+    <string name="bg_dawn">Dawn</string>
+    <string name="bg_sunset">Sunset</string>
+    <string name="bg_ocean">Ocean</string>
+    <string name="bg_forest">Forest</string>
+    <string name="bg_photo">Your photo</string>
+    <string name="bg_photo_failed">Couldn\'t open that picture.</string>
+    <string name="adhan_section">Adhan notifications</string>
+    <string name="adhan_channel">Adhan</string>
+    <string name="adhan_channel_desc">A notification when it is time to pray</string>
+    <string name="adhan_title">It\'s time for %1$s</string>
+    <string name="adhan_text">%1$s · %2$s</string>
+    <string name="adhan_hint">The adhan plays in full at alarm volume. Tap Stop on the notification to end it.</string>
+    <string name="adhan_stop">Stop</string>
+    <string name="adhan_test">Test adhan</string>
+    <string name="section_location">Location</string>
+    <string name="auto_location_hint">Follows where your phone is</string>
+    <string name="panel_hint">Applies to the prayer widgets and the Quran widget\'s Glass background. Lock-screen widgets stay transparent.</string>
+    <string name="opacity">Opacity</string>
 </resources>
