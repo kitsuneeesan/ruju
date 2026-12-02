@@ -11,7 +11,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.3.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk)
+[![Version](https://img.shields.io/badge/version-0.4.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-no%20dependencies-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
