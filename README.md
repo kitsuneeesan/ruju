@@ -7,11 +7,11 @@
 
 # Jadwal Shalat
 
-### Glassmorphism Prayer Times & Quran Widgets for Android
+### Prayer Times, Adhan & Quran Widgets for Android
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.3.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk)
+[![Version](https://img.shields.io/badge/version-0.4.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-no%20dependencies-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
@@ -30,7 +30,7 @@
 
 <div align="center">
 
-<img src="docs/banner.png" alt="Prayer times widgets in dark and light mode" width="100%" />
+<img src="docs/banner.png" alt="Prayer times widgets (4x2, 4x1, 2x3, 2x2, 2x1) in dark and light mode" width="100%" />
 
 <h1><a id="features"></a>Features</h1>
 
@@ -39,12 +39,17 @@
     <td width="50%" valign="top">
 
 #### Prayer Times
-- **One widget, every size.** It rearranges itself as you resize it, from a 2x1 glance up to a full 4x2 card. The 2x2 shows the running prayer plus all five times.
+- **One widget, every size.** It rearranges itself as you resize it: a 2x1 glance, a 4x1 row, a 2x2 or 2x3 list, an analog clock at 3x2 and the full card at 4x2.
+- **Analog clock at 3x2.** The five prayers sit on the dial at their hours, so you can watch the hour hand reach the next one. Beside it: the prayer in focus, its time and the countdown.
 - **Focus on the prayer happening now.** The running prayer is highlighted with time left until its end. Fajr ends at sunrise, Isha at the next Fajr.
-- **Deadline bar** that shifts from green to amber to red as the prayer's time runs out.
+- **Deadline bar** that shifts from the accent colour to amber to red as the prayer's time runs out.
 - **Next prayer at a glance** in the schedule list.
 - **Tap to refresh.** Tapping reloads the schedule and re-detects your location without opening anything.
 - **Lock screen (Samsung One UI).** A 2x1 prayer widget you can add to the lock screen.
+
+#### Adhan
+- **A reminder for each prayer you switch on,** right on time, like an alarm clock.
+- **The full adhan at alarm volume** with a Stop button on the notification; Fajr has its own recording. The recordings are not included in this repository or the APK (they're not ours to redistribute), so the release build shows the notification only. See [Build](#build) to add your own.
 
     </td>
     <td width="50%" valign="top">
@@ -53,11 +58,13 @@
 - **A verse a day,** from Al-Fatihah 1:1 to An-Nas 114:6, then from the start again.
 - **Arabic with its transliteration right underneath,** line by line, then the translation.
 - **Long verses come in pages.** Tap the verse for the next page. ‹ › switch verses.
-- **4x2 and 4x1,** switching layout as you resize. The Quran widgets are transparent and monochrome.
+- **4x2 and 4x1,** switching layout as you resize.
+- **Pick its background:** transparent, glass (blurred like the prayer widgets), one of five pictures, or your own photo.
 - **Works offline.** Each surah is saved on the phone after its first download. You can save all 114 at once from the widget settings.
 
 #### Look & Feel
-- **Frosted glass** that follows the system theme: milky glass in light mode, smoky glass in dark mode.
+- **Frosted glass, the One UI way.** On Samsung One UI 7+, the launcher blurs the wallpaper behind the widgets, just like its own. Four opacity levels, from see-through to solid. On other launchers it's a tinted glass panel.
+- **Your colours.** Light or dark with the system theme; on Android 12+ the accent follows your wallpaper palette (Material You).
 - **Speaks your language.** English, or Indonesian when the phone is set to Indonesian.
 - **No app icon clutter.** Settings live behind the widget (long-press → Settings).
 - **Automatic location** from the phone, matched to the API's regency/city list. A manual picker is available too.
@@ -65,6 +72,12 @@
     </td>
   </tr>
 </table>
+
+<img src="docs/clock-3x2.png" alt="Analog clock widget, 3x2, in dark and light mode" width="100%" /><br/>
+<sub>Prayer Times · Analog clock · 3x2</sub>
+
+<br/>
+<br/>
 
 <table>
   <tr>
@@ -112,7 +125,9 @@ Sideloading requires enabling "Install unknown apps" for whichever app you open 
    | Next Prayer | 2x2 | The running prayer plus all five times |
    | Quran Verse | 4x2 | Today's verse |
    | Quran Verse · Row | 4x1 | Today's verse, one line at a time |
-3. In the settings screen that opens, allow location (or turn off *Automatic location* and pick your province/city), then tap **Done**.
+
+   Resize a prayer widget to 3x2 for the analog clock, or to 2x3 for the tall list.
+3. In the settings screen that opens, allow location (or turn off *Automatic location* and pick your province/city), then tap **Done**. The Quran widgets open a background picker instead.
 
 **Lock screen (Samsung):** long-press the lock screen → **Edit** → **Widgets** → **Prayer Times**.
 
@@ -120,6 +135,8 @@ Optional extras in the widget's settings:
 
 | Option | Why |
 |---|---|
+| **Opacity** | Four levels, like One UI's own: the lower the level, the more of the (blurred) wallpaper shows through. |
+| **Adhan notifications** | Switch on the prayers you want a reminder for. *Test adhan* rings one now. |
 | **Allow countdown to update every minute** | Grants exact alarms, so the countdown never lags behind the clock. |
 | **Follow location while app is closed** | Grants background location, so the widget can follow you while you travel. |
 | **Save all surahs offline** | Downloads the whole Quran, so the verse widget never needs a connection. |
@@ -140,15 +157,18 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Widget layouts are generated from `tools/gen_widgets.py`; edit it and run `python3 tools/gen_widgets.py`.
-Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark).
+The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow).
+Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark); `values-v31` / `values-night-v31` take the accent from Material You.
 
-Samsung's lock screen only lists widgets that declare Samsung's own attributes (`targetHost`, `widgetSize`, `widgetStyle`). They are declared in `res/values/attrs.xml` and used in `res/xml/prayer_lock_info.xml`.
+**Adhan recordings** are not in the repository. For a personal build, put `adhan.mp3` and `adhan_fajr.mp3` in `app/src/main/res/raw/` (gitignored). Without them the adhan is a plain notification.
+
+**Samsung One UI.** Samsung's lock screen only lists widgets that declare Samsung's own attributes (`targetHost`, `widgetSize`, `widgetStyle`); they are declared in `res/values/attrs.xml`. The home-screen widgets declare `widgetStyle="colorful"` and a `widgetSize` as well: together with a see-through root view whose id is `@android:id/background` (see `setPanel` in `PrayerWidget.kt`), that makes One UI Home blur the wallpaper behind them. It also lays them out at the real cell size and clips them to its own shape, so 1-row widgets are always pill-shaped, like Samsung's own.
 
 Debug builds include two extra screens:
 
 ```sh
 adb shell am start -n com.kitsuneeesan.jadwalshalat/.PreviewActivity                      # every layout
-adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene night    # screenshots (night | day | logo | quran)
+adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene night    # screenshots (night | day | quran)
 ```
 
 ---
@@ -160,5 +180,5 @@ adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene
 </div>
 
 - **Check with your local mosque.** Times are as published by the API. Some regions follow different conventions.
-- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service). The app only sends the province/city name to EQuran.id; the Quran widget only downloads surahs from quran.com.
+- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service). The app only sends the province/city name to EQuran.id; the Quran widget only downloads surahs from quran.com. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone.
 - **APK signing:** the APK is a debug-signed build.
