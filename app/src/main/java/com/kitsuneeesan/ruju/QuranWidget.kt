@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -62,9 +62,9 @@ open class QuranWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val NEXT = "com.kitsuneeesan.jadwalshalat.QURAN_NEXT"
-        private const val PREV = "com.kitsuneeesan.jadwalshalat.QURAN_PREV"
-        private const val PAGE = "com.kitsuneeesan.jadwalshalat.QURAN_PAGE"
+        private const val NEXT = "com.kitsuneeesan.ruju.QURAN_NEXT"
+        private const val PREV = "com.kitsuneeesan.ruju.QURAN_PREV"
+        private const val PAGE = "com.kitsuneeesan.ruju.QURAN_PAGE"
 
         private fun button(c: Context, action: String, code: Int) = PendingIntent.getBroadcast(
             c, code, Intent(c, QuranWidget::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
@@ -179,6 +179,12 @@ open class QuranWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.q_prev, button(c, PREV, 10))
             v.setOnClickPendingIntent(R.id.q_next, button(c, NEXT, 11))
             v.setOnClickPendingIntent(R.id.q_body, button(c, PAGE, 12))
+            // The header (or, in the 4x1, the "Surah 2:59" line) opens this verse in the app's reader.
+            val open = PendingIntent.getActivity(
+                c, 13, Intent(c, AppActivity::class.java).putExtra("surah", s).putExtra("ayah", a),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            listOf(R.id.q_name, R.id.q_icon, R.id.q_meta).forEach { v.setOnClickPendingIntent(it, open) }
             v.setTextViewText(R.id.q_meta, c.getString(R.string.verse_of, a, Quran.COUNTS[s - 1]) + " · QS $s:$a")
             v.removeAllViews(R.id.q_body)
 

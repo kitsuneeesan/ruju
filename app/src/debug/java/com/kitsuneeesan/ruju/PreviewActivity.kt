@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.app.Activity
 import android.content.res.Configuration
@@ -13,7 +13,7 @@ import kotlin.concurrent.thread
 class PreviewActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // adb shell am start -n com.kitsuneeesan.jadwalshalat/.PreviewActivity --ei adhan_test 2  → post that adhan now
+        // adb shell am start -n com.kitsuneeesan.ruju/.PreviewActivity --ei adhan_test 2  → post that adhan now
         intent.getIntExtra("adhan_test", -1).takeIf { it in 0..4 }?.let { Adhan.ring(this, it, System.currentTimeMillis()) }
         val dp = resources.displayMetrics.density
         val col = LinearLayout(this).apply {

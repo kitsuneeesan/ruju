@@ -3,17 +3,17 @@
 <br/>
 <br/>
 
-<img src="docs/logo.png" alt="Jadwal Shalat icon" width="160" />
+<img src="docs/logo.png" alt="Ruju icon" width="160" />
 
-# Jadwal Shalat
+# Ruju
 
-### Prayer Times, Adhan & Quran Widgets for Android
+### Prayer Times, Ramadan, Quran & Learn-to-Read for Android
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.4.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk)
+[![Version](https://img.shields.io/badge/version-0.5.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
-[![Kotlin](https://img.shields.io/badge/Kotlin-no%20dependencies-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
 [![Quran](https://img.shields.io/badge/quran-quran.com-6FA8DC?style=for-the-badge&labelColor=0d1117)](https://api-docs.quran.com)
 
@@ -24,11 +24,17 @@
 </div>
 
 > [!IMPORTANT]
-> Prayer times come from the public [EQuran.id](https://equran.id/apidev/shalat) API and cover regencies/cities in Indonesia only. Quran text, transliteration and the Indonesian translation (Kementerian Agama) come from [quran.com](https://quran.com). This project is not affiliated with either.
+> Prayer times come from the public [EQuran.id](https://equran.id/apidev/shalat) API and cover regencies/cities in Indonesia only. Quran text, transliteration and the Indonesian translation (Kementerian Agama) come from [quran.com](https://quran.com), as do the surah names. This project is not affiliated with either.
 
 ---
 
 <div align="center">
+
+<img src="docs/app.png" alt="Ruju: Home, Quran, the Quran reader and Learn" width="100%" /><br/>
+<sub>Home · Quran · Reader · Learn</sub>
+
+<br/>
+<br/>
 
 <img src="docs/banner.png" alt="Prayer times widgets (4x2, 4x1, 2x3, 2x2, 2x1) in dark and light mode" width="100%" />
 
@@ -47,6 +53,12 @@
 - **Tap to refresh.** Tapping reloads the schedule and re-detects your location without opening anything.
 - **Lock screen (Samsung One UI).** A 2x1 prayer widget you can add to the lock screen.
 
+#### Ramadan
+- **Imsak and iftar on the widget.** In Ramadan the 4x2 and 2x3 prayer widgets add a line with the time and countdown to imsak (while you may still eat) or to iftar (while you fast). From the evening before the first fast it counts down to the first imsak.
+- **Imsak reminder** with its own sound, only on Ramadan days.
+- **Hijri date** (Umm al-Qura) on Home, which you can shift by a day either way to match your local moon sighting.
+- **Imsakiyah.** The month's imsak, Fajr, Maghrib and Isha in one table, with today highlighted.
+
 #### Adhan
 - **A reminder for each prayer you switch on,** right on time, like an alarm clock.
 - **The full adhan at alarm volume** with a Stop button on the notification; Fajr has its own recording. The recordings are not included in this repository or the APK (they're not ours to redistribute), so the release build shows the notification only. See [Build](#build) to add your own.
@@ -54,7 +66,16 @@
     </td>
     <td width="50%" valign="top">
 
-#### Quran Verse
+#### Quran Reader
+- **All 114 surahs in the app,** with search, a "continue reading" card and a ✓ on every surah saved offline. Each is Arabic, transliteration and translation, with A−/A+ for the Arabic size and a bismillah header.
+- **Pick up where you left off.** Your last verse is remembered, and tapping a Quran widget opens the app at that verse.
+
+#### Learn to Read
+- **The Iqro method, books 1–6.** Single letters with fathah, connected letters, kasrah and dhammah with long vowels, tanwin and sukun, tasydid and alif lam, and finally ikhfa, iqlab and idgham with waqaf signs and the opening letters of surahs.
+- **Read the sound, not the letter name,** the way Iqro is taught. Each lesson runs: swipe the cards → pick the letter → yes/no → drag & drop → a short quiz. Pass the quiz (4 of 5) to finish the lesson; lessons and books open one after another.
+- **Made for beginners.** Iqro 1–4 are generated syllables and words; Iqro 5–6 use real Quran words, hand-picked.
+
+#### Quran Verse Widget
 - **A verse a day,** from Al-Fatihah 1:1 to An-Nas 114:6, then from the start again.
 - **Arabic with its transliteration right underneath,** line by line, then the translation.
 - **Long verses come in pages.** Tap the verse for the next page. ‹ › switch verses.
@@ -66,7 +87,7 @@
 - **Frosted glass, the One UI way.** On Samsung One UI 7+, the launcher blurs the wallpaper behind the widgets, just like its own. Four opacity levels, from see-through to solid. On other launchers it's a tinted glass panel.
 - **Your colours.** Light or dark with the system theme; on Android 12+ the accent follows your wallpaper palette (Material You).
 - **Speaks your language.** English, or Indonesian when the phone is set to Indonesian.
-- **No app icon clutter.** Settings live behind the widget (long-press → Settings).
+- **Settings where you expect them.** Long-press a widget → Settings, or Home → Widget settings in the app.
 - **Automatic location** from the phone, matched to the API's regency/city list. A manual picker is available too.
 
     </td>
@@ -100,9 +121,9 @@
 
 <h1><a id="download"></a>Download</h1>
 
-<a href="https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
+<a href="https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
 
-Grab [`release/jadwal-shalat.apk`](https://github.com/kitsuneeesan/jadwal-shalat-widget/raw/main/release/jadwal-shalat.apk) (Android 8.0+).
+Grab [`release/ruju.apk`](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk) (Android 8.0+).
 Sideloading requires enabling "Install unknown apps" for whichever app you open it with.
 
 </div>
@@ -115,8 +136,8 @@ Sideloading requires enabling "Install unknown apps" for whichever app you open 
 
 </div>
 
-1. Install the APK.
-2. Long-press the home screen → **Widgets** → **Prayer Times**, then pick a widget (you can resize it later):
+1. Install the APK and open **Ruju**: Home shows today's prayers, Quran and Learn are one tap away.
+2. For widgets, long-press the home screen → **Widgets** → **Ruju**, then pick a widget (you can resize it later):
 
    | Widget | Starts at | Shows |
    |---|---|---|
@@ -129,7 +150,7 @@ Sideloading requires enabling "Install unknown apps" for whichever app you open 
    Resize a prayer widget to 3x2 for the analog clock, or to 2x3 for the tall list.
 3. In the settings screen that opens, allow location (or turn off *Automatic location* and pick your province/city), then tap **Done**. The Quran widgets open a background picker instead.
 
-**Lock screen (Samsung):** long-press the lock screen → **Edit** → **Widgets** → **Prayer Times**.
+**Lock screen (Samsung):** long-press the lock screen → **Edit** → **Widgets** → **Ruju**.
 
 Optional extras in the widget's settings:
 
@@ -149,7 +170,7 @@ Optional extras in the widget's settings:
 
 </div>
 
-Requires JDK 17 and the Android SDK (platform 36). The app has no third-party dependencies.
+Requires JDK 17 and the Android SDK (platform 36). The widgets use no libraries; the app screens use Jetpack Compose with Material 3.
 
 ```sh
 ./gradlew testDebugUnitTest assembleDebug
@@ -157,7 +178,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Widget layouts are generated from `tools/gen_widgets.py`; edit it and run `python3 tools/gen_widgets.py`.
-The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow).
+The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow). The surah list in `assets/surahs.json` comes from `tools/gen_surahs.py`, which reads quran.com's chapters response saved in `tools/quran_chapters.json`.
+The Iqro lessons are in `Iqro.kt` (generators for books 1–4, written-out Quran words for 5–6) and their logic in `Hijaiyah.kt`.
 Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark); `values-v31` / `values-night-v31` take the accent from Material You.
 
 **Adhan recordings** are not in the repository. For a personal build, put `adhan.mp3` and `adhan_fajr.mp3` in `app/src/main/res/raw/` (gitignored). Without them the adhan is a plain notification.
@@ -167,8 +189,8 @@ Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml
 Debug builds include two extra screens:
 
 ```sh
-adb shell am start -n com.kitsuneeesan.jadwalshalat/.PreviewActivity                      # every layout
-adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene night    # screenshots (night | day | quran)
+adb shell am start -n com.kitsuneeesan.ruju/.PreviewActivity                      # every layout
+adb shell am start -n com.kitsuneeesan.ruju/.ShowcaseActivity --es scene night    # screenshots (night | day | quran)
 ```
 
 ---
@@ -180,5 +202,5 @@ adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene
 </div>
 
 - **Check with your local mosque.** Times are as published by the API. Some regions follow different conventions.
-- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service). The app only sends the province/city name to EQuran.id; the Quran widget only downloads surahs from quran.com. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone.
+- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service). The app only sends the province/city name to EQuran.id; the Quran widget and reader only download surahs from quran.com. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone.
 - **APK signing:** the APK is a debug-signed build.

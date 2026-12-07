@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.app.Activity
 import android.content.Context
@@ -16,7 +16,7 @@ import kotlin.concurrent.thread
 
 /**
  * Debug only: marketing shots for the README / social posts.
- *   adb shell am start -n com.kitsuneeesan.jadwalshalat/.ShowcaseActivity --es scene night|day|quran
+ *   adb shell am start -n com.kitsuneeesan.ruju/.ShowcaseActivity --es scene night|day|quran
  */
 class ShowcaseActivity : Activity() {
     private val dp by lazy { resources.displayMetrics.density }

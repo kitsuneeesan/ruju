@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.content.Context
 import org.json.JSONArray

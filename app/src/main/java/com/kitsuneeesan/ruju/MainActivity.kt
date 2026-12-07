@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.Manifest
 import android.app.Activity
@@ -22,6 +22,7 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import java.time.LocalDate
+import java.time.temporal.ChronoField
 import java.time.LocalTime
 import kotlin.concurrent.thread
 
@@ -118,6 +119,22 @@ class MainActivity : Activity() {
         })
         page.addView(ui.footer(getString(R.string.adhan_hint)))
 
+        val ramadan = ui.section(page, R.string.imsak)
+        val imsak = Switch(this).apply {
+            isChecked = Adhan.isOn(this@MainActivity, Adhan.IMSAK)
+            setOnCheckedChangeListener { _, on ->
+                Adhan.setOn(this@MainActivity, Adhan.IMSAK, on)
+                if (on && !Adhan.canNotify(this@MainActivity)) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS)
+                }
+                thread { Adhan.scheduleNext(this@MainActivity) }
+            }
+        }
+        ramadan.addView(ui.row(getString(R.string.imsak), getString(R.string.imsak_hint), R.drawable.ic_subuh, imsak) { imsak.toggle() })
+        val hijri = ui.value().apply { text = Hijri.format(this@MainActivity, LocalDate.now()) }
+        ramadan.addView(ui.row(getString(R.string.hijri_date), icon = R.drawable.ic_dzuhur, end = hijri) { pickHijriOffset(hijri) })
+        page.addView(ui.footer(getString(R.string.hijri_hint)))
+
         page.addView(ui.pill(getString(R.string.done)) { finish() }, ui.spaced(32))
     }
 
@@ -160,6 +177,23 @@ class MainActivity : Activity() {
             val found = runCatching { Shalat.autoLocate(this) }.getOrDefault(false)
             refresh(if (found) "" else getString(R.string.not_detected))
         }
+    }
+
+    /** The Hijri date shifted by -1/0/+1 days, for communities that start a month a day apart. */
+    private fun pickHijriOffset(label: TextView) {
+        val today = LocalDate.now()
+        val options = listOf(-1 to R.string.hijri_option_earlier, 0 to R.string.hijri_option_default, 1 to R.string.hijri_option_later)
+        val shown = options.map { (days, template) ->
+            val h = Hijri.date(today, days)
+            getString(template, "${h.get(ChronoField.DAY_OF_MONTH)} ${resources.getStringArray(R.array.hijri_months)[h.get(ChronoField.MONTH_OF_YEAR) - 1]}")
+        }
+        AlertDialog.Builder(this).setTitle(R.string.hijri_date)
+            .setSingleChoiceItems(shown.toTypedArray(), Hijri.offset(this) + 1) { dialog, i ->
+                dialog.dismiss()
+                Hijri.setOffset(this, i - 1)
+                label.text = Hijri.format(this, today)
+                thread { BaseWidget.render(this); Adhan.scheduleNext(this) }
+            }.show()
     }
 
     /** Manual location: a province, then one of its regencies/cities; saved once both are picked. */

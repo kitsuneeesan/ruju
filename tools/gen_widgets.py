@@ -114,10 +114,16 @@ def list_rows(name_sp=13, time_sp=14, gap=10, icon_dp=14):
     return rows
 
 
+def ramadan_line(top=4):
+    """Ramadan only (filled in code): "Iftar 18:20 · 2h 10m" or "Imsak 04:29 · 6h"."""
+    return text("ramadan_line", 11, "accent", extra=f'android:layout_marginTop="{top}dp" android:visibility="gone"')
+
+
 def focus_block(name_sp, time_sp):
     return [text("focus_name", name_sp, "accent", medium=True, value="—"),
             text("focus_time", time_sp, "text", bold=True, value="--:--", extra='android:layout_marginTop="2dp"'),
-            text("focus_in", 12, "muted", extra='android:layout_marginTop="4dp"')]
+            text("focus_in", 12, "muted", extra='android:layout_marginTop="4dp"'),
+            ramadan_line()]
 
 
 def card():  # 3x2, 4x2+: next prayer on the left, full schedule on the right
@@ -145,6 +151,7 @@ def tall():  # 2x3+: next prayer header + schedule list
                text("focus_in", 12, "muted")], "horizontal", extra='android:gravity="center_vertical"')
     return root([location(), ll([head], extra='android:layout_marginTop="10dp"'),
                  text("focus_time", 32, "text", bold=True, value="--:--", extra='android:layout_marginTop="2dp"'),
+                 ramadan_line(2),
                  progress(), ll(list_rows(12, 13, 8), h="0dp", extra='android:layout_weight="1" android:layout_marginTop="10dp"')])
 
 

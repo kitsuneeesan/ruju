@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -150,6 +150,14 @@ object Shalat {
             .firstOrNull { it.getString("tanggal_lengkap") == date.toString() }
 
     fun times(day: JSONObject) = KEYS.map { LocalTime.parse(day.getString(it)) }
+
+    /** [date]'s entry, from its own month (so it works across month ends); null when offline and not cached. May hit the network. */
+    fun day(c: Context, date: LocalDate): JSONObject? =
+        runCatching { find(month(c, date.year, date.monthValue), date) }.getOrNull()
+
+    /** Imsak (the fasting cut-off before Fajr); 10 minutes before Subuh if an older cache lacks it. */
+    fun imsak(day: JSONObject): LocalTime =
+        day.optString("imsak").takeIf { it.isNotEmpty() }?.let(LocalTime::parse) ?: LocalTime.parse(day.getString("subuh")).minusMinutes(10)
 
     /**
      * Index (into KEYS) of the next prayer and minutes until it.

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Prayer Times</string>
+    <string name="app_name">Ruju</string>
     <string name="widget_card">Prayer Times</string>
     <string name="widget_row">Prayer Times · Row</string>
     <string name="widget_next">Next Prayer</string>
@@ -62,4 +62,68 @@
     <string name="auto_location_hint">Follows where your phone is</string>
     <string name="panel_hint">Applies to the prayer widgets and the Quran widget\'s Glass background. Lock-screen widgets stay transparent.</string>
     <string name="opacity">Opacity</string>
+    <string name="imsak">Imsak</string>
+    <string name="imsak_hint">Ramadan only: a reminder before the fast starts.</string>
+    <string name="imsak_channel">Imsak</string>
+    <string name="imsak_channel_desc">A reminder at imsak during Ramadan</string>
+    <string name="imsak_title">Imsak is at %1$s</string>
+    <string name="ramadan_imsak">Imsak %1$s · %2$s</string>
+    <string name="ramadan_iftar">Iftar %1$s · %2$s</string>
+    <string name="hijri_date">Hijri date</string>
+    <string name="hijri_hint">Pick the date your community follows; Indonesia sometimes starts a month a day apart.</string>
+    <string name="hijri_option_earlier">%1$s (a day earlier)</string>
+    <string name="hijri_option_default">%1$s (default)</string>
+    <string name="hijri_option_later">%1$s (a day later)</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item><item>Safar</item><item>Rabi\' al-awwal</item><item>Rabi\' al-thani</item>
+        <item>Jumada al-awwal</item><item>Jumada al-thani</item><item>Rajab</item><item>Sha\'ban</item>
+        <item>Ramadan</item><item>Shawwal</item><item>Dhu al-Qi\'dah</item><item>Dhu al-Hijjah</item>
+    </string-array>
+    <string name="learn_title">Learn to read</string>
+    <string name="learn_intro">The Iqro method: read each sound straight away, without spelling out the letters. Finish every lesson of a book to open the next one.</string>
+    <string name="learn_quiz">Quiz %1$d / %2$d</string>
+    <string name="learn_quiz_retry">Get %1$d of %2$d right to finish the lesson. Try again!</string>
+    <string name="learn_book">Iqro %1$d</string>
+    <string name="learn_lesson">Lesson %1$d</string>
+    <string name="learn_book_lesson">Iqro %1$d · Lesson %2$d</string>
+    <string-array name="iqro_hints">
+        <item>Single letters with fathah (the short a sound) and where each letter is pronounced</item>
+        <item>Connected letters (start, middle, end) with fathah, and the basic long vowel (mad asli)</item>
+        <item>Kasrah (i) and dhammah (u), together with long vowels</item>
+        <item>Tanwin (an, in, un), sukun and the basics of qalqalah</item>
+        <item>Tasydid, alif lam qamariyah and syamsiyah, waqaf and mad far\'i</item>
+        <item>Ikhfa, iqlab, idgham, waqaf signs, fawatihussuwar and reading verses</item>
+    </string-array>
+    <string name="learn_lessons">Lessons</string>
+    <string name="learn_locked">Locked</string>
+    <string name="learn_swipe">Swipe to continue</string>
+    <string name="learn_yes">Yes</string>
+    <string name="learn_no">No</string>
+    <string name="learn_next">Next</string>
+    <string name="learn_finish">Finish</string>
+    <string name="learn_well_done">Well done!</string>
+    <string name="learn_well_done_hint">Thanks for learning with us. Keep practising!</string>
+    <string name="learn_next_lesson">Next lesson</string>
+    <string name="learn_again">Try again</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_quran">Quran</string>
+    <string name="nav_learn">Learn</string>
+    <string name="retry">Retry</string>
+    <string name="home_settings">Widget settings</string>
+    <string name="home_offline">Couldn\'t load today\'s schedule. Check your connection.</string>
+    <string name="home_verse">Verse of the day</string>
+    <string name="home_ramadan_day">Ramadan · day %1$d</string>
+    <string name="home_ramadan_in">Ramadan starts in %1$d days</string>
+    <string name="home_imsakiyah">Imsakiyah</string>
+    <string name="imsakiyah_title">Imsakiyah %1$d H</string>
+    <string name="imsakiyah_day">Day</string>
+    <string name="quran_search">Search a surah</string>
+    <string name="quran_continue">Continue reading</string>
+    <string name="quran_ayah">verse %1$d</string>
+    <string name="quran_download_all">Save all surahs offline (%1$d/114)</string>
+    <string name="quran_downloading">Saving surahs…</string>
+    <string name="quran_surah_info">%1$d verses, %2$s</string>
+    <string name="quran_meccan">Meccan</string>
+    <string name="quran_medinan">Medinan</string>
+    <string name="quran_load_failed">Couldn\'t load this surah. Connect to the internet once to save it for offline reading.</string>
 </resources>

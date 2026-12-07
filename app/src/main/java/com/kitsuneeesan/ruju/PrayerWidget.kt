@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.animation.ArgbEvaluator
 import android.app.AlarmManager
@@ -93,13 +93,15 @@ abstract class BaseWidget : AppWidgetProvider() {
     private class State(
         val times: List<LocalTime>, val next: Int, val current: Pair<Int, LocalTime>?,
         val minutes: Int, val progress: Float,
+        /** Ramadan only: (imsak?, when) to count down to, see Hijri.fasting. */
+        val fast: Pair<Boolean, LocalDateTime>? = null,
     ) {
         val focus get() = current?.first ?: next
     }
 
     companion object {
-        private const val TICK = "com.kitsuneeesan.jadwalshalat.TICK"
-        private const val TAP = "com.kitsuneeesan.jadwalshalat.REFRESH"
+        private const val TICK = "com.kitsuneeesan.ruju.TICK"
+        private const val TAP = "com.kitsuneeesan.ruju.REFRESH"
 
         /** Provider -> layout to use where sized layouts aren't supported (< Android 12). */
         private val TYPES = listOf(
@@ -153,18 +155,23 @@ abstract class BaseWidget : AppWidgetProvider() {
         private fun state(c: Context): State? {
             val now = LocalDateTime.now()
             val date = now.toLocalDate()
-            val days = runCatching { Shalat.month(c, date.year, date.monthValue) }.getOrNull() ?: return null
-            val day = Shalat.find(days, date) ?: return null
+            val day = Shalat.day(c, date) ?: return null
+            val tomorrow = Shalat.day(c, date.plusDays(1))
             val times = Shalat.times(day)
-            val tomorrowSubuh = Shalat.find(days, date.plusDays(1))?.let { Shalat.times(it)[0] } ?: times[0]
+            val tomorrowSubuh = tomorrow?.let { Shalat.times(it)[0] } ?: times[0]
+            val offset = Hijri.offset(c)
+            val fast = Hijri.fasting(
+                now, Shalat.imsak(day), times[3], tomorrow?.let(Shalat::imsak) ?: Shalat.imsak(day),
+                Hijri.isRamadan(date, offset), Hijri.isRamadan(date.plusDays(1), offset),
+            )
             val time = now.toLocalTime()
             val (next, toNext) = Shalat.next(times, tomorrowSubuh, time)
             val current = Shalat.current(times, LocalTime.parse(day.getString("terbit")), tomorrowSubuh, time)
             return if (current != null) {
                 val (i, end) = current
-                State(times, next, current, Shalat.minutesUntil(time, end), Shalat.elapsed(times[i], end, time))
+                State(times, next, current, Shalat.minutesUntil(time, end), Shalat.elapsed(times[i], end, time), fast)
             } else {
-                State(times, next, null, toNext, Shalat.progress(times, next, toNext))
+                State(times, next, null, toNext, Shalat.progress(times, next, toNext), fast)
             }
         }
 
@@ -208,6 +215,12 @@ abstract class BaseWidget : AppWidgetProvider() {
                 v.setColor(MARK[i], "setColorFilter", if (i == s.focus) R.color.w_accent else R.color.w_icon)
                 v.setInt(MARK[i], "setBackgroundResource", if (i == s.focus) R.drawable.badge_glass else 0)
                 v.setViewVisibility(MARK[i], View.VISIBLE)
+            }
+            s.fast?.let { (imsak, at) ->
+                val mins = Shalat.minutesUntil(LocalTime.now(), at.toLocalTime())
+                val left = if (mins >= 60) c.getString(R.string.countdown_hm, mins / 60, mins % 60) else c.getString(R.string.countdown_m, mins)
+                v.setTextViewText(R.id.ramadan_line, c.getString(if (imsak) R.string.ramadan_imsak else R.string.ramadan_iftar, hhmm(at.toLocalTime()), left))
+                v.setViewVisibility(R.id.ramadan_line, View.VISIBLE)
             }
             v.setTextViewText(R.id.focus_label, c.getString(if (s.current != null) R.string.now else R.string.next))
             v.setTextViewText(R.id.focus_name, c.getString(LABEL[s.focus]))
@@ -255,7 +268,7 @@ abstract class BaseWidget : AppWidgetProvider() {
 
         /** The 4x1 row with the current prayer's window forced to [progress], to check the bar colours. */
         internal fun rowAt(c: Context, progress: Float): RemoteViews =
-            views(c, R.layout.w_row, state(c)?.let { State(it.times, it.next, it.current, it.minutes, progress) })
+            views(c, R.layout.w_row, state(c)?.let { State(it.times, it.next, it.current, it.minutes, progress, it.fast) })
 
         /** Blocking (may hit the network); call off the main thread. */
         fun render(c: Context) {

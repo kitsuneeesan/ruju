@@ -9,7 +9,7 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/w_quran_compact" android:previewLayout="@layout/w_quran_compact"
-    android:configure="com.kitsuneeesan.jadwalshalat.QuranStyleActivity"
+    android:configure="com.kitsuneeesan.ruju.QuranStyleActivity"
     android:widgetFeatures="reconfigurable"
     android:widgetCategory="home_screen|keyguard"
     app:widgetStyle="colorful" app:widgetSize="small|wideSmall|medium|large" />

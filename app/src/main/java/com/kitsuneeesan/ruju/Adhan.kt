@@ -1,4 +1,4 @@
-package com.kitsuneeesan.jadwalshalat
+package com.kitsuneeesan.ruju
 
 import android.Manifest
 import android.app.AlarmManager
@@ -34,8 +34,11 @@ object Adhan {
     /** Silent: the service plays the adhan itself. (The first version used "adhan", which had a sound.) */
     const val CHANNEL = "adhan_v2"
     private const val OLD_CHANNEL = "adhan"
-    private const val FIRE = "com.kitsuneeesan.jadwalshalat.ADHAN"
-    private val LABELS = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya)
+    private const val FIRE = "com.kitsuneeesan.ruju.ADHAN"
+    /** Imsak is a sixth, Ramadan-only reminder: a plain notification with a sound, never the adhan. */
+    const val IMSAK = 5
+    private const val IMSAK_CHANNEL = "imsak"
+    private val LABELS = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya, R.string.imsak)
 
     private fun prefs(c: Context) = c.getSharedPreferences("adhan", Context.MODE_PRIVATE)
 
@@ -47,8 +50,10 @@ object Adhan {
      * The first switched-on prayer strictly after [now], from today's and tomorrow's times (indices into
      * Shalat.KEYS), as (prayer, when); null when nothing is switched on.
      */
-    fun next(on: Set<Int>, date: LocalDate, today: List<LocalTime>, tomorrow: List<LocalTime>, now: LocalDateTime): Pair<Int, LocalDateTime>? =
-        (on.map { it to date.atTime(today[it]) } + on.map { it to date.plusDays(1).atTime(tomorrow[it]) })
+    fun next(on: Set<Int>, date: LocalDate, today: List<LocalTime>, tomorrow: List<LocalTime>, now: LocalDateTime,
+             imsakToday: Boolean = false, imsakTomorrow: Boolean = false): Pair<Int, LocalDateTime>? =
+        (on.filter { it != IMSAK || imsakToday }.map { it to date.atTime(today[it]) } +
+            on.filter { it != IMSAK || imsakTomorrow }.map { it to date.plusDays(1).atTime(tomorrow[it]) })
             .filter { it.second.isAfter(now) }
             .minByOrNull { it.second }
 
@@ -60,16 +65,17 @@ object Adhan {
     /** (Re)set the alarm for the next switched-on prayer after [after], or clear it. May hit the network. Blocking. */
     fun scheduleNext(c: Context, after: LocalDateTime = LocalDateTime.now()) {
         val am = c.getSystemService(AlarmManager::class.java)
-        val on = (0..4).filter { isOn(c, it) }.toSet()
+        val on = (0..IMSAK).filter { isOn(c, it) }.toSet()
         if (on.isEmpty()) return am.cancel(alarm(c))
         val date = after.toLocalDate()
-        val days = runCatching { Shalat.month(c, date.year, date.monthValue) }.getOrNull() ?: return
-        val today = Shalat.find(days, date)?.let(Shalat::times) ?: return
         val nextDay = date.plusDays(1)
-        val tomorrow = Shalat.find(days, nextDay)?.let(Shalat::times)
-            ?: runCatching { Shalat.find(Shalat.month(c, nextDay.year, nextDay.monthValue), nextDay)?.let(Shalat::times) }.getOrNull()
-            ?: today // ponytail: offline on the last day of a month — today's times, about a minute off
-        val (prayer, time) = next(on, date, today, tomorrow, after) ?: return
+        val todayDay = Shalat.day(c, date) ?: return
+        val tomorrowDay = Shalat.day(c, nextDay)
+        val today = Shalat.times(todayDay) + Shalat.imsak(todayDay)
+        // ponytail: offline on the last day of a month: today's times, about a minute off
+        val tomorrow = tomorrowDay?.let { Shalat.times(it) + Shalat.imsak(it) } ?: today
+        val offset = Hijri.offset(c)
+        val (prayer, time) = next(on, date, today, tomorrow, after, Hijri.isRamadan(date, offset), Hijri.isRamadan(nextDay, offset)) ?: return
         val at = time.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         // RTC_WAKEUP + allow-while-idle: rings on time even with the screen off and the phone dozing.
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(c, prayer, at))
@@ -85,6 +91,11 @@ object Adhan {
                 setSound(null, null)
             },
         )
+        nm.createNotificationChannel(
+            NotificationChannel(IMSAK_CHANNEL, c.getString(R.string.imsak_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = c.getString(R.string.imsak_channel_desc)
+            },
+        )
     }
 
     fun canNotify(c: Context) = Build.VERSION.SDK_INT < 33 ||
@@ -98,9 +109,10 @@ object Adhan {
     fun notification(c: Context, prayer: Int, at: Long, playing: Boolean): Notification {
         ensureChannel(c)
         val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
-        val b = Notification.Builder(c, CHANNEL)
+        val b = Notification.Builder(c, if (prayer == IMSAK) IMSAK_CHANNEL else CHANNEL)
             .setSmallIcon(R.drawable.ic_mosque)
-            .setContentTitle(c.getString(R.string.adhan_title, c.getString(LABELS[prayer])))
+            .setContentTitle(if (prayer == IMSAK) c.getString(R.string.imsak_title, "%02d:%02d".format(time.hour, time.minute))
+                else c.getString(R.string.adhan_title, c.getString(LABELS[prayer])))
             .setContentText(c.getString(R.string.adhan_text, "%02d:%02d".format(time.hour, time.minute), Shalat.location(c).second))
             .setCategory(Notification.CATEGORY_ALARM)
             .setWhen(at).setShowWhen(true)
@@ -118,7 +130,7 @@ object Adhan {
 
     /** Ring for [prayer] now: the adhan in full when a recording is bundled, otherwise just the notification. */
     fun ring(c: Context, prayer: Int, at: Long) {
-        if (recording(c, prayer) != 0) {
+        if (prayer != IMSAK && recording(c, prayer) != 0) {
             val start = Intent(c, AdhanService::class.java).putExtra("prayer", prayer).putExtra("at", at)
             if (runCatching { c.startForegroundService(start) }.isSuccess) return
         }
@@ -136,7 +148,7 @@ object Adhan {
                         val prayer = intent.getIntExtra("prayer", -1)
                         val at = intent.getLongExtra("at", 0)
                         // Skip stale alarms (e.g. the phone was off at the time).
-                        if (prayer in 0..4 && isOn(context, prayer) && System.currentTimeMillis() - at < 10 * 60_000) {
+                        if (prayer in 0..IMSAK && isOn(context, prayer) && System.currentTimeMillis() - at < 10 * 60_000) {
                             ring(context, prayer, at)
                         }
                         // Never hand back the alarm that just rang, even if it went off a moment early.
@@ -220,7 +232,7 @@ class AdhanService : Service() {
     }
 
     companion object {
-        const val STOP = "com.kitsuneeesan.jadwalshalat.ADHAN_STOP"
+        const val STOP = "com.kitsuneeesan.ruju.ADHAN_STOP"
         private const val ID = 99
     }
 }

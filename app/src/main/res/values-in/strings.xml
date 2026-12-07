@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Jadwal Shalat</string>
+    <string name="app_name">Ruju</string>
     <string name="widget_card">Jadwal Shalat</string>
     <string name="widget_row">Jadwal Shalat · Baris</string>
     <string name="widget_next">Shalat Berikutnya</string>
@@ -62,4 +62,68 @@
     <string name="auto_location_hint">Mengikuti posisi HP</string>
     <string name="panel_hint">Berlaku untuk widget jadwal shalat dan background Glass di widget Quran. Widget di lockscreen tetap transparan.</string>
     <string name="opacity">Opasitas</string>
+    <string name="imsak">Imsak</string>
+    <string name="imsak_hint">Hanya saat Ramadan: pengingat sebelum puasa dimulai.</string>
+    <string name="imsak_channel">Imsak</string>
+    <string name="imsak_channel_desc">Pengingat saat imsak selama Ramadan</string>
+    <string name="imsak_title">Imsak pukul %1$s</string>
+    <string name="ramadan_imsak">Imsak %1$s · %2$s</string>
+    <string name="ramadan_iftar">Berbuka %1$s · %2$s</string>
+    <string name="hijri_date">Tanggal Hijriah</string>
+    <string name="hijri_hint">Pilih tanggal yang diikuti komunitasmu; awal bulan di Indonesia kadang berbeda sehari.</string>
+    <string name="hijri_option_earlier">%1$s (sehari lebih awal)</string>
+    <string name="hijri_option_default">%1$s (bawaan)</string>
+    <string name="hijri_option_later">%1$s (sehari lebih lambat)</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item><item>Safar</item><item>Rabiul Awal</item><item>Rabiul Akhir</item>
+        <item>Jumadil Awal</item><item>Jumadil Akhir</item><item>Rajab</item><item>Syaban</item>
+        <item>Ramadan</item><item>Syawal</item><item>Zulkaidah</item><item>Zulhijah</item>
+    </string-array>
+    <string name="learn_title">Belajar membaca</string>
+    <string name="learn_intro">Metode Iqro: langsung baca bunyinya tanpa mengeja huruf. Selesaikan semua pelajaran sebuah jilid untuk membuka jilid berikutnya.</string>
+    <string name="learn_quiz">Kuis %1$d / %2$d</string>
+    <string name="learn_quiz_retry">Jawab benar %1$d dari %2$d soal untuk menyelesaikan pelajaran. Coba lagi!</string>
+    <string name="learn_book">Iqro %1$d</string>
+    <string name="learn_lesson">Pelajaran %1$d</string>
+    <string name="learn_book_lesson">Iqro %1$d · Pelajaran %2$d</string>
+    <string-array name="iqro_hints">
+        <item>Huruf hijaiyah tunggal berharakat fathah (bunyi a pendek) dan makhraj dasar</item>
+        <item>Huruf sambung (awal, tengah, akhir) berharakat fathah dan bacaan panjang dasar (mad asli)</item>
+        <item>Harakat kasrah (i) dan dhammah (u), dipadukan dengan bacaan panjang</item>
+        <item>Tanwin (an, in, un), huruf sukun (mati) dan dasar qalqalah</item>
+        <item>Tasydid, alif lam qamariyah dan syamsiyah, waqaf, serta mad far\'i</item>
+        <item>Ikhfa, iqlab, idgham, tanda waqaf, fawatihussuwar, hingga latihan membaca ayat</item>
+    </string-array>
+    <string name="learn_lessons">Pelajaran</string>
+    <string name="learn_locked">Terkunci</string>
+    <string name="learn_swipe">Geser untuk melanjutkan</string>
+    <string name="learn_yes">Ya</string>
+    <string name="learn_no">Bukan</string>
+    <string name="learn_next">Lanjut</string>
+    <string name="learn_finish">Selesai</string>
+    <string name="learn_well_done">Kerja bagus!</string>
+    <string name="learn_well_done_hint">Terima kasih sudah belajar. Terus berlatih ya!</string>
+    <string name="learn_next_lesson">Pelajaran selanjutnya</string>
+    <string name="learn_again">Coba lagi</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_quran">Al-Quran</string>
+    <string name="nav_learn">Belajar</string>
+    <string name="retry">Coba lagi</string>
+    <string name="home_settings">Pengaturan widget</string>
+    <string name="home_offline">Jadwal hari ini gagal dimuat. Periksa koneksimu.</string>
+    <string name="home_verse">Ayat hari ini</string>
+    <string name="home_ramadan_day">Ramadan · hari ke-%1$d</string>
+    <string name="home_ramadan_in">Ramadan dimulai %1$d hari lagi</string>
+    <string name="home_imsakiyah">Imsakiyah</string>
+    <string name="imsakiyah_title">Imsakiyah %1$d H</string>
+    <string name="imsakiyah_day">Hari</string>
+    <string name="quran_search">Cari surah</string>
+    <string name="quran_continue">Lanjutkan membaca</string>
+    <string name="quran_ayah">ayat %1$d</string>
+    <string name="quran_download_all">Simpan semua surah offline (%1$d/114)</string>
+    <string name="quran_downloading">Menyimpan surah…</string>
+    <string name="quran_surah_info">%1$d ayat, %2$s</string>
+    <string name="quran_meccan">Makkiyah</string>
+    <string name="quran_medinan">Madaniyah</string>
+    <string name="quran_load_failed">Surah ini gagal dimuat. Sambungkan internet sekali untuk menyimpannya agar bisa dibaca offline.</string>
 </resources>
