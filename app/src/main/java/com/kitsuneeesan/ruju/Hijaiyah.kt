@@ -1,6 +1,7 @@
 package com.kitsuneeesan.ruju
 
 import android.content.Context
+import kotlin.math.abs
 import kotlin.random.Random
 
 /**
@@ -10,14 +11,15 @@ import kotlin.random.Random
 class Letter(val ar: String, val name: String, val c: String, val joins: Boolean, val group: Int = -1) {
     /** Roughly where the letter is pronounced (basic makhraj). */
     val makhraj get() = when (ar) {
-        in "اهعحغخ" -> "Throat"
+        in "اءهعحغخ" -> "Throat"
         in "بمفو" -> "Lips"
         else -> "Tongue"
     }
 }
 
 /** Something to read: [ar] Arabic, [read] how it sounds, [note] the letter name or tajwid rule, [group] look-alike group. */
-class Item(val ar: String, val read: String, val note: String = "", val group: Int = -1)
+/** [parts] and [sep] are kept for generated words, so a wrong answer can be made by swapping one letter. */
+class Item(val ar: String, val read: String, val note: String = "", val group: Int = -1, val parts: List<Pair<Letter, Mark>>? = null, val sep: String = "")
 
 /** A lesson's [items]; when [rules] isn't empty every item's note is one of them and the lesson also asks for the rule. */
 class Lesson(val items: List<Item>, val rules: List<String> = emptyList())
@@ -26,7 +28,8 @@ class Lesson(val items: List<Item>, val rules: List<String> = emptyList())
 class Book(val lessons: List<Lesson>)
 
 /** One multiple-choice quiz question; [answer] is one of [options]. */
-class Question(val prompt: String, val options: List<String>, val answer: String)
+/** [latin] maps a prompt or option text to its transliteration, where there is one to show. */
+class Question(val prompt: String, val options: List<String>, val answer: String, val latin: Map<String, String> = emptyMap())
 
 /** A harakat: the [sign] written after the letter and the [vowel] it adds to the reading. Long vowels and fathatain carry their letter. */
 enum class Mark(val sign: String, val vowel: String) {
@@ -56,14 +59,16 @@ object Hijaiyah {
         Letter("غ", "Ghain", "gh", true, 7), Letter("ف", "Fa", "f", true, 8), Letter("ق", "Qaf", "q", true, 8),
         Letter("ك", "Kaf", "k", true), Letter("ل", "Lam", "l", true), Letter("م", "Mim", "m", true),
         Letter("ن", "Nun", "n", true), Letter("و", "Wau", "w", false), Letter("ه", "Ha", "h", true),
-        Letter("ي", "Ya", "y", true),
+        Letter("ي", "Ya", "y", true), Letter("ء", "Hamzah", "ʾ", false),
     )
 
     private val DIGRAPHS = setOf("ts", "dz", "sy", "sh", "dh", "th", "zh", "gh", "kh")
 
     /** Arabic and reading of letters with marks: word(ba to A, ta to A) = "بَتَ" / "bata". */
-    fun word(vararg parts: Pair<Letter, Mark>) =
-        Item(parts.joinToString("") { (l, m) -> l.ar + m.sign }, parts.joinToString("") { (l, m) -> l.c + m.vowel })
+    fun of(parts: List<Pair<Letter, Mark>>, sep: String = "", note: String = "", group: Int = -1) = Item(
+        parts.joinToString(sep) { (l, m) -> l.ar + m.sign }, parts.joinToString(sep) { (l, m) -> l.c + m.vowel }, note, group, parts, sep)
+
+    fun word(vararg parts: Pair<Letter, Mark>) = of(parts.toList())
 
     /**
      * False when a sukun inside the word wouldn't read as plain consonant: it runs into the next letter so the reading
@@ -76,15 +81,49 @@ object Hijaiyah {
         )
     }
 
-    /** Up to [n] quiz questions over [lesson]: read the Arabic, or name its rule in lessons that teach rules. Same [rnd] seed, same quiz. */
-    fun questions(lesson: Lesson, rnd: Random = Random.Default, n: Int = QUIZ): List<Question> =
+    /** Letters in a word: from its structure for generated words, otherwise counted in the Arabic. */
+    fun letterCount(i: Item) = i.parts?.size ?: i.ar.count { it.isLetter() }
+
+    /** Sound pairs beyond the look-alike groups in [LETTERS]. */
+    private val SOUND_PAIRS = listOf("ق" to "ك", "ه" to "ح", "ء" to "ع")
+
+    /** Letters that look or sound alike to [l]: the same look-alike group, or a sound pair. */
+    fun alikeLetters(l: Letter): List<Letter> = LETTERS.filter { o ->
+        o !== l && ((l.group >= 0 && o.group == l.group) || SOUND_PAIRS.any { (x, y) -> (l.ar == x && o.ar == y) || (l.ar == y && o.ar == x) })
+    }
+
+    /** The word with one letter swapped for an alike one; ya and waw don't take sukun or long vowels here, as in [Iqro]. */
+    private fun swaps(parts: List<Pair<Letter, Mark>>): List<List<Pair<Letter, Mark>>> = parts.indices.flatMap { k ->
+        val (l, m) = parts[k]
+        alikeLetters(l)
+            .filter { a -> !(a.ar == "ي" && (m == Mark.II || m == Mark.SUKUN)) && !(a.ar == "و" && (m == Mark.UU || m == Mark.SUKUN)) }
+            .map { a -> parts.toMutableList().also { it[k] = a to m } }
+    }
+
+    /**
+     * [n] wrong answers for [item], most alike first: its letters with one swapped for a look-alike (the same letter count),
+     * then words of the same letter count from [pool] (what has been taught so far), then the nearest lengths.
+     */
+    fun alike(item: Item, pool: List<Item>, rnd: Random, n: Int): List<Item> {
+        val size = letterCount(item)
+        val swapped = item.parts?.let { p -> swaps(p).shuffled(rnd).filter { clear(it) }.map { of(it, item.sep) } } ?: emptyList()
+        val candidates = swapped + pool.shuffled(rnd).filter { letterCount(it) == size } + pool.shuffled(rnd).sortedBy { abs(letterCount(it) - size) }
+        val out = mutableListOf<Item>()
+        for (c in candidates) {
+            if (out.size == n) break
+            if (c.ar != item.ar && c.read != item.read && out.none { it.ar == c.ar || it.read == c.read }) out += c
+        }
+        return out
+    }
+
+    /** Up to [n] quiz questions over [lesson]: read the Arabic, or name its rule in lessons that teach rules. Same [rnd] seed, same quiz.
+     * Wrong readings come from [alike] over [pool] (what has been taught so far): same letter count, look-alike letters first. */
+    fun questions(lesson: Lesson, rnd: Random = Random.Default, n: Int = QUIZ, pool: List<Item> = lesson.items): List<Question> =
         lesson.items.shuffled(rnd).take(n).map { item ->
             val (answer, others) = if (lesson.rules.isNotEmpty() && rnd.nextBoolean()) {
                 item.note to lesson.rules.shuffled(rnd)
             } else {
-                // Look-alikes first, then the rest of the lesson.
-                val near = lesson.items.filter { item.group >= 0 && it.group == item.group }.shuffled(rnd)
-                item.read to (near + lesson.items.shuffled(rnd)).map { it.read }
+                item.read to alike(item, pool, rnd, 3).map { it.read }
             }
             Question(item.ar, (others.distinct().filter { it != answer }.take(3) + answer).shuffled(rnd), answer)
         }

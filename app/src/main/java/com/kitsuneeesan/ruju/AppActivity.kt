@@ -71,7 +71,7 @@ private fun AppRoot(request: androidx.compose.runtime.MutableState<Pair<Int, Int
         if (reading == null && !imsakiyah) NavigationBar {
             NavigationBarItem(tab == 0, { tab = 0 }, { Icon(painterResource(R.drawable.ic_mosque), null, Modifier.size(24.dp)) }, label = { Text(stringResource(R.string.nav_home)) })
             NavigationBarItem(tab == 1, { tab = 1 }, { Icon(painterResource(R.drawable.ic_quran), null) }, label = { Text(stringResource(R.string.nav_quran)) })
-            NavigationBarItem(tab == 2, { tab = 2 }, { Text("ب", fontSize = 20.sp) }, label = { Text(stringResource(R.string.nav_learn)) })
+            NavigationBarItem(tab == 2, { tab = 2 }, { Icon(painterResource(R.drawable.ic_lantern), null) }, label = { Text(stringResource(R.string.nav_learn)) })
         }
     }) { inner ->
         androidx.compose.foundation.layout.Box(Modifier.padding(inner)) {

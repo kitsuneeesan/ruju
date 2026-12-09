@@ -1,5 +1,8 @@
 package com.kitsuneeesan.ruju
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -157,7 +160,9 @@ private fun Verses(surah: Int, data: JSONObject, startAyah: Int, arabicSize: Int
             val latin = List(words.length()) { words.getJSONArray(it).getString(1) }.joinToString(" ")
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text("${i + 1}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text(arabic, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = arabicSize.sp, lineHeight = (arabicSize * 1.8f).sp, textAlign = TextAlign.Start)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(arabic, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = arabicSize.sp, lineHeight = (arabicSize * 1.8f).sp, textAlign = TextAlign.Start)
+                }
                 Text(latin, Modifier.padding(top = 6.dp), fontSize = 13.sp, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(v.getString("id"), Modifier.padding(top = 4.dp), fontSize = 15.sp)
             }

@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -63,8 +64,8 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
-private val RIGHT = Color(0xFF2E7D32)
-private val WRONG = Color(0xFFC62828)
+internal val RIGHT = Color(0xFF2E7D32)
+internal val WRONG = Color(0xFFC62828)
 
 internal fun arabic(s: String) = s.any { it.code in 0x0600..0x06FF }
 
@@ -89,9 +90,10 @@ private sealed interface Step {
 }
 
 /** Every card, then up to five picks, rule picks (in lessons that teach rules) and yes/no questions, then drag & drop, then the quiz. */
-private fun steps(lesson: Lesson, rnd: Random): List<Step> {
+private fun steps(lesson: Lesson, rnd: Random, pool: List<Item>): List<Step> {
     val items = lesson.items
-    fun other(i: Item) = items.filter { it.read != i.read }.random(rnd)
+    // A wrong option that looks or sounds alike, with the same letter count, from what has been taught so far.
+    fun other(i: Item) = Hijaiyah.alike(i, pool, rnd, 1).firstOrNull() ?: items.first { it.ar != i.ar }
     fun some() = items.shuffled(rnd).take(5)
     val rules = if (lesson.rules.isEmpty()) emptyList() else some().map { i ->
         Step.Choose(i.ar, i.note, listOf(i.note, lesson.rules.filter { it != i.note }.random(rnd)).shuffled(rnd), i.note)
@@ -108,7 +110,7 @@ private fun steps(lesson: Lesson, rnd: Random): List<Step> {
 fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
     val context = LocalContext.current
     val lessons = Iqro.BOOKS[book - 1].lessons
-    val steps = remember(book, n) { steps(lessons[n - 1], Random.Default) }
+    val steps = remember(book, n) { steps(lessons[n - 1], Random.Default, lessons.take(n).flatMap { it.items }) }
     var index by remember(book, n) { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -126,7 +128,7 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
                 is Step.Choose -> ChooseStep(s, next)
                 is Step.YesNo -> YesNoStep(s, next)
                 is Step.Match -> MatchStep(s, next)
-                Step.Quiz -> QuizStep(lessons[n - 1], next)
+                Step.Quiz -> QuizStep({ Hijaiyah.questions(lessons[n - 1], pool = lessons.take(n).flatMap { it.items }) }, next)
             }
         }
     }
@@ -251,9 +253,9 @@ private fun Chip(item: Item, placed: Boolean, onDrop: (Offset) -> Unit) {
 
 /** The lesson's quiz: [Hijaiyah.QUIZ] questions with four options; getting [Hijaiyah.needed] right finishes it, otherwise it starts over. */
 @Composable
-private fun QuizStep(lesson: Lesson, onDone: () -> Unit) {
+internal fun QuizStep(makeQuestions: () -> List<Question>, onDone: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    val questions = remember(attempt) { Hijaiyah.questions(lesson) }
+    val questions = remember(attempt) { makeQuestions() }
     var index by remember(attempt) { mutableIntStateOf(0) }
     var score by remember(attempt) { mutableIntStateOf(0) }
     var chosen by remember(attempt, index) { mutableStateOf<String?>(null) }
@@ -269,7 +271,8 @@ private fun QuizStep(lesson: Lesson, onDone: () -> Unit) {
             val q = questions[index]
             val size = if (arabic(q.prompt)) fit(q.prompt, 84) else 44
             Text(stringResource(R.string.learn_quiz, index + 1, questions.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(q.prompt, Modifier.padding(vertical = 28.dp), textAlign = TextAlign.Center, fontSize = size.sp, lineHeight = (size * 1.5f).sp)
+            Text(q.prompt, Modifier.padding(top = 28.dp, bottom = if (q.latin[q.prompt] != null) 8.dp else 28.dp), textAlign = TextAlign.Center, fontSize = size.sp, lineHeight = (size * 1.5f).sp)
+            q.latin[q.prompt]?.let { Text(it, Modifier.padding(bottom = 20.dp), textAlign = TextAlign.Center, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             q.options.forEach { option ->
                 val color = when {
                     chosen == null -> null
@@ -281,7 +284,12 @@ private fun QuizStep(lesson: Lesson, onDone: () -> Unit) {
                     onClick = { if (chosen == null) { chosen = option; if (option == q.answer) score++ } },
                     Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 56.dp),
                     border = BorderStroke(if (color != null) 3.dp else 1.dp, color ?: MaterialTheme.colorScheme.outline),
-                ) { Text(option, fontSize = 22.sp, lineHeight = 28.sp, textAlign = TextAlign.Center, color = color ?: MaterialTheme.colorScheme.onSurface) }
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(option, fontSize = if (arabic(option)) 24.sp else 22.sp, lineHeight = if (arabic(option)) 38.sp else 28.sp, textAlign = TextAlign.Center, color = color ?: MaterialTheme.colorScheme.onSurface)
+                        q.latin[option]?.let { Text(it, fontSize = 14.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
             }
             if (chosen != null) {
                 val last = index + 1 == questions.size
@@ -295,12 +303,12 @@ private fun QuizStep(lesson: Lesson, onDone: () -> Unit) {
 }
 
 @Composable
-private fun Done(last: Boolean, onNext: () -> Unit, onExit: () -> Unit) {
+internal fun Done(last: Boolean, onNext: () -> Unit, onExit: () -> Unit, exitLabel: Int = R.string.learn_lessons) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(R.drawable.fox), null, Modifier.height(240.dp))
         Text(stringResource(R.string.learn_well_done), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.learn_well_done_hint), Modifier.padding(vertical = 8.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!last) Button(onNext, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.learn_next_lesson)) }
-        OutlinedButton(onExit, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.learn_lessons)) }
+        OutlinedButton(onExit, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(exitLabel)) }
     }
 }

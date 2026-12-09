@@ -122,4 +122,27 @@ class HijaiyahTest {
         assertEquals(4, Hijaiyah.needed(4))
         assertEquals(1, Hijaiyah.needed(1))
     }
+
+    @Test fun alikeSymmetricAndWithinTheLetters() {
+        for (l in Hijaiyah.LETTERS) for (o in Hijaiyah.alikeLetters(l)) {
+            assertTrue("${l.ar} ${o.ar}", l in Hijaiyah.alikeLetters(o))
+            assertTrue(Hijaiyah.LETTERS.contains(o))
+        }
+    }
+
+    @Test fun wrongAnswersKeepTheLetterCountInGeneratedWords() {
+        for (b in 0..3) Iqro.BOOKS[b].lessons.forEachIndexed { k, lesson ->
+            val pool = Iqro.BOOKS[b].lessons.take(k + 1).flatMap { it.items }
+            // Hand-written words (no letter structure, e.g. the alif-madd words) fall back to the nearest length instead.
+            for (item in lesson.items.filter { it.parts != null }) for (seed in 0 until 20) {
+                val alike = Hijaiyah.alike(item, pool, Random(seed), 3)
+                val where = "Iqro ${b + 1} lesson ${k + 1}: ${item.ar}"
+                assertEquals(where, 3, alike.size)
+                assertEquals(where, 3, alike.map { it.read }.distinct().size)
+                // Same length whenever what has been taught so far has three words of that length; early lessons may not.
+                val sameLength = pool.filter { Hijaiyah.letterCount(it) == Hijaiyah.letterCount(item) && it.read != item.read }.map { it.read }.distinct().size
+                if (sameLength >= 3) for (o in alike) assertEquals("$where vs ${o.ar}", Hijaiyah.letterCount(item), Hijaiyah.letterCount(o))
+            }
+        }
+    }
 }

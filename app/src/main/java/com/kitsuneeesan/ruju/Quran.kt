@@ -101,6 +101,8 @@ object Quran {
     fun surah(c: Context, n: Int): JSONObject {
         val f = file(c, n)
         if (f.exists()) return JSONObject(f.readText())
+        // Juz Amma ships with the app (assets/juzamma), so it works offline from the start.
+        if (n >= 78) try { return JSONObject(c.assets.open("juzamma/$n.json").bufferedReader().use { it.readText() }) } catch (_: IOException) {}
         val chapter = requestJson("$API/chapters/$n?language=id").getJSONObject("chapter")
         val ayat = JSONArray()
         var page: Int? = 1

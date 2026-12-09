@@ -30,23 +30,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** Iqro 1–6: pick a book, then its lessons one after another; finishing every lesson opens the next book. */
+/** Hub: learn to read (Iqro 1–6) or how to pray. */
 @Composable
 fun LearnScreen() {
+    var section by remember { mutableIntStateOf(0) }  // 0 = hub, 1 = Iqro, 2 = how to pray, 3 = Juz Amma
+    Box(Modifier.fillMaxSize()) {
+        when (section) {
+            1 -> Iqro(onBack = { section = 0 })
+            2 -> PrayerGuideScreen(onBack = { section = 0 })
+            3 -> HafalanScreen(onBack = { section = 0 })
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { Text(stringResource(R.string.nav_learn), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(bottom = 8.dp)) }
+                item { ListCard(stringResource(R.string.learn_title), stringResource(R.string.learn_hub_read), "", true) { section = 1 } }
+                item { ListCard(stringResource(R.string.pray_title), stringResource(R.string.pray_hub), "", true) { section = 2 } }
+                item { ListCard(stringResource(R.string.hafalan_title), stringResource(R.string.hafalan_hub), "", true) { section = 3 } }
+            }
+        }
+    }
+}
+
+/** Iqro 1–6: pick a book, then its lessons one after another; finishing every lesson opens the next book. */
+@Composable
+private fun Iqro(onBack: () -> Unit) {
     var book by remember { mutableIntStateOf(0) }    // 0 = book list
     var lesson by remember { mutableIntStateOf(0) }  // 0 = lesson list, n = playing lesson n
-    Box(Modifier.fillMaxSize()) {
-        when {
-            book == 0 -> Books(onPick = { book = it; lesson = 0 })
-            lesson == 0 -> { BackHandler { book = 0 }; Lessons(book, onLesson = { lesson = it }) }
-            else -> { BackHandler { lesson = 0 }; LessonScreen(book, lesson, onNext = { lesson++ }, onExit = { lesson = 0 }) }
-        }
+    when {
+        book == 0 -> { BackHandler(onBack = onBack); Books(onPick = { book = it; lesson = 0 }) }
+        lesson == 0 -> { BackHandler { book = 0 }; Lessons(book, onLesson = { lesson = it }) }
+        else -> { BackHandler { lesson = 0 }; LessonScreen(book, lesson, onNext = { lesson++ }, onExit = { lesson = 0 }) }
     }
 }
 
 /** A list card like the rest of the app; dimmed and not clickable when not [open]. */
 @Composable
-private fun ListCard(title: String, subtitle: String, end: String, open: Boolean, onClick: () -> Unit) {
+internal fun ListCard(title: String, subtitle: String, end: String, open: Boolean, onClick: () -> Unit) {
     Card(
         Modifier.fillMaxWidth().alpha(if (open) 1f else 0.5f).clickable(enabled = open, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = if (open) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant),

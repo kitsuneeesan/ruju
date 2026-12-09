@@ -1,0 +1,104 @@
+package com.kitsuneeesan.ruju
+
+import java.io.File
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HafalanTest {
+    private fun ayah(s: String) = Ayah(s.split(" "), "", "")
+    private val a = listOf("aa bb cc", "dd ee", "ff gg hh ii", "jj kk").map(::ayah)
+    private val others = listOf("aa zz", "xx yy ww").map(::ayah)
+
+    @Test fun sambungAnswerIsTheNextVerse() {
+        repeat(30) { seed ->
+            for (q in Hafalan.sambung(a, others, Random(seed), 3)) {
+                val i = a.indexOfFirst { it.text == q.prompt }
+                assertEquals(a[i + 1].text, q.answer)
+                assertEquals(4, q.options.size)
+                assertEquals(4, q.options.distinct().size)
+                assertTrue(q.answer in q.options)
+            }
+        }
+    }
+
+    @Test fun lastVerseIsNeverAPrompt() {
+        for (q in Hafalan.sambung(a, others, Random(1), 10)) assertTrue(q.prompt != a.last().text)
+    }
+
+    @Test fun lengkapiHidesOneWordAndOffersIt() {
+        for (q in Hafalan.lengkapi(a, others, Random(2), 4)) {
+            assertEquals(1, q.prompt.split(" ").count { it == "…" })
+            assertTrue(q.answer in q.options)
+            assertTrue(q.answer !in q.prompt.split(" "))
+        }
+    }
+
+    @Test fun lengkapiHasOneCorrectAnswer() {
+        val verses = listOf("aa x", "bb x", "cc dd", "ee ff").map(::ayah)
+        val known = verses.map { it.text }.toSet()
+        repeat(40) { seed ->
+            for (q in Hafalan.lengkapi(verses, emptyList(), Random(seed), 4)) {
+                val fits = q.options.filter { q.prompt.replace("…", it) in known }
+                assertEquals(listOf(q.answer), fits)
+            }
+        }
+    }
+
+    @Test fun latinChunksLineUpWithChunks() {
+        val v = Ayah(listOf("a", "b", "c", "d", "e"), "A B C D E", "")
+        assertEquals(Hafalan.chunks(v).size, Hafalan.latinChunks(v).size)
+        assertEquals("A B C D E", Hafalan.latinChunks(v).joinToString(" "))
+        assertEquals(listOf("", ""), Hafalan.latinChunks(Ayah(listOf("a", "b"), "x", "")))
+    }
+
+    @Test fun questionsCarryLatin() {
+        val v = listOf(Ayah(listOf("aa", "bb"), "AA BB", ""), Ayah(listOf("cc", "dd"), "CC DD", ""), Ayah(listOf("ee", "ff"), "EE FF", ""))
+        for (q in Hafalan.sambung(v, emptyList(), Random(1), 2)) assertTrue(q.latin[q.prompt] != null && q.options.all { q.latin[it] != null })
+        for (q in Hafalan.lengkapi(v, emptyList(), Random(1), 2)) assertTrue(q.latin[q.prompt]!!.contains("…"))
+    }
+
+    @Test fun partsAreFiveVersesInOrderAndCoverEverything() {
+        for (size in 1..60) {
+            val p = Hafalan.parts(size)
+            assertEquals((0 until size).toList(), p.flatMap { it.toList() })
+            assertTrue(p.all { it.count() in 1..7 })
+            if (p.size > 1) assertTrue(p.all { it.count() >= 3 })
+        }
+        assertEquals(1, Hafalan.parts(6).size)
+        assertEquals(8, Hafalan.parts(40).size)
+        assertEquals(listOf(0..4, 5..9, 10..12), Hafalan.parts(13))
+        assertEquals(listOf(0..4, 5..10), Hafalan.parts(11))
+    }
+
+    @Test fun orderedSambungWalksTheVersesInOrder() {
+        val qs = Hafalan.sambung(a, others, Random(1), a.size, ordered = true)
+        assertEquals(a.size - 1, qs.size)
+        assertEquals(a.dropLast(1).map { it.text }, qs.map { it.prompt })
+    }
+
+    @Test fun chunksRejoinToTheVerse() {
+        for (v in a + others) assertEquals(v.text, Hafalan.chunks(v).joinToString(" "))
+        assertEquals(4, Hafalan.chunks(a[2]).size)
+        assertEquals(2, Hafalan.chunks(a[1]).size)
+    }
+
+    @Test fun tebakSurahOffersTheRightName() {
+        val all = mapOf(1 to a, 2 to others)
+        val names = mapOf(1 to "One", 2 to "Two")
+        for (q in Hafalan.tebakSurah(all, names, Random(3), 4)) {
+            assertTrue(q.answer in q.options)
+            val s = all.entries.first { e -> e.value.any { it.text == q.prompt } }.key
+            assertEquals(names[s], q.answer)
+        }
+    }
+
+    @Test fun everyBundledSurahHasItsVerseCount() {
+        val dir = File("src/main/assets/juzamma")
+        for (n in Hafalan.SURAHS) {
+            val text = File(dir, "$n.json").readText()
+            assertEquals("surah $n", Quran.COUNTS[n - 1], Regex("\\{\"w\":").findAll(text).count())
+        }
+    }
+}
