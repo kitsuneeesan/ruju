@@ -135,6 +135,11 @@ class MainActivity : Activity() {
         ramadan.addView(ui.row(getString(R.string.hijri_date), icon = R.drawable.ic_dzuhur, end = hijri) { pickHijriOffset(hijri) })
         page.addView(ui.footer(getString(R.string.hijri_hint)))
 
+        val about = ui.section(page, R.string.about_section)
+        about.addView(ui.row(getString(R.string.privacy_policy), end = ui.value()) {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+        })
+
         page.addView(ui.pill(getString(R.string.done)) { finish() }, ui.spaced(32))
     }
 
@@ -150,6 +155,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val NOTIFICATIONS = 3
+        const val PRIVACY_URL = "https://kitsuneeesan.github.io/ruju/privacy.html"
     }
 
     private fun visibleIf(on: Boolean) = if (on) View.VISIBLE else View.GONE

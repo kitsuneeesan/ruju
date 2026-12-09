@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,8 +13,19 @@ android {
         applicationId = "com.kitsuneeesan.ruju"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = "0.5.0"
+    }
+
+    signingConfigs {
+        create("play") {
+            val f = File(System.getProperty("user.home"), ".config/ruju/keystore.properties")
+            if (f.exists()) {
+                val p = Properties().apply { f.inputStream().use { load(it) } }
+                storeFile = file(p.getProperty("storeFile")); storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias"); keyPassword = p.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -20,8 +33,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Debug-signed on purpose, like every release so far: updates only install over the same key.
-            signingConfig = signingConfigs.getByName("debug")
+            // Debug-signed by default, like every release so far: sideloaded updates only install over the same key.
+            // `-Pplay` signs with the Play upload key kept outside the repo (~/.config/ruju), for the Play Store bundle.
+            signingConfig = if (hasProperty("play")) signingConfigs.getByName("play") else signingConfigs.getByName("debug")
         }
     }
 
