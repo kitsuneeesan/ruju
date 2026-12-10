@@ -186,13 +186,91 @@ object Prayer {
         "أَسْتَغْفِرُ اللّٰهَ ×3\nسُبْحَانَ اللّٰهِ ×33\nاَلْحَمْدُ لِلّٰهِ ×33\nاَللّٰهُ أَكْبَرُ ×33",
         "astaghfirullaah ×3\nsubhaanallaah ×33\nalhamdulillaah ×33\nallaahu akbar ×33",
         bi("I seek forgiveness from Allah.\nGlory be to Allah.\nAll praise is for Allah.\nAllah is the Greatest.", "Aku memohon ampun kepada Allah.\nMaha Suci Allah.\nSegala puji bagi Allah.\nAllah Maha Besar."),
-        bi("Optional (sunnah): remembrance and a du'a of your own.", "Opsional (sunnah): berzikir dan berdoa."))
+        bi("Optional (sunnah): remembrance and a du'a of your own. The full sequence is in \"Dzikir after prayer\".", "Opsional (sunnah): berzikir dan berdoa. Urutan lengkapnya ada di \"Dzikir setelah sholat\"."))
 
     private fun stand(rakah: Int, raise: Boolean) = PrayStep(if (raise) Pose.RAISE else Pose.STAND,
         bi(if (raise) "Stand up for rak'ah $rakah" else "Stand up for rak'ah $rakah", "Berdiri untuk rakaat ke-$rakah"),
         "اَللّٰهُ أَكْبَرُ", "Allaahu akbar", bi("Allah is the Greatest.", "Allah Maha Besar."),
         bi(if (raise) "Say it while standing, hands raised to the shoulders, then fold the hands on the chest as before." else "Say it while standing up, then fold the hands on the chest as before.",
             if (raise) "Ucapkan sambil berdiri dengan mengangkat kedua tangan setinggi bahu, lalu sedekapkan tangan seperti semula." else "Ucapkan sambil berdiri, lalu sedekapkan tangan seperti semula."))
+
+    /** Dzikir after the obligatory prayer. Quran passages are quran.com's text (Uthmani, transliteration, Kemenag translation); the rest is written by hand. */
+    val DZIKIR: Guide = Guide(
+        bi("Dzikir after prayer", "Dzikir setelah sholat"),
+        listOf(
+            Section(bi("Seeking forgiveness and peace", "Memohon ampun dan keselamatan"), listOf(
+                PrayStep(Pose.SIT, bi("Istighfar, three times", "Istighfar, tiga kali"), "أَسْتَغْفِرُ اللّٰهَ الْعَظِيْمَ", "astaghfirullaahal 'azhiim",
+                    bi("I seek forgiveness from Allah, the Almighty.", "Aku memohon ampun kepada Allah Yang Maha Agung."),
+                    bi("Say it three times, quietly. Muslim narrates the short form astaghfirullaah three times.", "Baca tiga kali dengan pelan. Hadis Muslim menyebut astaghfirullaah tiga kali.")),
+                PrayStep(Pose.SIT, bi("Allaahumma antas salaam", "Allaahumma antas salaam"),
+                    "اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+                    "allaahumma antas salaam, wa minkas salaam, tabaarakta yaa dzal jalaali wal ikraam",
+                    bi("O Allah, You are Peace and from You comes peace. Blessed are You, O Possessor of majesty and honour.",
+                        "Ya Allah, Engkaulah Yang Maha Sejahtera dan dari-Mu datang kesejahteraan. Maha Berkah Engkau, wahai Pemilik keagungan dan kemuliaan."),
+                    bi("Narrated by Muslim.", "Diriwayatkan oleh Muslim.")),
+            )),
+            Section(bi("Tahlil and protection", "Tahlil dan perlindungan"), listOf(
+                PrayStep(Pose.SIT, bi("Tahlil", "Tahlil"),
+                    "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِيْ وَيُمِيْتُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+                    "laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu, yuhyii wa yumiitu, wa huwa 'alaa kulli syai-in qadiir",
+                    bi("There is no god but Allah alone, with no partner. His is the dominion and His is the praise. He gives life and causes death, and He has power over all things.",
+                        "Tidak ada tuhan selain Allah semata, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan milik-Nya segala puji. Dia menghidupkan dan mematikan, dan Dia Mahakuasa atas segala sesuatu."),
+                    bi("Many Shafi'is read it ten times after Fajr and Maghrib, and otherwise as many times as they like.", "Banyak ulama Syafi'iyah membacanya sepuluh kali setelah Subuh dan Maghrib, selain itu sebanyak yang dikehendaki.")),
+                PrayStep(Pose.SIT, bi("Seeking protection from the Fire", "Memohon perlindungan dari neraka"),
+                    "اَللّٰهُمَّ أَجِرْنِيْ مِنَ النَّارِ", "allaahumma ajirnii minan naar",
+                    bi("O Allah, protect me from the Fire.", "Ya Allah, lindungilah aku dari api neraka."),
+                    bi("Seven times, after Fajr and Maghrib.", "Tujuh kali, setelah Subuh dan Maghrib.")),
+            )),
+            Section(bi("Ayat Kursi", "Ayat Kursi"), listOf(
+                PrayStep(Pose.SIT, bi("Ayat Kursi (Al-Baqarah 255)", "Ayat Kursi (Al-Baqarah 255)"), "ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+                    "al-lahu lā ilāha illā huwa l-ḥayu l-qayūmu lā takhudhuhu sinatun walā nawmun lahu mā fī l-samāwāti wamā fī l-arḍi man dhā alladhī yashfaʿu ʿindahu illā bi-idh'nihi yaʿlamu mā bayna aydīhim wamā khalfahum walā yuḥīṭūna bishayin min ʿil'mihi illā bimā shāa wasiʿa kur'siyyuhu l-samāwāti wal-arḍa walā yaūduhu ḥif'ẓuhumā wahuwa l-ʿaliyu l-ʿaẓīmu", bi("Allah, there is no god but Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness nor sleep overtakes Him. To Him belongs whatever is in the heavens and on the earth. Who can intercede with Him except by His permission? He knows what is before them and what is behind them, and they encompass nothing of His knowledge except what He wills. His Kursi extends over the heavens and the earth, and preserving them does not tire Him. He is the Most High, the Most Great.",
+                        "Allah, tidak ada tuhan selain Dia. Yang Mahahidup, Yang terus menerus mengurus (makhluk-Nya), tidak mengantuk dan tidak tidur. Milik-Nya apa yang ada di langit dan apa yang ada di bumi. Tidak ada yang dapat memberi syafaat di sisi-Nya tanpa izin-Nya. Dia mengetahui apa yang dihadapan mereka dan apa yang di belakang mereka, dan mereka tidak mengetahui sesuatu apa pun tentang ilmu-Nya melainkan apa yang Dia kehendaki. Kursi-Nya meliputi langit dan bumi. Dan Dia tidak merasa berat memelihara keduanya, dan Dia Mahatinggi, Mahabesar."),
+                    bi("Read once.", "Dibaca sekali.")),
+            )),
+            Section(bi("Tasbih, tahmid and takbir", "Tasbih, tahmid dan takbir"), listOf(
+                PrayStep(Pose.SIT, bi("33 times each", "Masing-masing 33 kali"),
+                    "سُبْحَانَ اللّٰهِ ×٣٣\nاَلْحَمْدُ لِلّٰهِ ×٣٣\nاَللّٰهُ أَكْبَرُ ×٣٣",
+                    "subhaanallaah ×33\nalhamdulillaah ×33\nallaahu akbar ×33",
+                    bi("Glory be to Allah.\nAll praise is for Allah.\nAllah is the Greatest.", "Maha Suci Allah.\nSegala puji bagi Allah.\nAllah Maha Besar."),
+                    bi("Say each one 33 times, in this order. Muslim narrates that whoever does this after every prayer has their sins forgiven, even if they are like the foam of the sea.",
+                        "Baca masing-masing 33 kali, berurutan. Hadis Muslim: siapa yang melakukannya setiap selesai sholat, dosanya diampuni walau sebanyak buih di lautan.")),
+                PrayStep(Pose.SIT, bi("To complete one hundred", "Penyempurna seratus"),
+                    "لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+                    "laa ilaaha illallaahu wahdahu laa syariika lah, lahul mulku wa lahul hamdu wa huwa 'alaa kulli syai-in qadiir",
+                    bi("There is no god but Allah alone, with no partner. His is the dominion and His is the praise, and He has power over all things.",
+                        "Tidak ada tuhan selain Allah semata, tiada sekutu bagi-Nya. Milik-Nya kerajaan dan milik-Nya segala puji, dan Dia Mahakuasa atas segala sesuatu."),
+                    bi("The 33 + 33 + 33 make ninety-nine; this makes one hundred (Muslim).", "33 + 33 + 33 menjadi sembilan puluh sembilan; bacaan ini menggenapkannya menjadi seratus (HR. Muslim).")),
+            )),
+            Section(bi("The three protective surahs", "Tiga surah perlindungan"), listOf(
+                PrayStep(Pose.SIT, bi("Al-Ikhlas", "Al-Ikhlas"), IKHLAS.joinToString("\n"),
+                    "qul huwallaahu ahad\nallaahush shamad\nlam yalid wa lam yuulad\nwa lam yakul lahuu kufuwan ahad",
+                    bi("Say: He is Allah, the One.\nAllah, the Eternal Refuge.\nHe neither begets nor is born,\nnor is there anyone equal to Him.",
+                        "Katakanlah (Muhammad), Dialah Allah, Yang Maha Esa.\nAllah tempat meminta segala sesuatu.\n(Allah) tidak beranak dan tidak pula diperanakkan,\ndan tidak ada sesuatu yang setara dengan Dia."),
+                    bi("Read once; three times each after Fajr and Maghrib.", "Dibaca sekali; tiga kali setelah Subuh dan Maghrib.")),
+                PrayStep(Pose.SIT, bi("Al-Falaq", "Al-Falaq"), "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ\nمِن شَرِّ مَا خَلَقَ\nوَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ\nوَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِى ٱلْعُقَدِ\nوَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", "qul aʿūdhu birabbi l-falaqi\nmin sharri mā khalaqa\nwamin sharri ghāsiqin idhā waqaba\nwamin sharri l-nafāthāti fī l-ʿuqadi\nwamin sharri ḥāsidin idhā ḥasada",
+                    bi("Say: I seek refuge in the Lord of daybreak,\nfrom the evil of what He has created,\nfrom the evil of the darkness when it settles,\nfrom the evil of those who blow on knots,\nand from the evil of an envier when he envies.",
+                        "Katakanlah, Aku berlindung kepada Tuhan yang menguasai subuh (fajar),\ndari kejahatan (makhluk yang) Dia ciptakan,\ndan dari kejahatan malam apabila telah gelap gulita,\ndan dari kejahatan (perempuan-perempuan) penyihir yang meniup pada buhul-buhul (talinya),\ndan dari kejahatan orang yang dengki apabila dia dengki."),
+                    bi("Read once; three times after Fajr and Maghrib.", "Dibaca sekali; tiga kali setelah Subuh dan Maghrib.")),
+                PrayStep(Pose.SIT, bi("An-Nas", "An-Nas"), "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ\nمَلِكِ ٱلنَّاسِ\nإِلَـٰهِ ٱلنَّاسِ\nمِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ\nٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ\nمِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", "qul aʿūdhu birabbi l-nāsi\nmaliki l-nāsi\nilāhi l-nāsi\nmin sharri l-waswāsi l-khanāsi\nalladhī yuwaswisu fī ṣudūri l-nāsi\nmina l-jinati wal-nāsi",
+                    bi("Say: I seek refuge in the Lord of mankind,\nthe Sovereign of mankind,\nthe God of mankind,\nfrom the evil of the sneaking whisperer,\nwho whispers in the hearts of mankind,\nfrom among the jinn and mankind.",
+                        "Katakanlah, Aku berlindung kepada Tuhannya manusia,\nRaja manusia,\nsembahan manusia,\ndari kejahatan (bisikan) setan yang bersembunyi,\nyang membisikkan (kejahatan) ke dalam dada manusia,\ndari (golongan) jin dan manusia."),
+                    bi("Read once; three times after Fajr and Maghrib.", "Dibaca sekali; tiga kali setelah Subuh dan Maghrib.")),
+            )),
+            Section(bi("Closing du'a", "Doa penutup"), listOf(
+                PrayStep(Pose.RAISE, bi("Help me to remember You", "Mohon pertolongan untuk berzikir"),
+                    "اَللّٰهُمَّ أَعِنِّيْ عَلٰى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ", "allaahumma a'innii 'alaa dzikrika wa syukrika wa husni 'ibaadatik",
+                    bi("O Allah, help me to remember You, to thank You and to worship You well.", "Ya Allah, bantulah aku untuk berzikir kepada-Mu, bersyukur kepada-Mu dan beribadah kepada-Mu dengan baik."),
+                    bi("Narrated by Abu Dawud and an-Nasa'i.", "Diriwayatkan oleh Abu Dawud dan an-Nasa'i.")),
+                PrayStep(Pose.RAISE, bi("Good in this life and the next (Al-Baqarah 201)", "Kebaikan dunia dan akhirat (Al-Baqarah 201)"),
+                    "رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا حَسَنَةًۭ وَفِى ٱلْـَٔاخِرَةِ حَسَنَةًۭ وَقِنَا عَذَابَ ٱلنَّارِ", "rabbanā ātinā fī l-dun'yā ḥasanatan wafī l-ākhirati ḥasanatan waqinā ʿadhāba l-nāri",
+                    bi("Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.", "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari azab neraka."),
+                    bi("Then make your own du'a, and wipe your face with your hands.", "Lalu berdoalah dengan doa sendiri, dan usapkan kedua tangan ke wajah.")),
+            )),
+        ),
+    )
+
+    /** The guides of the list: 0 wudhu, 1 dzikir after prayer, 2..6 the five prayers. */
+    fun guide(i: Int): Guide = when (i) { 0 -> WUDHU; 1 -> DZIKIR; else -> salat(i - 2) }
 
     /** The guide for prayer 0..4 (Fajr … Isha). */
     fun salat(prayer: Int): Guide {

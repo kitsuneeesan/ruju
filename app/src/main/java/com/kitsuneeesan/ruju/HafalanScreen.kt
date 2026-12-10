@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
@@ -26,10 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -124,9 +119,9 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             item { OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text(stringResource(R.string.hafalan_back)) } }
         }
         1 -> Frame(info.latin, { mode = 0 }) { Study(n, a) }
-        2 -> Frame(title(info.latin), { leave() }) { QuizStep({ Hafalan.sambung(ap, others(), n = ap.size, ordered = true) }, { leave() }) }
-        3 -> Frame(title(info.latin), { leave() }) { QuizStep({ Hafalan.lengkapi(ap, others(), n = ap.size, ordered = true) }, { leave() }) }
-        4 -> Frame(title(info.latin), { leave() }) { OrderRound(ap) { leave() } }
+        2 -> Frame(title(info.latin), { leave() }) { QuizStep({ Hafalan.sambung(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() }) }
+        3 -> Frame(title(info.latin), { leave() }) { QuizStep({ Hafalan.lengkapi(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() }) }
+        4 -> Frame(title(info.latin), { leave() }) { OrderRound(ap) { Streak.record(context); leave() } }
         6 -> Frame(info.latin, { mode = 0 }) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(parts) { i, r ->
@@ -142,23 +137,14 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
 /** Verse by verse, with downloadable recitation; with "Hide text" on, the Arabic and its transliteration are covered until tapped. */
 @Composable
 private fun Study(n: Int, a: List<Ayah>) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var hide by remember { mutableStateOf(false) }
     val shown = remember { mutableStateListOf<Int>() }
-    var ready by remember(n) { mutableStateOf(Audio.ready(context, n, a.size)) }
-    var progress by remember(n) { mutableIntStateOf(-1) }  // -1 idle, else verses downloaded
-    var failed by remember(n) { mutableStateOf(false) }
-    var playing by remember(n) { mutableIntStateOf(-1) }
-    DisposableEffect(n) { onDispose { Audio.stop() } }
-    fun playFrom(i: Int, chain: Boolean) {
-        playing = i
-        Audio.play(Audio.file(context, n, i + 1)) { if (chain && i + 1 < a.size) playFrom(i + 1, true) else playing = -1 }
-    }
-    fun stop() { Audio.stop(); playing = -1 }
+    val audio = rememberSurahAudio(n, a.size)
+    val context = LocalContext.current
+    LaunchedEffect(n) { Streak.record(context) }
     val list = rememberLazyListState()
     // Follow the verse being recited (two header items sit above the verses).
-    LaunchedEffect(playing) { if (playing >= 0) list.animateScrollToItem(playing + 2) }
+    LaunchedEffect(audio.playing) { if (audio.playing >= 0) list.animateScrollToItem(audio.playing + 2) }
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -166,25 +152,7 @@ private fun Study(n: Int, a: List<Ayah>) {
                 Switch(hide, { hide = it; shown.clear() })
             }
         }
-        item {
-            Column(Modifier.fillMaxWidth()) {
-                if (!ready) {
-                    Button({
-                        failed = false; progress = 0
-                        scope.launch { if (Audio.download(context, n, a.size) { progress = it }) ready = true else failed = true; progress = -1 }
-                    }, Modifier.height(36.dp), enabled = progress < 0, contentPadding = PaddingValues(horizontal = 16.dp)) {
-                        Text(if (progress < 0) stringResource(R.string.hafalan_audio_download) else stringResource(R.string.hafalan_audio_downloading, progress, a.size))
-                    }
-                    if (failed) Text(stringResource(R.string.hafalan_audio_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
-                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button({ if (playing >= 0) stop() else playFrom(0, true) }, Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
-                        Text(stringResource(if (playing >= 0) R.string.hafalan_audio_stop else R.string.hafalan_audio_play_all))
-                    }
-                    OutlinedButton({ stop(); Audio.delete(context, n); ready = false }, Modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 16.dp)) { Text(stringResource(R.string.hafalan_audio_delete)) }
-                }
-                Text(Audio.CREDIT, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-            }
-        }
+        item { AudioControls(audio) }
         itemsIndexed(a) { i, v ->
             val visible = !hide || i in shown
             Card(Modifier.fillMaxWidth().clickable(enabled = hide) { if (i in shown) shown.remove(i) else shown.add(i) },
@@ -192,7 +160,7 @@ private fun Study(n: Int, a: List<Ayah>) {
                 Column(Modifier.padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("${i + 1}", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
-                        if (ready) TextButton({ if (playing == i) stop() else playFrom(i, false) }) { Text(if (playing == i) "■" else "▶", fontSize = 20.sp) }
+                        PlayButton(audio, i, chain = false)
                     }
                     if (visible) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

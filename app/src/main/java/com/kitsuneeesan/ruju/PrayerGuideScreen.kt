@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 fun PrayerGuideScreen(onBack: () -> Unit) {
     var pick by remember { mutableIntStateOf(-1) }
     if (pick < 0) { BackHandler(onBack = onBack); GuideList(onPick = { pick = it }) }
-    else { BackHandler { pick = -1 }; GuideDetail(if (pick == 0) Prayer.WUDHU else Prayer.salat(pick - 1)) }
+    else { BackHandler { pick = -1 }; GuideDetail(Prayer.guide(pick)) }
 }
 
 @Composable
@@ -51,9 +51,12 @@ private fun GuideList(onPick: (Int) -> Unit) {
             Text(stringResource(R.string.pray_title), style = MaterialTheme.typography.headlineLarge)
             Text(stringResource(R.string.pray_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
-        items(6) { i ->
-            val guide = if (i == 0) Prayer.WUDHU else Prayer.salat(i - 1)
-            ListCard(guide.title.text, if (i == 0) stringResource(R.string.pray_wudhu_hint) else stringResource(R.string.pray_rakahs, Prayer.RAKAHS[i - 1]), "", true) { onPick(i) }
+        items(7) { i ->
+            ListCard(Prayer.guide(i).title.text, when (i) {
+                0 -> stringResource(R.string.pray_wudhu_hint)
+                1 -> stringResource(R.string.pray_dzikir_hint)
+                else -> stringResource(R.string.pray_rakahs, Prayer.RAKAHS[i - 2])
+            }, "", true) { onPick(i) }
         }
     }
 }

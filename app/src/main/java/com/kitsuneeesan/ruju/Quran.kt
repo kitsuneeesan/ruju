@@ -71,6 +71,46 @@ object Quran {
         prefs(c).edit().putInt("surah", ns).putInt("ayah", na).putInt("page", 0).apply()
     }
 
+    /** How long the random-verse widget keeps a verse before it picks another. */
+    private const val RANDOM_HOURS = 3L
+
+    /**
+     * A random verse: uniform over the whole Quran when its surah is [available] (saved, bundled, or fetched by the
+     * caller's check), otherwise uniform over the available surahs by verse count, so it never needs the network.
+     */
+    fun randomVerse(rnd: kotlin.random.Random, available: (Int) -> Boolean): Pair<Int, Int> {
+        val any = step(1, 1, rnd.nextInt(TOTAL))
+        if (available(any.first)) return any
+        val surahs = (1..114).filter(available).ifEmpty { (78..114).toList() }
+        val i = rnd.nextInt(surahs.sumOf { COUNTS[it - 1] })
+        var left = i
+        for (s in surahs) { if (left < COUNTS[s - 1]) return s to left + 1; left -= COUNTS[s - 1] }
+        return surahs.last() to 1
+    }
+
+    private fun randomPrefs(c: Context) = c.getSharedPreferences("quran_random", Context.MODE_PRIVATE)
+
+    /** The random widget's verse; a new one when it is older than [RANDOM_HOURS] or there is none yet. */
+    @Synchronized
+    fun randomCurrent(c: Context, now: Long = System.currentTimeMillis()): Pair<Int, Int> {
+        val p = randomPrefs(c)
+        val s = p.getInt("surah", 0)
+        return if (s != 0 && now - p.getLong("at", 0) < RANDOM_HOURS * 3_600_000L) s to p.getInt("ayah", 1) else shuffle(c, now)
+    }
+
+    /** Pick another random verse (what the shuffle button does). Downloads its surah if needed, falling back to saved ones offline. */
+    @Synchronized
+    fun shuffle(c: Context, now: Long = System.currentTimeMillis()): Pair<Int, Int> {
+        val pos = randomVerse(kotlin.random.Random.Default) { n -> n >= 78 || isSaved(c, n) || runCatching { surah(c, n) }.isSuccess }
+        randomPrefs(c).edit().putInt("surah", pos.first).putInt("ayah", pos.second).putLong("at", now).putInt("page", 0).apply()
+        return pos
+    }
+
+    fun randomPage(c: Context) = randomPrefs(c).getInt("page", 0)
+
+    @Synchronized
+    fun turnRandomPage(c: Context) = randomPrefs(c).edit().putInt("page", randomPage(c) + 1).apply()
+
     /** Taps on the verse turn pages; the widget wraps this count around the verse's page count. */
     fun page(c: Context) = prefs(c).getInt("page", 0)
 

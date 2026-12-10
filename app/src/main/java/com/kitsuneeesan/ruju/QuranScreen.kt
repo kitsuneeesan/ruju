@@ -1,5 +1,12 @@
 package com.kitsuneeesan.ruju
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
@@ -151,7 +158,27 @@ private fun Verses(surah: Int, data: JSONObject, startAyah: Int, arabicSize: Int
     LaunchedEffect(list) {
         snapshotFlow { list.firstVisibleItemIndex }.collect { Surahs.setLastRead(context, surah, (it - offset + 1).coerceIn(1, ayat.length())) }
     }
-    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
+    val audio = rememberSurahAudio(surah, ayat.length())
+    LaunchedEffect(surah) { Streak.record(context) }
+    // Follow the verse being recited.
+    LaunchedEffect(audio.playing) { if (audio.playing >= 0) list.animateScrollToItem(offset + audio.playing) }
+    // Above the list: hidden while the user scrolls down, back on scrolling up. Auto-scroll during playback doesn't hide it.
+    var showAudio by remember { mutableStateOf(true) }
+    val hideOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -1f) showAudio = false else if (available.y > 1f) showAudio = true
+                return Offset.Zero
+            }
+        }
+    }
+    AnimatedVisibility(showAudio, enter = expandVertically(), exit = shrinkVertically()) {
+        Column {
+            AudioControls(audio, Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp))
+        }
+    }
+    // No top padding: it would show the previous verse's last line under the audio card when a verse scrolls to the top.
+    LazyColumn(Modifier.fillMaxSize().nestedScroll(hideOnScroll), list, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
         if (bismillah) item { Text(BISMILLAH, Modifier.fillMaxWidth().padding(bottom = 16.dp), fontSize = (arabicSize + 2).sp, textAlign = TextAlign.Center, lineHeight = (arabicSize * 2).sp) }
         items(ayat.length()) { i ->
             val v = ayat.getJSONObject(i)
@@ -159,7 +186,10 @@ private fun Verses(surah: Int, data: JSONObject, startAyah: Int, arabicSize: Int
             val arabic = List(words.length()) { words.getJSONArray(it).getString(0) }.joinToString(" ")
             val latin = List(words.length()) { words.getJSONArray(it).getString(1) }.joinToString(" ")
             Column(Modifier.padding(vertical = 12.dp)) {
-                Text("${i + 1}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    PlayButton(audio, i, chain = true)
+                }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(arabic, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = arabicSize.sp, lineHeight = (arabicSize * 1.8f).sp, textAlign = TextAlign.Start)
                 }

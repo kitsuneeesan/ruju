@@ -35,16 +35,25 @@ internal fun AppWidgetManager.isOnLockScreen(id: Int) =
     getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, -1) ==
         AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 
+/** Samsung's One UI Home, which blurs under a see-through widget panel and gives widgets its own shape. */
+internal val ONE_UI = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
 /**
- * Colour the widget's panel: every layout's root is `@android:id/background`. While it's see-through (alpha 1..254)
- * and the provider declares Samsung's widgetStyle="colorful" + a widgetSize, One UI Home (7+) blurs the wallpaper
- * under it, like its own widgets; elsewhere it's a plain tinted panel. One UI clips it to its own shape: a 1-row
- * widget with a widgetSize is always a pill (half its height), like Samsung's own. [color] is a resource, so on
- * Android 12+ the launcher resolves it for the current light/dark theme.
+ * Colour the widget's panel at the chosen opacity: every layout's root is `@android:id/background`.
+ * One UI: a plain colour. While it's see-through (alpha 1..254) and the provider declares Samsung's
+ * widgetStyle="colorful" + a widgetSize, One UI Home (7+) blurs the wallpaper under it, like its own widgets, and
+ * clips it to its own shape: a 1-row widget with a widgetSize is always a pill (half its height).
+ * Other launchers neither blur nor (mostly) round it, so the panel brings its own rounded corners (panel_*.xml).
+ * Both are resources, so the launcher resolves them for the current light/dark theme.
  */
-internal fun RemoteViews.setPanel(c: Context, color: Int) =
-    if (Build.VERSION.SDK_INT >= 31) setColor(android.R.id.background, "setBackgroundColor", color)
-    else setInt(android.R.id.background, "setBackgroundColor", c.getColor(color))
+internal fun RemoteViews.setPanel(c: Context) {
+    val level = BaseWidget.panelLevel(c)
+    when {
+        !ONE_UI -> setInt(android.R.id.background, "setBackgroundResource", BaseWidget.PANEL_SHAPES[level])
+        Build.VERSION.SDK_INT >= 31 -> setColor(android.R.id.background, "setBackgroundColor", BaseWidget.PANELS[level])
+        else -> setInt(android.R.id.background, "setBackgroundColor", c.getColor(BaseWidget.PANELS[level]))
+    }
+}
 
 /** No panel (and so no blur): the content sits straight on the wallpaper. */
 internal fun RemoteViews.clearBackground() = setInt(android.R.id.background, "setBackgroundColor", Color.TRANSPARENT)
@@ -143,12 +152,16 @@ abstract class BaseWidget : AppWidgetProvider() {
          * no blur. Lock-screen copies have no panel.
          */
         val PANELS = intArrayOf(R.color.w_panel_1, R.color.w_panel_2, R.color.w_panel_3, R.color.w_solid)
+        /** The same levels as rounded panels, for launchers other than One UI. */
+        val PANEL_SHAPES = intArrayOf(R.drawable.panel_1, R.drawable.panel_2, R.drawable.panel_3, R.drawable.panel_solid)
 
-        fun panelLevel(c: Context) = Shalat.prefs(c).getInt("opacity", 1).coerceIn(PANELS.indices)
+        /** Until one is picked: see-through on One UI (it blurs behind), solid elsewhere (see-through there only looks hazy). */
+        fun panelLevel(c: Context) = Shalat.prefs(c).getInt("opacity", if (ONE_UI) 1 else PANELS.lastIndex).coerceIn(PANELS.indices)
+
+        /** The panel colour at the chosen opacity, for the previews in Settings. */
+        fun panel(c: Context) = PANELS[panelLevel(c)]
 
         fun setPanelLevel(c: Context, level: Int) = Shalat.prefs(c).edit().putInt("opacity", level).apply()
-
-        fun panel(c: Context) = PANELS[panelLevel(c)]
 
         private fun hhmm(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
 
@@ -177,7 +190,7 @@ abstract class BaseWidget : AppWidgetProvider() {
 
         private fun views(c: Context, layout: Int, s: State?): RemoteViews {
             val v = RemoteViews(c.packageName, layout)
-            v.setPanel(c, panel(c))
+            v.setPanel(c)
             v.setTextViewText(R.id.location, Shalat.location(c).second)
             // Tap = refresh in place (re-detects location too); settings live behind the widget's reconfigure.
             v.setOnClickPendingIntent(

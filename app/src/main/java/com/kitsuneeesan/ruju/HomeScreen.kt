@@ -12,6 +12,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +76,11 @@ internal fun countdown(c: Context, minutes: Int) =
 private class HomeData(
     val place: String, val dates: String, val times: List<LocalTime>, val focus: Int, val running: Boolean, val minutes: Int,
     val fast: Pair<Boolean, LocalDateTime>?, val ramadanLine: String?, val verse: Triple<Int, Int, Quran.Verse?>,
+    val streak: Int, val streakDoneToday: Boolean, val bestStreak: Int,
+    /** How far through the running prayer time we are (0..1), or null between prayers. */
+    val progress: Float?,
+    /** The next (or running) annual Islamic day. */
+    val nextDay: IslamicDays.Occ?,
 )
 
 /** First day of the Ramadan this Hijri year (or the next one, once it has passed), under the user's day offset. */
@@ -92,11 +119,18 @@ private fun load(c: Context): HomeData? {
         date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + " · " + Hijri.format(c, date),
         times, current?.first ?: next, current != null, if (current != null) Shalat.minutesUntil(time, current.second) else toNext,
         fast, ramadan, Triple(s, a, runCatching { Quran.verse(c, s, a) }.getOrNull()),
+        Streak.current(c), Streak.doneToday(c), Streak.best(c),
+        if (current != null) {
+            val elapsed = Shalat.minutesUntil(times[current.first], time).let { if (it > 12 * 60) 0 else it }
+            val left = Shalat.minutesUntil(time, current.second)
+            (elapsed.toFloat() / (elapsed + left).coerceAtLeast(1)).coerceIn(0f, 1f)
+        } else null,
+        IslamicDays.upcoming(date, offset, 400).firstOrNull(),
     )
 }
 
 @Composable
-fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit) {
+fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: () -> Unit, onIslamicDays: () -> Unit) {
     val context = LocalContext.current
     var data by remember { mutableStateOf<HomeData?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -110,69 +144,160 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit) {
             delay(60_000L - System.currentTimeMillis() % 60_000L + 500)
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val c = MaterialTheme.colorScheme
+    // The prayer checklist lives in prefs; read it here so a tap updates the row, the hero and the streak at once.
+    var prayed by remember { mutableIntStateOf(PrayerLog.mask(context)) }
+    val prayerStreak = remember(prayed) { PrayerLog.streak(context) }
+    val prayerBest = remember(prayed) { PrayerLog.best(context) }
+    fun tick(i: Int) { prayed = PrayerLog.toggle(context, i) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(data?.place ?: stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-                data?.let { Text(it.dates, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(20.dp), tint = c.primary)
+                    Text(data?.place ?: stringResource(R.string.app_name), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.headlineMedium)
+                }
+                data?.let { Text(it.dates, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant) }
             }
-            TextButton(onClick = { context.startActivity(Intent(context, MainActivity::class.java)) }) { Text(stringResource(R.string.home_settings)) }
+            IconButton(onClick = { context.startActivity(Intent(context, MainActivity::class.java)) }) {
+                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.home_settings), tint = c.onSurfaceVariant)
+            }
         }
         val d = data
         if (d == null) {
             if (failed) {
-                Text(stringResource(R.string.home_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.home_offline), color = c.onSurfaceVariant)
                 Button(onClick = { failed = false; retry++ }) { Text(stringResource(R.string.retry)) }
             }
             return@Column
         }
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-            Column(Modifier.padding(20.dp)) {
-                Text(stringResource(if (d.running) R.string.now else R.string.next), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(stringResource(PRAYER_NAMES[d.focus]) + " · " + "%02d:%02d".format(d.times[d.focus].hour, d.times[d.focus].minute),
-                    style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                val left = countdown(context, d.minutes)
-                Text(stringResource(if (d.running) R.string.time_left else R.string.time_in, left), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                d.fast?.let { (imsak, at) ->
-                    val mins = Shalat.minutesUntil(LocalTime.now(), at.toLocalTime())
-                    Text(stringResource(if (imsak) R.string.ramadan_imsak else R.string.ramadan_iftar, "%02d:%02d".format(at.hour, at.minute), countdown(context, mins)),
-                        Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        // The hero: what is happening now / next, with the prayer's own icon faint in the corner.
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = c.primaryContainer)) {
+            Box {
+                Icon(painterResource(PRAYER_ICONS[d.focus]), null, Modifier.align(Alignment.TopEnd).padding(14.dp).size(76.dp), tint = c.onPrimaryContainer.copy(alpha = 0.15f))
+                Column(Modifier.padding(24.dp)) {
+                    Text(stringResource(if (d.running) R.string.now else R.string.next).uppercase(), style = MaterialTheme.typography.labelLarge, color = c.onPrimaryContainer.copy(alpha = 0.7f))
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(stringResource(PRAYER_NAMES[d.focus]), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold, color = c.onPrimaryContainer)
+                        Text("%02d:%02d".format(d.times[d.focus].hour, d.times[d.focus].minute), Modifier.padding(start = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleLarge, color = c.onPrimaryContainer)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(if (d.running) R.string.time_left else R.string.time_in, countdown(context, d.minutes)), Modifier.weight(1f), color = c.onPrimaryContainer)
+                        // A small "prayed" toggle for the running prayer, level with the countdown.
+                        if (d.running && d.times[d.focus] <= LocalTime.now()) {
+                            val small = Modifier.height(34.dp)
+                            val pad = PaddingValues(horizontal = 14.dp)
+                            if (PrayerLog.has(prayed, d.focus)) FilledTonalButton({ tick(d.focus) }, small, contentPadding = pad) {
+                                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp))
+                                Text(stringResource(R.string.prayed), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelLarge)
+                            } else Button({ tick(d.focus) }, small, contentPadding = pad) { Text(stringResource(R.string.mark_prayed), style = MaterialTheme.typography.labelLarge) }
+                        }
+                    }
+                    d.progress?.let {
+                        LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(top = 16.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                            color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = 0.15f), drawStopIndicator = {})
+                    }
+                    d.fast?.let { (imsak, at) ->
+                        val mins = Shalat.minutesUntil(LocalTime.now(), at.toLocalTime())
+                        Text(stringResource(if (imsak) R.string.ramadan_imsak else R.string.ramadan_iftar, "%02d:%02d".format(at.hour, at.minute), countdown(context, mins)),
+                            Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium, color = c.onPrimaryContainer)
+                    }
                 }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(vertical = 14.dp, horizontal = 8.dp)) {
-                d.times.forEachIndexed { i, t ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val on = i == d.focus
-                        Text(stringResource(PRAYER_NAMES[i]), fontSize = 12.sp, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("%02d:%02d".format(t.hour, t.minute), style = MaterialTheme.typography.titleMedium, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        // The five times, flat: the focused one in a pill, the ones already past dimmed.
+        Row(Modifier.fillMaxWidth()) {
+            d.times.forEachIndexed { i, t ->
+                val on = i == d.focus
+                val ticked = PrayerLog.has(prayed, i)
+                val past = i < d.focus && !ticked
+                // A prayer can be ticked once its time has begun (earlier ones too, to fill a day in afterwards).
+                val open = d.times[i] <= LocalTime.now()
+                Column(
+                    Modifier.weight(1f).padding(horizontal = 2.dp).clip(RoundedCornerShape(20.dp)).background(if (on) c.primary else Color.Transparent)
+                        .clickable(enabled = open) { tick(i) }.padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val tint = if (on) c.onPrimary else if (past) c.onSurfaceVariant.copy(alpha = 0.5f) else c.onSurfaceVariant
+                    Icon(painterResource(PRAYER_ICONS[i]), null, Modifier.size(22.dp), tint = tint)
+                    Text(stringResource(PRAYER_NAMES[i]), Modifier.padding(top = 4.dp), fontSize = 12.sp, color = tint)
+                    Text("%02d:%02d".format(t.hour, t.minute), style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        color = if (on) c.onPrimary else if (past) c.onSurface.copy(alpha = 0.5f) else c.onSurface)
+                    // The checkbox: filled when prayed, an outline once the time has begun, nothing before that.
+                    val ring = if (on) c.onPrimary else c.outline
+                    Box(
+                        Modifier.padding(top = 8.dp).size(18.dp).clip(CircleShape).then(when {
+                            ticked -> Modifier.background(if (on) c.onPrimary else c.tertiary)
+                            open -> Modifier.border(1.5.dp, ring.copy(alpha = 0.7f), CircleShape)
+                            else -> Modifier
+                        }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (ticked) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(12.dp), tint = if (on) c.primary else c.onTertiary)
                     }
                 }
             }
         }
         d.ramadanLine?.let {
-            Card(Modifier.fillMaxWidth().clickable(onClick = onImsakiyah), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(it, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.home_imsakiyah) + " ›", color = MaterialTheme.colorScheme.primary)
+            Tile(Modifier.fillMaxWidth(), onImsakiyah, c.secondaryContainer) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(it, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
+                    Text(stringResource(R.string.home_imsakiyah) + " ›", color = c.primary)
+                }
+            }
+        }
+        // Two quiet tiles side by side: Qibla and the streak.
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(Modifier.weight(1f).fillMaxHeight(), onQibla) {
+                Icon(painterResource(R.drawable.ic_compass), null, Modifier.size(28.dp), tint = c.primary)
+                Text(stringResource(R.string.qibla_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.qibla_tile_hint) + " ›", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
+            Tile(Modifier.weight(1f).fillMaxHeight(), null, if (prayed == PrayerLog.ALL) c.tertiaryContainer else c.surfaceContainerHigh) {
+                Icon(painterResource(R.drawable.ic_flame), null, Modifier.size(28.dp), tint = if (prayerStreak > 0) c.tertiary else c.onSurfaceVariant)
+                Text(if (prayerStreak == 0) stringResource(R.string.streak_none) else pluralStringResource(R.plurals.prayer_streak_days, prayerStreak, prayerStreak), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+                Text(if (prayed == PrayerLog.ALL) stringResource(R.string.prayed_all) else stringResource(R.string.prayed_today, PrayerLog.count(prayed)), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                if (d.streak > 0) Text(stringResource(R.string.streak_learning, d.streak), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                if (prayerBest > prayerStreak) Text(stringResource(R.string.streak_best, prayerBest), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
+        }
+        d.nextDay?.let { o ->
+            val today = LocalDate.now()
+            val running = !today.isBefore(o.start)
+            Tile(Modifier.fillMaxWidth(), onIslamicDays, if (running) c.tertiaryContainer else c.surfaceContainerHigh) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_lantern), null, Modifier.size(28.dp), tint = if (running) c.tertiary else c.primary)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(stringResource(if (running) R.string.islamic_card_now else R.string.islamic_card_next, o.day.title.text), style = MaterialTheme.typography.titleMedium)
+                        Text(hijriSpan(o.day) + " · " + relativeDays(today, o), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    }
+                    Text("›", fontSize = 28.sp, color = c.primary)
                 }
             }
         }
         val (s, a, verse) = d.verse
         val info = Surahs.all(context)[s - 1]
-        Card(Modifier.fillMaxWidth().clickable { onVerse(s, a) }) {
-            Column(Modifier.padding(20.dp)) {
-                Text(stringResource(R.string.home_verse), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${info.latin} · QS $s:$a", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-                if (verse != null) {
-                    Text(verse.words.joinToString(" ") { it.first }, Modifier.fillMaxWidth(), fontSize = 26.sp, lineHeight = 46.sp, textAlign = TextAlign.Start)
-                    Text(verse.words.joinToString(" ") { it.second }, Modifier.padding(top = 8.dp), fontSize = 13.sp, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(verse.translation, Modifier.padding(top = 6.dp), fontSize = 15.sp)
-                } else {
-                    Text(stringResource(R.string.quran_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        Text(stringResource(R.string.home_verse).uppercase(), Modifier.padding(start = 4.dp).offset(y = 8.dp), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+        Tile(Modifier.fillMaxWidth(), { onVerse(s, a) }, c.surfaceContainerHigh, padding = 24.dp) {
+            if (verse != null) {
+                Text(verse.words.joinToString(" ") { it.first }, Modifier.fillMaxWidth(), fontSize = 28.sp, lineHeight = 50.sp, textAlign = TextAlign.End)
+                Text(verse.words.joinToString(" ") { it.second }, Modifier.padding(top = 10.dp), fontSize = 13.sp, fontStyle = FontStyle.Italic, color = c.onSurfaceVariant)
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = c.outlineVariant)
+                Text(verse.translation, fontSize = 15.sp)
+            } else {
+                Text(stringResource(R.string.quran_offline), color = c.onSurfaceVariant)
             }
+            Text("${info.latin} · $s:$a ›", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge, color = c.primary)
         }
     }
 }
+
+/** A plain tonal surface: the one container the home screen uses for everything below the hero. */
+@Composable
+internal fun Tile(modifier: Modifier, onClick: (() -> Unit)?, color: Color = MaterialTheme.colorScheme.surfaceContainerHigh, padding: androidx.compose.ui.unit.Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(modifier.clip(shape).background(color).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(padding), content = content)
+}
+
+internal val PRAYER_ICONS = intArrayOf(R.drawable.ic_subuh, R.drawable.ic_dzuhur, R.drawable.ic_ashar, R.drawable.ic_maghrib, R.drawable.ic_isya)
+

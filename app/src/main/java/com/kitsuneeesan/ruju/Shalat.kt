@@ -83,7 +83,7 @@ object Shalat {
     }
 
     @SuppressLint("MissingPermission")
-    private fun currentLocation(c: Context): Location? {
+    internal fun currentLocation(c: Context): Location? {
         val lm = c.getSystemService(LocationManager::class.java)
         val enabled = lm.getProviders(true)
         val provider = listOf("fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)

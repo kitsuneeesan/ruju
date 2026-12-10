@@ -94,7 +94,7 @@ object QuranBackground {
         }
         when {
             key == GLASS -> {
-                v.setPanel(c, BaseWidget.panel(c)) // same panel (and One UI blur) as the prayer widgets
+                v.setPanel(c) // same panel (and One UI blur) as the prayer widgets
                 return false
             }
             key in PRESETS -> {

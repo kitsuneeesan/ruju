@@ -64,11 +64,13 @@ private fun AppRoot(request: androidx.compose.runtime.MutableState<Pair<Int, Int
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var reading by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var imsakiyah by rememberSaveable { mutableStateOf(false) }
+    var qibla by rememberSaveable { mutableStateOf(false) }
+    var islamic by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(request.value) {
-        request.value?.let { tab = 1; imsakiyah = false; reading = it; request.value = null }
+        request.value?.let { tab = 1; imsakiyah = false; qibla = false; islamic = false; reading = it; request.value = null }
     }
     Scaffold(bottomBar = {
-        if (reading == null && !imsakiyah) NavigationBar {
+        if (reading == null && !imsakiyah && !qibla && !islamic) NavigationBar {
             NavigationBarItem(tab == 0, { tab = 0 }, { Icon(painterResource(R.drawable.ic_mosque), null, Modifier.size(24.dp)) }, label = { Text(stringResource(R.string.nav_home)) })
             NavigationBarItem(tab == 1, { tab = 1 }, { Icon(painterResource(R.drawable.ic_quran), null) }, label = { Text(stringResource(R.string.nav_quran)) })
             NavigationBarItem(tab == 2, { tab = 2 }, { Icon(painterResource(R.drawable.ic_lantern), null) }, label = { Text(stringResource(R.string.nav_learn)) })
@@ -78,8 +80,10 @@ private fun AppRoot(request: androidx.compose.runtime.MutableState<Pair<Int, Int
             val open = reading
             when {
                 imsakiyah -> ImsakiyahScreen { imsakiyah = false }
+                qibla -> QiblaScreen { qibla = false }
+                islamic -> IslamicDaysScreen { islamic = false }
                 open != null -> ReaderScreen(open.first, open.second) { reading = null }
-                tab == 0 -> HomeScreen(onVerse = { s, a -> tab = 1; reading = s to a }, onImsakiyah = { imsakiyah = true })
+                tab == 0 -> HomeScreen(onVerse = { s, a -> tab = 1; reading = s to a }, onImsakiyah = { imsakiyah = true }, onQibla = { qibla = true }, onIslamicDays = { islamic = true })
                 tab == 1 -> QuranScreen { s, a -> reading = s to a }
                 else -> LearnScreen()
             }

@@ -132,7 +132,10 @@ object Hijaiyah {
 
     fun lessonDone(c: Context, book: Int, lesson: Int) = prefs(c).getBoolean("iqro${book}_lesson$lesson", false)
 
-    fun lessonFinish(c: Context, book: Int, lesson: Int) = prefs(c).edit().putBoolean("iqro${book}_lesson$lesson", true).apply()
+    fun lessonFinish(c: Context, book: Int, lesson: Int) {
+        prefs(c).edit().putBoolean("iqro${book}_lesson$lesson", true).apply()
+        Streak.record(c)
+    }
 
     /** Lessons open one after another. */
     fun lessonOpen(c: Context, book: Int, lesson: Int) = lesson == 1 || lessonDone(c, book, lesson - 1)

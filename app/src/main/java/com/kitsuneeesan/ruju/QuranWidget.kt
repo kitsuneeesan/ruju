@@ -22,6 +22,9 @@ import kotlin.concurrent.thread
 /** The same widget, offered at 4x1 in the widget picker (it switches to the compact layout by size). */
 class QuranRowWidget : QuranWidget()
 
+/** A random verse instead of the verse of the day: a new one every few hours, or when its shuffle button is tapped. */
+class QuranRandomWidget : QuranWidget() { override val random = true }
+
 /**
  * Verse of the day: Arabic lines with their transliteration underneath, then the translation, split into
  * pages that fit the widget. Tapping the verse shows its next page; ‹ › switch verses (sideways swipes
@@ -29,12 +32,15 @@ class QuranRowWidget : QuranWidget()
  */
 open class QuranWidget : AppWidgetProvider() {
 
+    /** Whether this provider shows random verses (see [QuranRandomWidget]); its buttons and verse are its own. */
+    protected open val random = false
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val action: () -> Unit = when (intent.action) {
-            NEXT -> { { Quran.move(context, 1) } }
-            PREV -> { { Quran.move(context, -1) } }
-            PAGE -> { { Quran.turnPage(context) } }
+            NEXT -> { { if (random) Quran.shuffle(context) else Quran.move(context, 1) } }
+            PREV -> { { if (!random) Quran.move(context, -1) } }
+            PAGE -> { { if (random) Quran.turnRandomPage(context) else Quran.turnPage(context) } }
             Intent.ACTION_MY_PACKAGE_REPLACED -> { {} }
             else -> return
         }
@@ -66,8 +72,10 @@ open class QuranWidget : AppWidgetProvider() {
         private const val PREV = "com.kitsuneeesan.ruju.QURAN_PREV"
         private const val PAGE = "com.kitsuneeesan.ruju.QURAN_PAGE"
 
-        private fun button(c: Context, action: String, code: Int) = PendingIntent.getBroadcast(
-            c, code, Intent(c, QuranWidget::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
+        /** A button of the daily widget, or (with [random]) of the random one: its own receiver and request codes. */
+        private fun button(c: Context, action: String, code: Int, random: Boolean) = PendingIntent.getBroadcast(
+            c, if (random) code + 100 else code,
+            Intent(c, if (random) QuranRandomWidget::class.java else QuranWidget::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
         )
 
         /**
@@ -148,10 +156,10 @@ open class QuranWidget : AppWidgetProvider() {
          */
         internal fun views(
             c: Context, widthDp: Int, heightDp: Int, lockScreen: Boolean = false,
-            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID, random: Boolean = false,
         ): RemoteViews {
             fun build(height: Int, compact: Boolean) =
-                layout(c, widthDp, height, compact, widgetId).also { if (lockScreen) it.clearBackground() }
+                layout(c, widthDp, height, compact, widgetId, random).also { if (lockScreen) it.clearBackground() }
             if (Build.VERSION.SDK_INT < 31) return build(heightDp, heightDp < COMPACT_BELOW_DP)
             return RemoteViews(mapOf(
                 SizeF(0f, 0f) to build(minOf(heightDp, COMPACT_BELOW_DP - 1), compact = true),
@@ -164,9 +172,9 @@ open class QuranWidget : AppWidgetProvider() {
 
         internal fun layout(
             c: Context, widthDp: Int, heightDp: Int, compact: Boolean,
-            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID, random: Boolean = false,
         ): RemoteViews {
-            val (s, a) = Quran.current(c)
+            val (s, a) = if (random) Quran.randomCurrent(c) else Quran.current(c)
             val v = RemoteViews(c.packageName, if (compact) R.layout.w_quran_compact else R.layout.w_quran)
             // On a picture background everything turns white (the picture is darkened a little behind it).
             val onImage = QuranBackground.apply(c, v, widgetId, widthDp, heightDp)
@@ -176,12 +184,17 @@ open class QuranWidget : AppWidgetProvider() {
                 v.setTextColor(R.id.q_dots, SOFT_WHITE)
                 listOf(R.id.q_icon, R.id.q_prev, R.id.q_next).forEach { v.setInt(it, "setColorFilter", WHITE) }
             }
-            v.setOnClickPendingIntent(R.id.q_prev, button(c, PREV, 10))
-            v.setOnClickPendingIntent(R.id.q_next, button(c, NEXT, 11))
-            v.setOnClickPendingIntent(R.id.q_body, button(c, PAGE, 12))
+            v.setOnClickPendingIntent(R.id.q_prev, button(c, PREV, 10, random))
+            v.setOnClickPendingIntent(R.id.q_next, button(c, NEXT, 11, random))
+            v.setOnClickPendingIntent(R.id.q_body, button(c, PAGE, 12, random))
+            if (random) {
+                // No "previous" for a random verse; › becomes shuffle.
+                v.setViewVisibility(R.id.q_prev, View.GONE)
+                v.setImageViewResource(R.id.q_next, R.drawable.ic_shuffle)
+            }
             // The header (or, in the 4x1, the "Surah 2:59" line) opens this verse in the app's reader.
             val open = PendingIntent.getActivity(
-                c, 13, Intent(c, AppActivity::class.java).putExtra("surah", s).putExtra("ayah", a),
+                c, if (random) 113 else 13, Intent(c, AppActivity::class.java).putExtra("surah", s).putExtra("ayah", a),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             listOf(R.id.q_name, R.id.q_icon, R.id.q_meta).forEach { v.setOnClickPendingIntent(it, open) }
@@ -207,7 +220,7 @@ open class QuranWidget : AppWidgetProvider() {
             else Pager(c, widthDp - 32 - 4, heightDp - 32 - 40 - 6 - 14 - 4, k)
             if (compact) v.setTextViewTextSize(R.id.q_meta, TypedValue.COMPLEX_UNIT_SP, META_SP * k)
             val pages = pager.pages(Quran.verse(c, s, a))
-            val current = Quran.page(c) % pages.size
+            val current = (if (random) Quran.randomPage(c) else Quran.page(c)) % pages.size
             // 4x1: "Al-Fatihah 1:7  ● ○ ○" centred under the verse, which is centred too.
             if (compact) v.setTextViewText(R.id.q_meta, dots(current, pages.size, "${surah.getString("namaLatin")} $s:$a"))
             val gravity = if (compact) Gravity.CENTER_HORIZONTAL else null
@@ -235,15 +248,15 @@ open class QuranWidget : AppWidgetProvider() {
 
         fun render(c: Context) {
             val manager = AppWidgetManager.getInstance(c)
-            val ids = listOf(QuranWidget::class.java, QuranRowWidget::class.java)
-                .flatMap { manager.getAppWidgetIds(ComponentName(c, it)).asList() }
+            val providers = listOf(QuranWidget::class.java to false, QuranRowWidget::class.java to false, QuranRandomWidget::class.java to true)
+            val ids = providers.flatMap { (cls, _) -> manager.getAppWidgetIds(ComponentName(c, cls)).asList() }
             if (ids.isEmpty()) return
-            for (id in ids) {
+            for ((cls, random) in providers) for (id in manager.getAppWidgetIds(ComponentName(c, cls))) {
                 val options = manager.getAppWidgetOptions(id)
                 // Portrait: the narrowest width and the tallest height.
                 val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
                 val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 200)
-                manager.updateAppWidget(id, views(c, width, height, manager.isOnLockScreen(id), id))
+                manager.updateAppWidget(id, views(c, width, height, manager.isOnLockScreen(id), id, random))
             }
             // Fetch the following surah ahead of time so tomorrow's verse also works offline.
             val next = Quran.current(c).first % 114 + 1

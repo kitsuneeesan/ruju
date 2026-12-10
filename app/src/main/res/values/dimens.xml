@@ -1,0 +1,4 @@
+<resources>
+    <!-- Corner radius of the widget panels where the launcher doesn't shape them itself (all but One UI). -->
+    <dimen name="w_radius">24dp</dimen>
+</resources>

@@ -1,6 +1,7 @@
 package com.kitsuneeesan.ruju
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,11 +10,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,13 +30,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-/** Hub: learn to read (Iqro 1–6) or how to pray. */
+/** Hub: how to pray, learn to read (Iqro 1–6) or memorise Juz Amma. */
 @Composable
 fun LearnScreen() {
     var section by remember { mutableIntStateOf(0) }  // 0 = hub, 1 = Iqro, 2 = how to pray, 3 = Juz Amma
@@ -39,11 +50,59 @@ fun LearnScreen() {
             1 -> Iqro(onBack = { section = 0 })
             2 -> PrayerGuideScreen(onBack = { section = 0 })
             3 -> HafalanScreen(onBack = { section = 0 })
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { Text(stringResource(R.string.nav_learn), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(bottom = 8.dp)) }
-                item { ListCard(stringResource(R.string.learn_title), stringResource(R.string.learn_hub_read), "", true) { section = 1 } }
-                item { ListCard(stringResource(R.string.pray_title), stringResource(R.string.pray_hub), "", true) { section = 2 } }
-                item { ListCard(stringResource(R.string.hafalan_title), stringResource(R.string.hafalan_hub), "", true) { section = 3 } }
+            else -> Hub(onOpen = { section = it })
+        }
+    }
+}
+
+@Composable
+private fun Hub(onOpen: (Int) -> Unit) {
+    val context = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    val lessons = Iqro.BOOKS.withIndex().sumOf { (b, book) -> book.lessons.indices.count { Hijaiyah.lessonDone(context, b + 1, it + 1) } }
+    val allLessons = Iqro.BOOKS.sumOf { it.lessons.size }
+    val surahs = Hafalan.SURAHS.count { Hafalan.done(context, it) }
+    val allSurahs = Hafalan.SURAHS.count()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text(stringResource(R.string.nav_learn), style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.learn_hub_intro), color = c.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+        }
+        item {
+            HubCard(stringResource(R.string.pray_title), stringResource(R.string.pray_hub), c.primaryContainer, c.onPrimaryContainer, null,
+                { PoseIcon(Pose.HEART, Modifier.size(44.dp), it) }) { onOpen(2) }
+        }
+        item {
+            HubCard(stringResource(R.string.learn_title), stringResource(R.string.learn_hub_read), c.secondaryContainer, c.onSecondaryContainer,
+                lessons.toFloat() / allLessons to stringResource(R.string.learn_hub_lessons, lessons, allLessons),
+                { Text("ب", fontSize = 34.sp, color = it) }) { onOpen(1) }
+        }
+        item {
+            HubCard(stringResource(R.string.hafalan_title), stringResource(R.string.hafalan_hub), c.tertiaryContainer, c.onTertiaryContainer,
+                surahs.toFloat() / allSurahs to stringResource(R.string.hafalan_hub_progress, surahs, allSurahs),
+                { Icon(painterResource(R.drawable.ic_quran), null, Modifier.size(34.dp), tint = it) }) { onOpen(3) }
+        }
+    }
+}
+
+/** A tinted hub card: an icon in a soft tile, the title and what it teaches, and optionally a progress bar with its label. */
+@Composable
+private fun HubCard(title: String, subtitle: String, container: Color, content: Color, progress: Pair<Float, String>?,
+                    icon: @Composable (Color) -> Unit, onClick: () -> Unit) {
+    Card(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = container, contentColor = content)) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(64.dp).background(content.copy(alpha = 0.12f), RoundedCornerShape(18.dp)), Alignment.Center) { icon(content) }
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.8f), modifier = Modifier.padding(top = 2.dp))
+                }
+                Text("›", fontSize = 28.sp, color = content.copy(alpha = 0.6f), modifier = Modifier.padding(start = 8.dp))
+            }
+            progress?.let { (f, label) ->
+                LinearProgressIndicator({ f }, Modifier.fillMaxWidth().padding(top = 18.dp).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    color = content, trackColor = content.copy(alpha = 0.15f), drawStopIndicator = {})
+                Text(label, style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

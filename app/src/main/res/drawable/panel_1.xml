@@ -1,0 +1,5 @@
+<!-- Widget panel with rounded corners, for launchers that don't round widgets themselves (see setPanel). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/w_panel_1" />
+    <corners android:radius="@dimen/w_radius" />
+</shape>

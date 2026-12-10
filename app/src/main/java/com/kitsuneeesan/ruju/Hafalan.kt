@@ -107,5 +107,8 @@ object Hafalan {
 
     fun done(c: Context, surah: Int) = prefs(c).getBoolean("hafalan$surah", false)
 
-    fun finish(c: Context, surah: Int) = prefs(c).edit().putBoolean("hafalan$surah", true).apply()
+    fun finish(c: Context, surah: Int) {
+        prefs(c).edit().putBoolean("hafalan$surah", true).apply()
+        Streak.record(c)
+    }
 }

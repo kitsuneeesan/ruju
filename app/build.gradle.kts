@@ -13,8 +13,8 @@ android {
         applicationId = "com.kitsuneeesan.ruju"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
     }
 
     signingConfigs {
@@ -29,6 +29,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the Play build: a debug key can't update an app signed by Play.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
