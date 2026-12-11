@@ -153,6 +153,15 @@
     <string name="hafalan_tap">Ketuk untuk menampilkan</string>
     <string name="hafalan_order_prompt">Susun ayatnya</string>
     <string name="hafalan_whole">Sekarang baca utuh</string>
+    <string name="hafalan_latin">Latin di kuis</string>
+    <string name="hafalan_latin_always">Selalu</string>
+    <string name="hafalan_latin_after">Setelah</string>
+    <string name="hafalan_latin_never">Tidak</string>
+    <string name="hafalan_latin_hint">Ujian akhir selalu tanpa latin.</string>
+    <string name="hafalan_latin_always_hint">Latin tampil di bawah setiap ayat dan pilihan.</string>
+    <string name="hafalan_latin_after_hint">Latin disembunyikan sampai kamu menjawab.</string>
+    <string name="hafalan_latin_never_hint">Hanya tulisan Arab.</string>
+    <string name="hafalan_latin_iqro">Tanpa latin, kamu perlu bisa membaca huruf Arab. Kalau belum lancar, mulai dari Iqro 1–3 di Belajar membaca.</string>
     <string name="hafalan_part">Ayat %1$d–%2$d</string>
     <string name="audio_download">Unduh audio</string>
     <string name="audio_downloading">Mengunduh %1$d / %2$d</string>

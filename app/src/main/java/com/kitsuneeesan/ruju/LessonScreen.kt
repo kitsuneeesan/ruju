@@ -257,6 +257,7 @@ internal fun QuizStep(
     aside: @Composable (q: Question, option: String?, answered: Boolean) -> Unit = { _, _, _ -> },
     holdOutro: suspend () -> Unit = {},
     outro: (@Composable (finish: () -> Unit) -> Unit)? = null,
+    latin: Latin = Latin.ALWAYS,
 ) {
     var attempt by remember { mutableIntStateOf(0) }
     val questions = remember(attempt) { makeQuestions() }
@@ -281,12 +282,13 @@ internal fun QuizStep(
             // A right pick moves on by itself (never on the last question, which waits for Finish).
             val auto = autoNext && chosen == q.answer && !last
             val size = if (arabic(q.prompt)) fit(q.prompt, 84) else 44
+            fun latinOf(text: String) = if (latin == Latin.ALWAYS || latin == Latin.AFTER && chosen != null) q.latin[text] else null
             Text(stringResource(R.string.learn_quiz, index + 1, questions.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.padding(top = 28.dp, bottom = if (q.latin[q.prompt] != null) 8.dp else 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.padding(top = 28.dp, bottom = if (latinOf(q.prompt) != null) 8.dp else 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Text(q.prompt, Modifier.weight(1f, fill = false), textAlign = TextAlign.Center, fontSize = size.sp, lineHeight = (size * 1.5f).sp)
                 aside(q, null, chosen != null)
             }
-            q.latin[q.prompt]?.let { Text(it, Modifier.padding(bottom = 20.dp), textAlign = TextAlign.Center, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            latinOf(q.prompt)?.let { Text(it, Modifier.padding(bottom = 20.dp), textAlign = TextAlign.Center, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             q.options.forEach { option ->
                 val color = when {
                     chosen == null -> null
@@ -301,7 +303,7 @@ internal fun QuizStep(
                 ) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(option, fontSize = if (arabic(option)) 24.sp else 22.sp, lineHeight = if (arabic(option)) 38.sp else 28.sp, textAlign = TextAlign.Center, color = color ?: MaterialTheme.colorScheme.onSurface)
-                        q.latin[option]?.let { Text(it, fontSize = 14.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        latinOf(option)?.let { Text(it, fontSize = 14.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     if (chosen != null && !auto) aside(q, option, true)
                 }

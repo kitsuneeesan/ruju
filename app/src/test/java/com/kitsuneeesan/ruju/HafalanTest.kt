@@ -144,6 +144,16 @@ class HafalanTest {
         assertEquals(listOf(kafirun[1].text + "\n" + kafirun[2].text, kafirun[3].text + "\n" + kafirun[4].text), q)
     }
 
+    @Test fun examHasNoTransliteration() {
+        fun verses(vararg t: String) = t.map { Ayah(it.split(" "), it.uppercase(), "") }
+        val all = mapOf(1 to verses("aa bb", "cc dd", "ee ff", "gg hh"), 2 to verses("ii jj", "kk ll", "mm nn"))
+        repeat(10) { seed ->
+            val qs = Hafalan.exam(1, all, mapOf(1 to "One", 2 to "Two"), Random(seed))
+            assertTrue(qs.isNotEmpty())
+            for (q in qs) assertTrue(q.latin.isEmpty())
+        }
+    }
+
     @Test fun quizQuestionsKnowTheirVerse() {
         val a = listOf(
             Ayah(listOf("alif", "ba", "ta"), "a b t", "one"),

@@ -153,6 +153,15 @@
     <string name="hafalan_tap">Tap to show</string>
     <string name="hafalan_order_prompt">Put the verse together</string>
     <string name="hafalan_whole">Now read it as one</string>
+    <string name="hafalan_latin">Transliteration in the quizzes</string>
+    <string name="hafalan_latin_always">Always</string>
+    <string name="hafalan_latin_after">After</string>
+    <string name="hafalan_latin_never">Never</string>
+    <string name="hafalan_latin_hint">The final quiz never shows it.</string>
+    <string name="hafalan_latin_always_hint">Under every verse and option.</string>
+    <string name="hafalan_latin_after_hint">Hidden until you answer.</string>
+    <string name="hafalan_latin_never_hint">Arabic only.</string>
+    <string name="hafalan_latin_iqro">Without transliteration you need to read Arabic. If you can\'t yet, start with Iqro 1–3 under Learn to read.</string>
     <string name="hafalan_part">Verses %1$d–%2$d</string>
     <string name="audio_download">Download audio</string>
     <string name="audio_downloading">Downloading %1$d / %2$d</string>

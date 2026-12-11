@@ -10,6 +10,9 @@ class Ayah(val words: List<String>, val latin: String, val meaning: String) {
     val text = words.joinToString(" ")
 }
 
+/** How much transliteration the memorisation quizzes show: always, only once a question is answered, or none. */
+enum class Latin { ALWAYS, AFTER, NEVER }
+
 /** Memorising Juz Amma (surahs 78–114): quiz builders over bundled verses, and per-surah progress. */
 object Hafalan {
     /**
@@ -112,11 +115,12 @@ object Hafalan {
         }
     }
 
-    /** The final quiz of surah [n]: a mix of the other forms. */
+    /** The final quiz of surah [n]: a mix of the other forms, always without transliteration (the Arabic has to be read). */
     fun exam(n: Int, all: Map<Int, List<Ayah>>, names: Map<Int, String>, rnd: Random = Random.Default): List<Question> {
         val a = all.getValue(n)
         val others = all.filterKeys { it != n }.values.flatten()
         return (sambung(a, others, rnd, 2) + lengkapi(a, others, rnd, 2) + tebakSurah(all, names, rnd, 1)).shuffled(rnd)
+            .map { Question(it.prompt, it.options, it.answer, verse = it.verse, surah = it.surah) }
     }
 
     /** [v]'s words in order, grouped into at most [k] consecutive pieces. */
@@ -135,6 +139,10 @@ object Hafalan {
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences("learn", Context.MODE_PRIVATE)
+
+    fun latin(c: Context) = Latin.entries.firstOrNull { it.name == prefs(c).getString("hafalan_latin", null) } ?: Latin.ALWAYS
+
+    fun setLatin(c: Context, l: Latin) = prefs(c).edit().putString("hafalan_latin", l.name).apply()
 
     fun done(c: Context, surah: Int) = prefs(c).getBoolean("hafalan$surah", false)
 
