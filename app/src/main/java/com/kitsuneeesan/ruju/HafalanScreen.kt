@@ -126,7 +126,7 @@ private fun SurahList(onPick: (Int) -> Unit) {
 @Composable
 private fun SurahPage(n: Int, onBack: () -> Unit) {
     val context = LocalContext.current
-    var mode by remember(n) { mutableIntStateOf(0) }  // 0 page, 1 study, 2 sambung, 3 fill, 4 order, 5 final
+    var mode by remember(n) { mutableIntStateOf(0) }  // 0 page, 1 study, 2 sambung, 3 fill, 4 order, 5 final, 6 parts, 7 whole-surah sambung
     var won by remember(n) { mutableStateOf(false) }
     val all = remember { Hafalan.all(context) }
     val a = all.getValue(n)
@@ -139,7 +139,7 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
     val ap = remember(n, part) { a.slice(parts[part]) }  // the verses being practised
     val otherSurahs = remember(n) { all.filterKeys { it != n }.values.flatten() }
     fun others() = otherSurahs + a.filterNot { it in ap }
-    fun leave() { mode = if (mode in 2..4 && parts.size > 1) 6 else 0 }
+    fun leave() { mode = if ((mode in 2..4 || mode == 7) && parts.size > 1) 6 else 0 }
     fun open(m: Int) { target = m; if (parts.size > 1) mode = 6 else { part = 0; mode = m } }
     BackHandler { if (mode == 0) onBack() else leave() }
     // Whatever was playing belongs to the screen being left (back, Finish, or out of Study).
@@ -161,14 +161,19 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
         1 -> Frame(info.latin) { Study(n, a, audio) }
         // Continue the verse: the verse shown plays as the question opens; once picked, the correct next verse plays (replay icon on the green option).
         // Questions are asked over the whole surah, so a verse that recurs elsewhere in it is told apart; q.verse is the answer's index.
-        2 -> Frame(title(info.latin)) { QuizStep({ Hafalan.sambungAt(a, otherSurahs, (parts[part].first until parts[part].last).toList()) }, { Streak.record(context); leave() },
+        // A part after the first starts from the previous part's last verse; 7 is every verse of the surah in order, without the ending.
+        2, 7 -> Frame(if (mode == 7) info.latin else title(info.latin)) {
+            val whole = mode == 7
+            val end = if (whole) a.size - 1 else parts[part].last
+            QuizStep({ if (whole) Hafalan.sambung(a, otherSurahs, n = a.size, ordered = true) else Hafalan.sambungAt(a, otherSurahs, Hafalan.partVerses(a.size, part)) },
+                { if (!whole) Hafalan.finishPart(context, n, part); Streak.record(context); leave() },
             // A prompt of two lines (a recurring verse with the one before it) plays both.
             onShow = { q -> val lines = q.prompt.lines().size; if (audio.ready) audio.play(q.verse - lines, lines > 1, q.verse - 1) },
             // A right pick moves on by itself: the next question opens with this very verse. Only the last one has no next.
-            onPick = { q, right -> if (audio.ready && (!right || q.verse == parts[part].last)) audio.play(q.verse, false) },
+            onPick = { q, right -> if (audio.ready && (!right || q.verse == end)) audio.play(q.verse, false) },
             autoNext = true,
             holdOutro = { snapshotFlow { audio.playing }.first { it < 0 } },
-            outro = { finish -> WholePassage(ap, parts[part].first, audio, latin != Latin.NEVER, finish) },
+            outro = if (whole) null else { finish -> WholePassage(ap, parts[part].first, audio, latin != Latin.NEVER, finish) },
             latin = latin,
             aside = { q, option, _ -> when {
                 option == null -> VerseSound(audio, q.verse - 1)
@@ -186,7 +191,13 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
         6 -> Frame(info.latin) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(parts) { i, r ->
-                    ListCard(stringResource(R.string.hafalan_part, r.first + 1, r.last + 1), stringResource(when (target) { 2 -> R.string.hafalan_sambung; 3 -> R.string.hafalan_fill; else -> R.string.hafalan_order }), "", true) { part = i; mode = target }
+                    ListCard(stringResource(R.string.hafalan_part, r.first + 1, r.last + 1), stringResource(when (target) { 2 -> R.string.hafalan_sambung; 3 -> R.string.hafalan_fill; else -> R.string.hafalan_order }),
+                        if (target == 2 && Hafalan.partDone(context, n, i)) "✓" else "", true) { part = i; mode = target }
+                }
+                // Every verse in order, once each part has been through continue-the-verse.
+                if (target == 2) item {
+                    val open = parts.indices.all { Hafalan.partDone(context, n, it) }
+                    ListCard(stringResource(R.string.hafalan_full), stringResource(if (open) R.string.hafalan_full_hint else R.string.hafalan_full_locked), "", open) { mode = 7 }
                 }
             }
         }

@@ -52,6 +52,9 @@ object Hafalan {
         return out
     }
 
+    /** Verse indices asked in part [part]'s continue-the-verse: from the previous part's last verse (the way in) to its own second-last. */
+    fun partVerses(size: Int, part: Int): List<Int> = parts(size)[part].let { (maxOf(0, it.first - 1) until it.last).toList() }
+
     private fun latinOf(v: List<Ayah>) = v.associate { it.text to it.latin }
 
     /** Arabic word to its transliteration, from verses whose word and transliteration counts line up. */
@@ -166,6 +169,11 @@ object Hafalan {
     fun setLatin(c: Context, l: Latin) = prefs(c).edit().putString("hafalan_latin", l.name).apply()
 
     fun done(c: Context, surah: Int) = prefs(c).getBoolean("hafalan$surah", false)
+
+    /** Whether part [part] of [surah] has been through continue-the-verse at least once (opens the whole-surah round). */
+    fun partDone(c: Context, surah: Int, part: Int) = prefs(c).getBoolean("hafalan${surah}_part$part", false)
+
+    fun finishPart(c: Context, surah: Int, part: Int) = prefs(c).edit().putBoolean("hafalan${surah}_part$part", true).apply()
 
     fun finish(c: Context, surah: Int) {
         prefs(c).edit().putBoolean("hafalan$surah", true).apply()

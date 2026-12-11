@@ -72,6 +72,20 @@ class HafalanTest {
         assertEquals(listOf(0..4, 5..10), Hafalan.parts(11))
     }
 
+    @Test fun laterPartsStartFromThePreviousPartsLastVerse() {
+        for (size in 3..46) {
+            val parts = Hafalan.parts(size)
+            parts.forEachIndexed { p, r ->
+                val at = Hafalan.partVerses(size, p)
+                // Answers are the part's verses after its first; a later part also asks its first, from the one before.
+                assertEquals((if (p == 0) r.first + 1 else r.first)..r.last, at.first() + 1..at.last() + 1)
+                assertEquals(at, (at.first()..at.last()).toList())
+            }
+            // Together the parts ask every verse but the first, each once.
+            assertEquals((1 until size).toList(), parts.indices.flatMap { Hafalan.partVerses(size, it) }.map { it + 1 })
+        }
+    }
+
     @Test fun orderedSambungWalksTheVersesInOrder() {
         val qs = Hafalan.sambung(a, others, Random(1), a.size, ordered = true)
         assertEquals(a.size - 1, qs.size)
