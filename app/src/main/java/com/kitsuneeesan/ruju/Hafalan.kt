@@ -13,6 +13,9 @@ class Ayah(val words: List<String>, val latin: String, val meaning: String) {
 /** How much transliteration the memorisation quizzes show: always, only once a question is answered, or none. */
 enum class Latin { ALWAYS, AFTER, NEVER }
 
+/** How a verse recited from memory went, by the reciter's own account. */
+enum class Rating { FLUENT, UNSURE, FORGOT }
+
 /** Memorising Juz Amma (surahs 78–114): quiz builders over bundled verses, and per-surah progress. */
 object Hafalan {
     /**
@@ -174,6 +177,22 @@ object Hafalan {
     fun partDone(c: Context, surah: Int, part: Int) = prefs(c).getBoolean("hafalan${surah}_part$part", false)
 
     fun finishPart(c: Context, surah: Int, part: Int) = prefs(c).edit().putBoolean("hafalan${surah}_part$part", true).apply()
+
+    /** A recitation from memory passes with nothing forgotten and at most a fifth unsure (first tries; repeats don't count). */
+    fun recitePassed(first: List<Rating>) = first.isNotEmpty() && Rating.FORGOT !in first && first.count { it == Rating.UNSURE } * 5 <= first.size
+
+    fun examPassed(c: Context, surah: Int) = prefs(c).getBoolean("hafalan${surah}_exam", false)
+
+    fun recited(c: Context, surah: Int) = prefs(c).getBoolean("hafalan${surah}_recited", false)
+
+    /**
+     * Records a passed final quiz ([exam]) or a passing recitation; once both are in, the surah gets its ✓ ([done]). A ✓
+     * earned before recitation was asked for is kept as it is.
+     */
+    fun pass(c: Context, surah: Int, exam: Boolean) {
+        prefs(c).edit().putBoolean(if (exam) "hafalan${surah}_exam" else "hafalan${surah}_recited", true).apply()
+        if (examPassed(c, surah) && recited(c, surah)) finish(c, surah) else Streak.record(c)
+    }
 
     fun finish(c: Context, surah: Int) {
         prefs(c).edit().putBoolean("hafalan$surah", true).apply()

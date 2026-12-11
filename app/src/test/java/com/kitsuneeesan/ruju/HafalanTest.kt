@@ -86,6 +86,17 @@ class HafalanTest {
         }
     }
 
+    @Test fun recitationPassesWithNothingForgottenAndAFifthUnsure() {
+        val f = Rating.FLUENT; val u = Rating.UNSURE; val x = Rating.FORGOT
+        assertTrue(Hafalan.recitePassed(listOf(f, f, f, f)))
+        assertTrue(Hafalan.recitePassed(listOf(u, f, f, f, f)))      // 1 in 5
+        assertTrue(!Hafalan.recitePassed(listOf(u, f, f, f)))        // 1 in 4 is more than a fifth
+        assertTrue(!Hafalan.recitePassed(listOf(u, u, f, f, f, f, f, f, f)))  // 2 in 9
+        assertTrue(Hafalan.recitePassed(listOf(u, u) + List(8) { f }))       // 2 in 10
+        assertTrue(!Hafalan.recitePassed(listOf(x) + List(20) { f }))
+        assertTrue(!Hafalan.recitePassed(emptyList()))
+    }
+
     @Test fun orderedSambungWalksTheVersesInOrder() {
         val qs = Hafalan.sambung(a, others, Random(1), a.size, ordered = true)
         assertEquals(a.size - 1, qs.size)

@@ -322,11 +322,11 @@ internal fun QuizStep(
 }
 
 @Composable
-internal fun Done(last: Boolean, onNext: () -> Unit, onExit: () -> Unit, exitLabel: Int = R.string.learn_lessons) {
+internal fun Done(last: Boolean, onNext: () -> Unit, onExit: () -> Unit, exitLabel: Int = R.string.learn_lessons, hint: Int = R.string.learn_well_done_hint) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(R.drawable.fox), null, Modifier.height(240.dp))
         Text(stringResource(R.string.learn_well_done), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.learn_well_done_hint), Modifier.padding(vertical = 8.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(hint), Modifier.padding(vertical = 8.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!last) Button(onNext, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.learn_next_lesson)) }
         OutlinedButton(onExit, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(exitLabel)) }
     }

@@ -55,6 +55,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,7 +128,7 @@ private fun SurahList(onPick: (Int) -> Unit) {
 @Composable
 private fun SurahPage(n: Int, onBack: () -> Unit) {
     val context = LocalContext.current
-    var mode by remember(n) { mutableIntStateOf(0) }  // 0 page, 1 study, 2 sambung, 3 fill, 4 order, 5 final, 6 parts, 7 whole-surah sambung
+    var mode by remember(n) { mutableIntStateOf(0) }  // 0 page, 1 study, 2 sambung, 3 fill, 4 order, 5 final, 6 parts, 7 whole-surah sambung, 8 recite
     var won by remember(n) { mutableStateOf(false) }
     val all = remember { Hafalan.all(context) }
     val a = all.getValue(n)
@@ -156,7 +158,8 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             item { ListCard(stringResource(R.string.hafalan_sambung), stringResource(R.string.hafalan_sambung_hint), "", true) { open(2) } }
             item { ListCard(stringResource(R.string.hafalan_fill), stringResource(R.string.hafalan_fill_hint), "", true) { open(3) } }
             item { ListCard(stringResource(R.string.hafalan_order), stringResource(R.string.hafalan_order_hint), "", true) { open(4) } }
-            item { ListCard(stringResource(R.string.hafalan_exam), stringResource(R.string.hafalan_exam_hint), if (Hafalan.done(context, n)) "✓" else "", true) { won = false; mode = 5 } }
+            item { ListCard(stringResource(R.string.hafalan_setor), stringResource(R.string.hafalan_setor_hint), if (Hafalan.recited(context, n) || Hafalan.done(context, n)) "✓" else "", true) { mode = 8 } }
+            item { ListCard(stringResource(R.string.hafalan_exam), stringResource(R.string.hafalan_exam_hint), if (Hafalan.examPassed(context, n) || Hafalan.done(context, n)) "✓" else "", true) { won = false; mode = 5 } }
         }
         1 -> Frame(info.latin) { Study(n, a, audio) }
         // Continue the verse: the verse shown plays as the question opens; once picked, the correct next verse plays (replay icon on the green option).
@@ -201,8 +204,94 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
                 }
             }
         }
-        else -> if (won) Column(Modifier.fillMaxSize().padding(20.dp)) { Done(last = true, onNext = {}, onExit = { mode = 0 }, exitLabel = R.string.hafalan_back) }
-        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context), Hafalan.SURAHS.filter { Hafalan.done(context, it) }.toSet()) }, { Hafalan.finish(context, n); won = true }, latin = Latin.NEVER) }
+        // Recite every verse from memory; passing it and the final quiz gives the ✓.
+        8 -> Frame(info.latin) { Recite(a.indices.map { n to it }, all, names(context), latin, onRate = { _, _, _ -> },
+            onEnd = { first -> if (!Hafalan.recitePassed(first)) null else { Hafalan.pass(context, n, exam = false); if (Hafalan.done(context, n)) R.string.learn_well_done_hint else R.string.hafalan_need_exam } },
+            onExit = { mode = 0 }) }
+        else -> if (won) Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Done(last = true, onNext = {}, onExit = { mode = 0 }, exitLabel = R.string.hafalan_back, hint = if (Hafalan.done(context, n)) R.string.learn_well_done_hint else R.string.hafalan_need_setor)
+        }
+        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context), Hafalan.SURAHS.filter { Hafalan.done(context, it) }.toSet()) }, { Hafalan.pass(context, n, exam = true); won = true }, latin = Latin.NEVER) }
+    }
+}
+
+/**
+ * Setor hafalan: for each of [items] (surah, verse index) the verse before it is shown (or the start of the surah) and the
+ * verse itself is covered. Recite it from memory, reveal it (its recitation plays), and rate how it went; a forgotten verse
+ * comes again at the end. [onRate] hears every rating; at the end [onEnd] gets the first rating of each item and answers
+ * with the closing line to show, or null for a try-again screen.
+ */
+@Composable
+private fun Recite(items: List<Pair<Int, Int>>, all: Map<Int, List<Ayah>>, names: Map<Int, String>, latin: Latin,
+                   onRate: (surah: Int, verse: Int, Rating) -> Unit, onEnd: (List<Rating>) -> Int?, onExit: () -> Unit) {
+    var round by remember { mutableIntStateOf(0) }
+    val queue = remember(round) { items.toMutableStateList() }
+    var pos by remember(round) { mutableIntStateOf(0) }
+    val first = remember(round) { mutableListOf<Rating>() }
+    var open by remember(round, pos) { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
+    if (pos >= queue.size) {
+        val hint = remember(round) { onEnd(first.toList()) }
+        if (hint != null) { Done(last = true, onNext = {}, onExit = onExit, exitLabel = R.string.hafalan_back, hint = hint); return }
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.hafalan_setor_result, first.count { it == Rating.FLUENT }, first.count { it == Rating.UNSURE }, first.count { it == Rating.FORGOT }),
+                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.hafalan_setor_failed), Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center, color = c.onSurfaceVariant)
+            Button({ round++ }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.learn_again)) }
+            OutlinedButton(onExit, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.hafalan_back)) }
+        }
+        return
+    }
+    val (s, v) = queue[pos]
+    val a = all.getValue(s)
+    val audio = rememberSurahAudio(s, a.size)
+    LaunchedEffect(open) { if (open && audio.ready) audio.play(v, false) }
+    @Composable fun Arabic(text: String, color: androidx.compose.ui.graphics.Color = c.onSurface) =
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Text(text, Modifier.fillMaxWidth(), fontSize = 26.sp, lineHeight = 46.sp, color = color) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text("${names[s]} · ${v + 1}   (${pos + 1} / ${queue.size})", color = c.onSurfaceVariant)
+        if (pos >= items.size) Text(stringResource(R.string.hafalan_setor_again), color = c.tertiary, style = MaterialTheme.typography.labelLarge)
+        // The cue: the verse before (or the start of the surah, with the basmala except in Al-Fatihah, whose first verse it is).
+        Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.surfaceVariant)) {
+            Column(Modifier.padding(16.dp)) {
+                if (v == 0) {
+                    Text(stringResource(R.string.hafalan_setor_start), color = c.primary, style = MaterialTheme.typography.labelLarge)
+                    if (s != 1) all[1]?.first()?.let { Arabic(it.text, c.onSurfaceVariant) }
+                } else {
+                    Text("${v}", color = c.primary, style = MaterialTheme.typography.labelLarge)
+                    Arabic(a[v - 1].text, c.onSurfaceVariant)
+                    if (latin == Latin.ALWAYS) Text(a[v - 1].latin, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = c.onSurfaceVariant)
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.secondaryContainer)) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!open) {
+                    Text(stringResource(R.string.hafalan_setor_cover, v + 1), Modifier.padding(vertical = 24.dp), textAlign = TextAlign.Center)
+                    Button({ open = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.hafalan_setor_reveal)) }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${v + 1}", Modifier.weight(1f), color = c.primary, style = MaterialTheme.typography.labelLarge)
+                        VerseSound(audio, v)
+                    }
+                    Arabic(a[v].text)
+                    if (latin != Latin.NEVER) Text(a[v].latin, Modifier.fillMaxWidth().padding(top = 6.dp), fontStyle = FontStyle.Italic, fontSize = 14.sp)
+                    Text(a[v].meaning, Modifier.fillMaxWidth().padding(top = 6.dp), color = c.onSurfaceVariant, fontSize = 14.sp)
+                }
+            }
+        }
+        if (open) {
+            Text(stringResource(R.string.hafalan_setor_how), Modifier.padding(top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Rating.FLUENT to R.string.hafalan_setor_fluent, Rating.UNSURE to R.string.hafalan_setor_unsure, Rating.FORGOT to R.string.hafalan_setor_forgot).forEach { (r, label) ->
+                    OutlinedButton({
+                        if (pos < items.size) first += r
+                        if (r == Rating.FORGOT) queue += queue[pos]
+                        onRate(s, v, r); audio.stop(); pos++
+                    }, Modifier.weight(1f).heightIn(min = 56.dp), contentPadding = PaddingValues(4.dp)) { Text(stringResource(label), textAlign = TextAlign.Center) }
+                }
+            }
+        }
     }
 }
 
