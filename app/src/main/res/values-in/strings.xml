@@ -145,13 +145,14 @@
     <string name="hafalan_fill">Lengkapi kata</string>
     <string name="hafalan_fill_hint">Pilih kata yang hilang</string>
     <string name="hafalan_order">Susun ayat</string>
-    <string name="hafalan_order_hint">Ketuk potongan ayat dengan urutan yang benar</string>
+    <string name="hafalan_order_hint">Ketuk potongan ayat dengan urutan yang benar, lalu urutkan ayatnya</string>
     <string name="hafalan_exam">Kuis akhir</string>
     <string name="hafalan_exam_hint">Campuran semua latihan, tanpa latin. Lulus ujian dan setor hafalan untuk dapat ✓</string>
     <string name="hafalan_verses">%1$d ayat</string>
     <string name="hafalan_hide">Tutup teks</string>
     <string name="hafalan_tap">Ketuk untuk menampilkan</string>
     <string name="hafalan_order_prompt">Susun ayatnya</string>
+    <string name="hafalan_order_verses">Sekarang susun urutan ayatnya</string>
     <string name="hafalan_whole">Sekarang baca utuh</string>
     <string name="hafalan_latin">Latin di kuis</string>
     <string name="hafalan_latin_always">Selalu</string>

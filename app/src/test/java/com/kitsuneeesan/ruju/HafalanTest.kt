@@ -139,6 +139,47 @@ class HafalanTest {
         assertEquals(listOf(1 to 0, 108 to 0, 108 to 1, 114 to 2), Murajaah.due(logs, 5).map { it.surah to it.verse })
     }
 
+    @Test fun lengkapiHidesTheRhymeAboutHalfTheTimeWithRhymingOptions() {
+        val v = verses("x1 y1 bad", "x2 y2 cad", "x3 y3 dad", "x4 y4 fad", "x5 y5 gaz", "x6 y6 haz")
+        var last = 0; var all = 0
+        repeat(100) { seed ->
+            for (q in Hafalan.lengkapi(v, emptyList(), Random(seed), 6)) {
+                all++
+                if (!q.prompt.endsWith("…")) continue
+                last++
+                // Hidden rhyme: the options end in the same letter as the answer (four -d endings; -z has only one other).
+                if (q.answer.endsWith("d")) assertTrue(q.options.toString(), q.options.all { it.endsWith("d") })
+                else assertTrue(q.options.toString(), q.options.count { it.endsWith("z") } == 2)
+            }
+        }
+        assertTrue("$last of $all", last in all * 4 / 10..all * 6 / 10)
+        // Arabic: the last letter is found past the vowel marks.
+        assertEquals('د', Hafalan.lastLetter("أَحَدٌۢ"))
+        assertEquals('ن', Hafalan.lastLetter("تَعْبُدُونَ"))
+    }
+
+    @Test fun versesAreCutIntoAPiecePerThreeWords() {
+        fun cut(n: Int) = Hafalan.pieces(Ayah(List(n) { "w$it" }, "", ""))
+        assertEquals(listOf(2, 2, 2, 2, 2, 3, 3, 3, 4, 6, 6), listOf(2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 30).map(::cut))
+        val v = Ayah(List(10) { "w$it" }, "", "")
+        assertEquals(v.text, Hafalan.chunks(v, Hafalan.pieces(v)).joinToString(" "))
+    }
+
+    @Test fun guessTheSurahOffersSurahsOfTheSamePackOrOpening() {
+        // Every surah opens with its own word, except An-Naba (pack 4), which opens like Al-Ikhlas (pack 1).
+        val all = Hafalan.SURAHS.associateWith { s -> verses(if (s == 78 || s == 112) "qul v$s" else "o$s v1", "s$s v2", "s$s v3") }
+        val names = Hafalan.SURAHS.associateWith { "S$it" }
+        fun pack(s: Int) = Hafalan.PACKS.first { s in it }
+        repeat(30) { seed ->
+            for (q in Hafalan.tebakSurah(all, names, Random(seed), 10, from = setOf(103, 78))) {
+                val wrong = q.options.filter { it != q.answer }.map { it.drop(1).toInt() }
+                assertEquals(3, wrong.size)
+                assertTrue("${q.surah}: $wrong", wrong.all { it in pack(q.surah) || (q.surah == 78 && it == 112) })
+                assertTrue(q.surah in setOf(103, 78))
+            }
+        }
+    }
+
     @Test fun orderedSambungWalksTheVersesInOrder() {
         val qs = Hafalan.sambung(a, others, Random(1), a.size, ordered = true)
         assertEquals(a.size - 1, qs.size)

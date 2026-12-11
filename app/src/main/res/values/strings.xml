@@ -145,13 +145,14 @@
     <string name="hafalan_fill">Complete the word</string>
     <string name="hafalan_fill_hint">Pick the missing word</string>
     <string name="hafalan_order">Put in order</string>
-    <string name="hafalan_order_hint">Tap the pieces in the right order</string>
+    <string name="hafalan_order_hint">Tap the pieces in the right order, then the verses</string>
     <string name="hafalan_exam">Final quiz</string>
     <string name="hafalan_exam_hint">A mix of everything, without transliteration. Pass it and recite from memory to get a ✓</string>
     <string name="hafalan_verses">%1$d verses</string>
     <string name="hafalan_hide">Hide text</string>
     <string name="hafalan_tap">Tap to show</string>
     <string name="hafalan_order_prompt">Put the verse together</string>
+    <string name="hafalan_order_verses">Now put the verses in order</string>
     <string name="hafalan_whole">Now read it as one</string>
     <string name="hafalan_latin">Transliteration in the quizzes</string>
     <string name="hafalan_latin_always">Always</string>

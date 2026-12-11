@@ -67,9 +67,6 @@ object Hafalan {
         return m
     }
 
-    private fun options(answer: String, pool: List<String>, rnd: Random) =
-        (pool.filter { it != answer }.distinct().shuffled(rnd).take(3) + answer).shuffled(rnd)
-
     /** Show a verse, pick the one that follows: [n] of them, at random or in order. See [sambungAt]. */
     fun sambung(a: List<Ayah>, others: List<Ayah>, rnd: Random = Random.Default, n: Int = 5, ordered: Boolean = false): List<Question> =
         sambungAt(a, others, (0 until a.size - 1).toList().let { if (ordered) it else it.shuffled(rnd) }.take(n), rnd)
@@ -93,24 +90,38 @@ object Hafalan {
             latinOf(a + others) + (prompt to shown.joinToString("\n") { it.latin }), verse = i + 1)
     }
 
-    /** One word of a verse is hidden ("…"); pick it from words of the surah (and [others]). A wrong word never completes the verse into another real verse. */
+    /** A word's last letter, past its vowel marks (so words ending in the same rhyme letter can be told). */
+    fun lastLetter(w: String) = w.lastOrNull { Character.isLetter(it) && Character.getType(it) != Character.MODIFIER_LETTER.toInt() }
+
+    /**
+     * One word of a verse is hidden ("…"); pick it from words of the surah (and [others]). About half the time it is the
+     * last word, the rhyme; then the wrong options are other verses' last words ending in the same letter, as far as there
+     * are any. A wrong word never completes the verse into another real verse.
+     */
     fun lengkapi(a: List<Ayah>, others: List<Ayah>, rnd: Random = Random.Default, n: Int = 5, ordered: Boolean = false): List<Question> {
         val words = (a + others).flatMap { it.words }
         val known = (a + others).map { it.text }.toSet()
         return a.indices.filter { a[it].words.size >= 2 }.let { if (ordered) it else it.shuffled(rnd) }.take(n).map { i ->
             val v = a[i]
-            val k = rnd.nextInt(v.words.size)
+            val rhyme = rnd.nextBoolean()
+            val k = if (rhyme) v.words.lastIndex else rnd.nextInt(v.words.size - 1)
             val answer = v.words[k]
             fun with(w: String) = v.words.mapIndexed { j, x -> if (j == k) w else x }.joinToString(" ")
             val tokens = v.latin.split(" ")
             val blank = if (tokens.size == v.words.size) tokens.mapIndexed { j, x -> if (j == k) "…" else x }.joinToString(" ") else ""
-            Question(with("…"), options(answer, words.filter { with(it) !in known }, rnd), answer, wordLatin(a + others) + (with("…") to blank), verse = i)
+            val fits = words.filter { with(it) !in known }
+            val rhymes = if (rhyme) (a + others).map { it.words.last() }.filter { it != answer && lastLetter(it) == lastLetter(answer) && with(it) !in known }.distinct() else emptyList()
+            val wrong = rhymes.shuffled(rnd).take(3).let { it + fits.filter { w -> w != answer && w !in it }.distinct().shuffled(rnd).take(3 - it.size) }
+            Question(with("…"), (wrong + answer).shuffled(rnd), answer, wordLatin(a + others) + (with("…") to blank), verse = i)
         }
     }
 
-    /** A verse from some surah, followed by the next ones while the run is still short (up to 4 verses); name the surah. One verse per line. */
-    fun tebakSurah(all: Map<Int, List<Ayah>>, names: Map<Int, String>, rnd: Random = Random.Default, n: Int = 5): List<Question> {
-        val starts = all.flatMap { (s, l) -> l.indices.map { s to it } }
+    /**
+     * A verse from one of the surahs [from], followed by the next ones while the run is still short (up to 4 verses); name the
+     * surah. One verse per line. The wrong names are surahs of the same pack or opening with the same word, then any.
+     */
+    fun tebakSurah(all: Map<Int, List<Ayah>>, names: Map<Int, String>, rnd: Random = Random.Default, n: Int = 5, from: Set<Int> = all.keys): List<Question> {
+        val starts = all.filterKeys { it in from }.flatMap { (s, l) -> l.indices.map { s to it } }
         return starts.shuffled(rnd).take(n).map { (s, i) ->
             val l = all.getValue(s)
             var end = i + 1
@@ -118,8 +129,15 @@ object Hafalan {
             while (end < l.size && end - i < 4 && words < 8) words += l[end++].words.size
             val run = l.subList(i, end)
             val prompt = run.joinToString("\n") { it.text }
-            Question(prompt, options(names.getValue(s), names.values.toList(), rnd), names.getValue(s), mapOf(prompt to run.joinToString("\n") { it.latin }), verse = i, surah = s)
+            Question(prompt, guessOptions(s, all, names, rnd), names.getValue(s), mapOf(prompt to run.joinToString("\n") { it.latin }), verse = i, surah = s)
         }
+    }
+
+    private fun guessOptions(s: Int, all: Map<Int, List<Ayah>>, names: Map<Int, String>, rnd: Random): List<String> {
+        fun opening(n: Int) = all[n]?.firstOrNull()?.words?.firstOrNull()
+        val pack = PACKS.firstOrNull { s in it }.orEmpty()
+        val (near, far) = (names.keys - s).shuffled(rnd).partition { it in pack || opening(it) == opening(s) }
+        return ((near + far).take(3).map { names.getValue(it) } + names.getValue(s)).shuffled(rnd)
     }
 
     /**
@@ -145,7 +163,7 @@ object Hafalan {
         val a = all.getValue(n)
         val others = all.filterKeys { it != n }.values.flatten()
         val at = examVerses(a.size, rnd)
-        val guess = if ((done - n).isEmpty()) emptyList() else tebakSurah(all.filterKeys { it == n || it in done }, names, rnd, 1)
+        val guess = if ((done - n).isEmpty()) emptyList() else tebakSurah(all, names, rnd, 1, from = done + n)
         return (sambungAt(a, others, at, rnd) + lengkapi(a, others, rnd, (at.size + 1) / 2) + guess).shuffled(rnd)
             .map { Question(it.prompt, it.options, it.answer, verse = it.verse, surah = it.surah) }
     }
@@ -155,6 +173,9 @@ object Hafalan {
         val n = minOf(k, v.words.size)
         return List(n) { i -> v.words.subList(i * v.words.size / n, (i + 1) * v.words.size / n).joinToString(" ") }
     }
+
+    /** How many pieces a verse is cut into for putting in order: a piece per three words or so, 2 to 6. */
+    fun pieces(v: Ayah) = minOf(v.words.size, ((v.words.size + 2) / 3).coerceIn(2, 6))
 
     /** Transliteration for each of [chunks]'s pieces, or blanks if the verse's words and transliteration don't line up. */
     fun latinChunks(v: Ayah, k: Int = 4): List<String> {

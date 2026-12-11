@@ -373,37 +373,34 @@ private fun Study(n: Int, a: List<Ayah>, audio: SurahAudio) {
     }
 }
 
-/** The verses in order, each cut into pieces; tap the pieces in the right order. The translation is the clue. */
+/**
+ * The verses in order, each cut into pieces (about one per three words); tap the pieces in the right order, with the
+ * translation as the clue. A last round puts the part's verses themselves in order; then the part comes together as one.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Latin, onWrong: (verse: Int) -> Unit, onDone: () -> Unit) {
-    val rounds = remember(a) { a.filter { it.words.size >= 2 } }
+    val rounds = remember(a) { a.indices.filter { a[it].words.size >= 2 } }  // verse indices; one more round for the verses
     var index by remember { mutableIntStateOf(0) }
     var whole by remember { mutableStateOf(false) }
     if (whole) { WholePassage(a, offset, audio, latin != Latin.NEVER, onDone); return }
+    val verses = index == rounds.size
+    val vi = if (verses) -1 else rounds[index]
+    val correct = remember(index) { if (verses) a.map { it.text } else Hafalan.chunks(a[vi], Hafalan.pieces(a[vi])) }
+    val pieceLatin = remember(index) { if (verses) a.map { it.latin } else Hafalan.latinChunks(a[vi], Hafalan.pieces(a[vi])) }
+    val order = remember(index) { correct.indices.shuffled() }  // chip -> index in correct
+    var placed by remember(index) { mutableStateOf(listOf<Int>()) }  // positions in order
+    var wrong by remember(index) { mutableStateOf<Int?>(null) }
+    val done = placed.size == order.size
+    // A verse put together plays by itself, and its sound stays beside it; the verses in order bring the whole part together.
+    LaunchedEffect(index, done) {
+        if (!done) return@LaunchedEffect
+        if (verses) { delay(700); whole = true } else if (audio.ready) audio.play(offset + vi, false)
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (index >= rounds.size) {
-            Text("✓", fontSize = 64.sp, modifier = Modifier.padding(top = 60.dp))
-            Button(onDone, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.learn_finish)) }
-            return@Column
-        }
-        val v = rounds[index]
-        val correct = remember(index) { Hafalan.chunks(v) }
-        val pieceLatin = remember(index) { Hafalan.latinChunks(v) }
-        val order = remember(index) { correct.indices.shuffled() }  // chip -> index in correct
-        var placed by remember(index) { mutableStateOf(listOf<Int>()) }  // positions in order
-        var wrong by remember(index) { mutableStateOf<Int?>(null) }
-        val done = placed.size == order.size
-        // Put together correctly: the verse plays by itself, and its sound stays beside it.
-        LaunchedEffect(index, done) {
-            if (!done) return@LaunchedEffect
-            if (audio.ready) audio.play(offset + a.indexOf(v), false)
-            // The last verse done: once it has been recited, the whole part comes together.
-            if (index == rounds.size - 1) { delay(700); snapshotFlow { audio.playing }.first { it < 0 }; whole = true }
-        }
-        Text(stringResource(R.string.learn_quiz, index + 1, rounds.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.hafalan_order_prompt), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
-        Text(v.meaning, Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.learn_quiz, index + 1, rounds.size + 1), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(if (verses) R.string.hafalan_order_verses else R.string.hafalan_order_prompt), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+        if (!verses) Text(a[vi].meaning, Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 placed.forEach { pos ->
@@ -412,12 +409,13 @@ private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Lat
                         if (latin != Latin.NEVER && pieceLatin[order[pos]].isNotEmpty()) Text(pieceLatin[order[pos]], fontSize = 13.sp, fontStyle = FontStyle.Italic, color = RIGHT)
                     }
                 }
-                if (done) VerseSound(audio, offset + a.indexOf(v))
+                if (done && !verses) VerseSound(audio, offset + vi)
             }
             FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 order.forEachIndexed { pos, ci ->
+                    // A wrong tap counts against the verse (or, in the verses round, the verse that should have come next).
                     if (pos !in placed) OutlinedButton(
-                        onClick = { if (ci == placed.size) { placed = placed + pos; wrong = null } else { wrong = pos; onWrong(offset + a.indexOf(v)) } },
+                        onClick = { if (ci == placed.size) { placed = placed + pos; wrong = null } else { wrong = pos; onWrong(offset + if (verses) placed.size else vi) } },
                         border = BorderStroke(if (wrong == pos) 3.dp else 1.dp, if (wrong == pos) WRONG else MaterialTheme.colorScheme.outline),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -428,9 +426,7 @@ private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Lat
                 }
             }
         }
-        if (done) Button({ if (index + 1 == rounds.size) onDone() else index++ }, Modifier.fillMaxWidth().padding(top = 16.dp)) {
-            Text(stringResource(if (index + 1 == rounds.size) R.string.learn_finish else R.string.learn_next))
-        }
+        if (done && !verses) Button({ index++ }, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.learn_next)) }
     }
 }
 
