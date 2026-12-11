@@ -61,16 +61,28 @@ object Hafalan {
     private fun options(answer: String, pool: List<String>, rnd: Random) =
         (pool.filter { it != answer }.distinct().shuffled(rnd).take(3) + answer).shuffled(rnd)
 
-    /** Show a verse, pick the one that follows. Wrong options come from the same surah and [others], closest in length first. */
+    /** Show a verse, pick the one that follows: [n] of them, at random or in order. See [sambungAt]. */
     fun sambung(a: List<Ayah>, others: List<Ayah>, rnd: Random = Random.Default, n: Int = 5, ordered: Boolean = false): List<Question> =
-        (0 until a.size - 1).toList().let { if (ordered) it else it.shuffled(rnd) }.take(n).map { i ->
-            val answer = a[i + 1].text
-            val pool = (a.filterIndexed { j, _ -> j != i && j != i + 1 } + others).map { it.text }.filter { it != answer && it != a[i].text }
-            // Similar length first, so a long verse can't be ruled out at a glance; those starting like the answer beat all.
-            val byLength = pool.shuffled(rnd).sortedBy { abs(it.length - answer.length) }
-            val near = byLength.filter { it.startsWith(a[i + 1].words.first()) }
-            Question(a[i].text, ((near + byLength).distinct().take(3) + answer).shuffled(rnd), answer, latinOf(a + others), verse = i + 1)
-        }
+        sambungAt(a, others, (0 until a.size - 1).toList().let { if (ordered) it else it.shuffled(rnd) }.take(n), rnd)
+
+    /**
+     * One question per verse index in [at]: show verse i, pick verse i+1 (its index is the question's verse). Wrong options
+     * come from the same surah and [others], closest in length first. A verse whose text recurs in the surah (Al-Kafirun 3
+     * and 5) is shown with the verse before it, and whatever follows it anywhere in the surah is never a wrong option.
+     */
+    fun sambungAt(a: List<Ayah>, others: List<Ayah>, at: List<Int>, rnd: Random = Random.Default): List<Question> = at.map { i ->
+        val answer = a[i + 1].text
+        val twins = a.indices.filter { a[it].text == a[i].text }
+        val shown = if (twins.size > 1 && i > 0) a.subList(i - 1, i + 1) else listOf(a[i])
+        val followers = twins.mapNotNull { a.getOrNull(it + 1)?.text }.toSet()
+        val pool = (a.filterIndexed { j, _ -> j != i && j != i + 1 } + others).map { it.text }.filter { it !in followers && it != a[i].text }
+        // Similar length first, so a long verse can't be ruled out at a glance; those starting like the answer beat all.
+        val byLength = pool.shuffled(rnd).sortedBy { abs(it.length - answer.length) }
+        val near = byLength.filter { it.startsWith(a[i + 1].words.first()) }
+        val prompt = shown.joinToString("\n") { it.text }
+        Question(prompt, ((near + byLength).distinct().take(3) + answer).shuffled(rnd), answer,
+            latinOf(a + others) + (prompt to shown.joinToString("\n") { it.latin }), verse = i + 1)
+    }
 
     /** One word of a verse is hidden ("…"); pick it from words of the surah (and [others]). A wrong word never completes the verse into another real verse. */
     fun lengkapi(a: List<Ayah>, others: List<Ayah>, rnd: Random = Random.Default, n: Int = 5, ordered: Boolean = false): List<Question> {

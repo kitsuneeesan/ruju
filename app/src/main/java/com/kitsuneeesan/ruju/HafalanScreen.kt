@@ -133,7 +133,8 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
     val audio = rememberSurahAudio(n, a.size)
     var target by remember(n) { mutableIntStateOf(2) }
     val ap = remember(n, part) { a.slice(parts[part]) }  // the verses being practised
-    fun others() = all.filterKeys { it != n }.values.flatten() + a.filterNot { it in ap }
+    val otherSurahs = remember(n) { all.filterKeys { it != n }.values.flatten() }
+    fun others() = otherSurahs + a.filterNot { it in ap }
     fun leave() { mode = if (mode in 2..4 && parts.size > 1) 6 else 0 }
     fun open(m: Int) { target = m; if (parts.size > 1) mode = 6 else { part = 0; mode = m } }
     BackHandler { if (mode == 0) onBack() else leave() }
@@ -154,16 +155,18 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
         }
         1 -> Frame(info.latin) { Study(n, a, audio) }
         // Continue the verse: the verse shown plays as the question opens; once picked, the correct next verse plays (replay icon on the green option).
-        2 -> Frame(title(info.latin)) { QuizStep({ Hafalan.sambung(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() },
-            onShow = { q -> if (audio.ready && q.verse >= 1) audio.play(parts[part].first + q.verse - 1, false) },
+        // Questions are asked over the whole surah, so a verse that recurs elsewhere in it is told apart; q.verse is the answer's index.
+        2 -> Frame(title(info.latin)) { QuizStep({ Hafalan.sambungAt(a, otherSurahs, (parts[part].first until parts[part].last).toList()) }, { Streak.record(context); leave() },
+            // A prompt of two lines (a recurring verse with the one before it) plays both.
+            onShow = { q -> val lines = q.prompt.lines().size; if (audio.ready) audio.play(q.verse - lines, lines > 1, q.verse - 1) },
             // A right pick moves on by itself: the next question opens with this very verse. Only the last one has no next.
-            onPick = { q, right -> if (audio.ready && q.verse >= 1 && (!right || q.verse == ap.size - 1)) audio.play(parts[part].first + q.verse, false) },
+            onPick = { q, right -> if (audio.ready && (!right || q.verse == parts[part].last)) audio.play(q.verse, false) },
             autoNext = true,
             holdOutro = { snapshotFlow { audio.playing }.first { it < 0 } },
             outro = { finish -> WholePassage(ap, parts[part].first, audio, finish) },
             aside = { q, option, _ -> when {
-                option == null && q.verse >= 1 -> VerseSound(audio, parts[part].first + q.verse - 1)
-                option == q.answer && q.verse >= 1 -> VerseSound(audio, parts[part].first + q.verse)
+                option == null -> VerseSound(audio, q.verse - 1)
+                option == q.answer -> VerseSound(audio, q.verse)
             } }) }
         // Complete the word: silent while open (it would give the word away); the whole verse plays once picked.
         3 -> Frame(title(info.latin)) { QuizStep({ Hafalan.lengkapi(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() },

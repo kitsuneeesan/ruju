@@ -114,6 +114,36 @@ class HafalanTest {
         }
     }
 
+    /** A bundled surah, read straight from its asset (org.json is only a stub in unit tests). */
+    private fun surah(n: Int): List<Ayah> =
+        Regex("""\{"w":\[(.*?)\]\]""").findAll(File("src/main/assets/juzamma/$n.json").readText()).map { m ->
+            val w = Regex("""\["([^"]*)","([^"]*)"""").findAll(m.groupValues[1]).map { it.groupValues[1] to it.groupValues[2] }.toList()
+            Ayah(w.map { it.first }, w.joinToString(" ") { it.second }, "")
+        }.toList()
+
+    @Test fun twinVersesLeaveOneRightAnswer() {
+        val kafirun = surah(109)
+        assertEquals(6, kafirun.size)
+        assertEquals(kafirun[2].text, kafirun[4].text)
+        // Every surah; the exact twins are Al-Kafirun 3=5, Al-Inshiqaq 2=5, Al-Mutaffifin 9=20 and 23=35. Near twins
+        // (At-Takathur 3–4, Al-Inshirah 5–6) differ by a word, so they may be offered against each other.
+        val others = surah(112) + surah(114)
+        for (n in Hafalan.SURAHS) {
+            val a = surah(n)
+            repeat(if (n in listOf(109, 84, 83)) 20 else 3) { seed ->
+                for (q in Hafalan.sambungAt(a, others, (0 until a.size - 1).toList(), Random(seed))) {
+                    val lines = q.prompt.split("\n")
+                    // Every place in the surah where the prompt's lines appear in a row; what follows each one is a right answer.
+                    val fits = (0..a.size - lines.size - 1).filter { j -> lines.indices.all { a[j + it].text == lines[it] } }.map { a[it + lines.size].text }
+                    assertEquals("surah $n verse ${q.verse}: ${q.prompt}", listOf(q.answer), q.options.filter { it in fits })
+                }
+            }
+        }
+        // The recurring verse comes with the one before it.
+        val q = Hafalan.sambungAt(kafirun, emptyList(), listOf(2, 4)).map { it.prompt }
+        assertEquals(listOf(kafirun[1].text + "\n" + kafirun[2].text, kafirun[3].text + "\n" + kafirun[4].text), q)
+    }
+
     @Test fun quizQuestionsKnowTheirVerse() {
         val a = listOf(
             Ayah(listOf("alif", "ba", "ta"), "a b t", "one"),
