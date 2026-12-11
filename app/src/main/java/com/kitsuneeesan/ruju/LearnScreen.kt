@@ -144,7 +144,8 @@ private fun Books(onPick: (Int) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(stringResource(R.string.learn_title), style = MaterialTheme.typography.headlineLarge)
-            Text(stringResource(R.string.learn_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+            Text(stringResource(R.string.learn_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.learn_teacher), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
         }
         items(Iqro.BOOKS.indices.toList()) { i ->
             val n = i + 1

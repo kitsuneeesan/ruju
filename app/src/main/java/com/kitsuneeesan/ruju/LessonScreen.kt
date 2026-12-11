@@ -113,10 +113,7 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
     val steps = remember(book, n) { steps(lessons[n - 1], Random.Default, lessons.take(n).flatMap { it.items }) }
     var index by remember(book, n) { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onExit) { Text(stringResource(R.string.learn_lessons)) }
-            Text(stringResource(R.string.learn_book_lesson, book, n), Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium)
-        }
+        Text(stringResource(R.string.learn_book_lesson, book, n), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium)
         LinearProgressIndicator(progress = { index / steps.size.toFloat() }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         if (index >= steps.size) {
             LaunchedEffect(book, n) { Hijaiyah.lessonFinish(context, book, n) }
@@ -253,13 +250,24 @@ private fun Chip(item: Item, placed: Boolean, onDrop: (Offset) -> Unit) {
 
 /** The lesson's quiz: [Hijaiyah.QUIZ] questions with four options; getting [Hijaiyah.needed] right finishes it, otherwise it starts over. */
 @Composable
-internal fun QuizStep(makeQuestions: () -> List<Question>, onDone: () -> Unit) {
+internal fun QuizStep(
+    makeQuestions: () -> List<Question>, onDone: () -> Unit,
+    onShow: (Question) -> Unit = {}, onPick: (Question, Boolean) -> Unit = { _, _ -> },
+    autoNext: Boolean = false,
+    aside: @Composable (q: Question, option: String?, answered: Boolean) -> Unit = { _, _, _ -> },
+    holdOutro: suspend () -> Unit = {},
+    outro: (@Composable (finish: () -> Unit) -> Unit)? = null,
+) {
     var attempt by remember { mutableIntStateOf(0) }
     val questions = remember(attempt) { makeQuestions() }
     var index by remember(attempt) { mutableIntStateOf(0) }
     var score by remember(attempt) { mutableIntStateOf(0) }
     var chosen by remember(attempt, index) { mutableStateOf<String?>(null) }
     val needed = Hijaiyah.needed(questions.size)
+    LaunchedEffect(attempt, index) { if (index < questions.size) onShow(questions[index]) }
+    // After the last question is answered right (and [holdOutro] lets go), [outro] takes the screen; its finish = Finish.
+    var outroOn by remember(attempt) { mutableStateOf(false) }
+    if (outroOn && outro != null) { outro { if (score >= needed) onDone() else { outroOn = false; index++ } }; return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         if (index >= questions.size) {
             Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -269,9 +277,15 @@ internal fun QuizStep(makeQuestions: () -> List<Question>, onDone: () -> Unit) {
             }
         } else {
             val q = questions[index]
+            val last = index + 1 == questions.size
+            // A right pick moves on by itself (never on the last question, which waits for Finish).
+            val auto = autoNext && chosen == q.answer && !last
             val size = if (arabic(q.prompt)) fit(q.prompt, 84) else 44
             Text(stringResource(R.string.learn_quiz, index + 1, questions.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(q.prompt, Modifier.padding(top = 28.dp, bottom = if (q.latin[q.prompt] != null) 8.dp else 28.dp), textAlign = TextAlign.Center, fontSize = size.sp, lineHeight = (size * 1.5f).sp)
+            Row(Modifier.padding(top = 28.dp, bottom = if (q.latin[q.prompt] != null) 8.dp else 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text(q.prompt, Modifier.weight(1f, fill = false), textAlign = TextAlign.Center, fontSize = size.sp, lineHeight = (size * 1.5f).sp)
+                aside(q, null, chosen != null)
+            }
             q.latin[q.prompt]?.let { Text(it, Modifier.padding(bottom = 20.dp), textAlign = TextAlign.Center, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             q.options.forEach { option ->
                 val color = when {
@@ -281,18 +295,21 @@ internal fun QuizStep(makeQuestions: () -> List<Question>, onDone: () -> Unit) {
                     else -> null
                 }
                 OutlinedButton(
-                    onClick = { if (chosen == null) { chosen = option; if (option == q.answer) score++ } },
+                    onClick = { if (chosen == null) { chosen = option; if (option == q.answer) score++; onPick(q, option == q.answer) } },
                     Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 56.dp),
                     border = BorderStroke(if (color != null) 3.dp else 1.dp, color ?: MaterialTheme.colorScheme.outline),
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(option, fontSize = if (arabic(option)) 24.sp else 22.sp, lineHeight = if (arabic(option)) 38.sp else 28.sp, textAlign = TextAlign.Center, color = color ?: MaterialTheme.colorScheme.onSurface)
                         q.latin[option]?.let { Text(it, fontSize = 14.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
+                    if (chosen != null && !auto) aside(q, option, true)
                 }
             }
-            if (chosen != null) {
-                val last = index + 1 == questions.size
+            // A right pick moves on by itself after a moment, so the green flash is seen.
+            if (auto) LaunchedEffect(chosen) { delay(350); index++ }
+            if (outro != null && last && chosen == q.answer) LaunchedEffect(chosen) { delay(700); holdOutro(); outroOn = true }
+            if (chosen != null && !auto) {
                 Button(
                     onClick = { if (last && score >= needed) onDone() else index++ },
                     Modifier.fillMaxWidth().padding(top = 16.dp),

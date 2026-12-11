@@ -89,9 +89,21 @@ class HafalanTest {
         val names = mapOf(1 to "One", 2 to "Two")
         for (q in Hafalan.tebakSurah(all, names, Random(3), 4)) {
             assertTrue(q.answer in q.options)
-            val s = all.entries.first { e -> e.value.any { it.text == q.prompt } }.key
+            val lines = q.prompt.split("\n")
+            assertTrue(lines.size in 1..4)
+            val s = all.entries.first { e -> e.value.any { it.text == lines[0] } }.key
+            val l = all.getValue(s)
+            val i = l.indexOfFirst { it.text == lines[0] }
+            assertEquals(lines, l.slice(i until i + lines.size).map { it.text })
+            assertEquals(s, q.surah)
+            assertEquals(i, q.verse)
             assertEquals(names[s], q.answer)
         }
+    }
+
+    @Test fun packsHoldAlFatihahAndAllOfJuzAmmaOnce() {
+        assertEquals(listOf(1) + (78..114), Hafalan.SURAHS.sorted())
+        assertEquals(listOf(1), Hafalan.PACKS.first())
     }
 
     @Test fun everyBundledSurahHasItsVerseCount() {
@@ -100,5 +112,19 @@ class HafalanTest {
             val text = File(dir, "$n.json").readText()
             assertEquals("surah $n", Quran.COUNTS[n - 1], Regex("\\{\"w\":").findAll(text).count())
         }
+    }
+
+    @Test fun quizQuestionsKnowTheirVerse() {
+        val a = listOf(
+            Ayah(listOf("alif", "ba", "ta"), "a b t", "one"),
+            Ayah(listOf("tsa", "jim", "ha"), "t j h", "two"),
+            Ayah(listOf("kho", "dal", "dzal"), "k d dz", "three"),
+            Ayah(listOf("ra", "zai", "sin"), "r z s", "four"),
+        )
+        val others = listOf(Ayah(listOf("syin", "shad", "dhad"), "s s d", "five"))
+        // Sambung: the question is verse i and its answer is verse i+1, so the listen button should play i+1.
+        for (q in Hafalan.sambung(a, others, ordered = true)) assertEquals(a.indexOfFirst { it.text == q.prompt } + 1, q.verse)
+        // Lengkapi: the question is the verse itself, with one word hidden.
+        for (q in Hafalan.lengkapi(a, others, ordered = true)) assertEquals(a[q.verse].text.split(" ").size, q.prompt.split(" ").size)
     }
 }

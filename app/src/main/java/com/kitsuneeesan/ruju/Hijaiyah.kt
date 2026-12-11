@@ -29,7 +29,7 @@ class Book(val lessons: List<Lesson>)
 
 /** One multiple-choice quiz question; [answer] is one of [options]. */
 /** [latin] maps a prompt or option text to its transliteration, where there is one to show. */
-class Question(val prompt: String, val options: List<String>, val answer: String, val latin: Map<String, String> = emptyMap())
+class Question(val prompt: String, val options: List<String>, val answer: String, val latin: Map<String, String> = emptyMap(), val verse: Int = -1, val surah: Int = 0)
 
 /** A harakat: the [sign] written after the letter and the [vowel] it adds to the reading. Long vowels and fathatain carry their letter. */
 enum class Mark(val sign: String, val vowel: String) {

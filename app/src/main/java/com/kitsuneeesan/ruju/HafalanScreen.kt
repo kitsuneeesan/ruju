@@ -1,6 +1,26 @@
 package com.kitsuneeesan.ruju
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,20 +73,18 @@ fun HafalanScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     when (surah) {
         0 -> { BackHandler(onBack = onBack); SurahList(onPick = { surah = it }) }
-        -1 -> { BackHandler { surah = 0 }; Frame(stringResource(R.string.hafalan_guess), { surah = 0 }) {
-            QuizStep({ Hafalan.tebakSurah(Hafalan.all(context), names(context)) }, { surah = 0 })
+        -1 -> { BackHandler { surah = 0 }; Frame(stringResource(R.string.hafalan_guess)) {
+            QuizStep({ Hafalan.tebakSurah(Hafalan.all(context), names(context)) }, { surah = 0 },
+                aside = { q, option, _ -> if (option == null && q.surah > 0) VerseRunSound(q.surah, q.verse, q.prompt.lines().size) })
         } }
         else -> SurahPage(surah, onBack = { surah = 0 })
     }
 }
 
 @Composable
-private fun Frame(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun Frame(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onBack) { Text(stringResource(R.string.hafalan_back)) }
-            Text(title, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium)
-        }
+        Text(title, Modifier.fillMaxWidth().padding(bottom = 12.dp), style = MaterialTheme.typography.titleMedium)
         content()
     }
 }
@@ -74,16 +92,30 @@ private fun Frame(title: String, onBack: () -> Unit, content: @Composable () -> 
 @Composable
 private fun SurahList(onPick: (Int) -> Unit) {
     val context = LocalContext.current
-    val info = remember { Surahs.all(context).filter { it.n in Hafalan.SURAHS } }
+    val info = remember { Surahs.all(context).associateBy { it.n } }
+    val packs = stringArrayResource(R.array.hafalan_packs)
+    val notes = stringArrayResource(R.array.hafalan_pack_notes)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(stringResource(R.string.hafalan_title), style = MaterialTheme.typography.headlineLarge)
             Text(stringResource(R.string.hafalan_hub), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
         item { ListCard(stringResource(R.string.hafalan_guess), stringResource(R.string.hafalan_guess_hint), "", true) { onPick(-1) } }
-        item { Text(stringResource(R.string.hafalan_surahs), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp)) }
-        itemsIndexed(info) { _, s ->
-            ListCard("${s.n}. ${s.latin}", stringResource(R.string.hafalan_verses, s.verses), if (Hafalan.done(context, s.n)) "✓ ${s.ar}" else s.ar, true) { onPick(s.n) }
+        Hafalan.PACKS.forEachIndexed { p, pack ->
+            item(key = "pack$p") {
+                val done = pack.count { Hafalan.done(context, it) }
+                Column(Modifier.padding(top = 12.dp)) {
+                    Text(stringResource(R.string.hafalan_pack, p, packs[p]), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    if (notes[p].isNotEmpty()) Text(notes[p], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+                    LinearProgressIndicator({ done.toFloat() / pack.size }, Modifier.fillMaxWidth().padding(top = 10.dp).height(4.dp).clip(RoundedCornerShape(2.dp)), drawStopIndicator = {})
+                    Text(stringResource(R.string.hafalan_pack_progress, done, pack.size), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            items(pack, key = { it }) { n ->
+                val s = info.getValue(n)
+                ListCard("${s.n}. ${s.latin}", stringResource(R.string.hafalan_verses, s.verses), if (Hafalan.done(context, s.n)) "✓ ${s.ar}" else s.ar, true) { onPick(s.n) }
+            }
         }
     }
 }
@@ -98,12 +130,15 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
     val info = remember { Surahs.all(context).first { it.n == n } }
     val parts = remember(n) { Hafalan.parts(a.size) }
     var part by remember(n) { mutableIntStateOf(0) }
+    val audio = rememberSurahAudio(n, a.size)
     var target by remember(n) { mutableIntStateOf(2) }
     val ap = remember(n, part) { a.slice(parts[part]) }  // the verses being practised
     fun others() = all.filterKeys { it != n }.values.flatten() + a.filterNot { it in ap }
     fun leave() { mode = if (mode in 2..4 && parts.size > 1) 6 else 0 }
     fun open(m: Int) { target = m; if (parts.size > 1) mode = 6 else { part = 0; mode = m } }
     BackHandler { if (mode == 0) onBack() else leave() }
+    // Whatever was playing belongs to the screen being left (back, Finish, or out of Study).
+    DisposableEffect(mode, part) { onDispose { audio.stop() } }
     fun title(name: String) = if (parts.size > 1) "$name · ${parts[part].first + 1}–${parts[part].last + 1}" else name
     when (mode) {
         0 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -116,13 +151,29 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             item { ListCard(stringResource(R.string.hafalan_fill), stringResource(R.string.hafalan_fill_hint), "", true) { open(3) } }
             item { ListCard(stringResource(R.string.hafalan_order), stringResource(R.string.hafalan_order_hint), "", true) { open(4) } }
             item { ListCard(stringResource(R.string.hafalan_exam), stringResource(R.string.hafalan_exam_hint), if (Hafalan.done(context, n)) "✓" else "", true) { won = false; mode = 5 } }
-            item { OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text(stringResource(R.string.hafalan_back)) } }
         }
-        1 -> Frame(info.latin, { mode = 0 }) { Study(n, a) }
-        2 -> Frame(title(info.latin), { leave() }) { QuizStep({ Hafalan.sambung(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() }) }
-        3 -> Frame(title(info.latin), { leave() }) { QuizStep({ Hafalan.lengkapi(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() }) }
-        4 -> Frame(title(info.latin), { leave() }) { OrderRound(ap) { Streak.record(context); leave() } }
-        6 -> Frame(info.latin, { mode = 0 }) {
+        1 -> Frame(info.latin) { Study(n, a, audio) }
+        // Continue the verse: the verse shown plays as the question opens; once picked, the correct next verse plays (replay icon on the green option).
+        2 -> Frame(title(info.latin)) { QuizStep({ Hafalan.sambung(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() },
+            onShow = { q -> if (audio.ready && q.verse >= 1) audio.play(parts[part].first + q.verse - 1, false) },
+            // A right pick moves on by itself: the next question opens with this very verse. Only the last one has no next.
+            onPick = { q, right -> if (audio.ready && q.verse >= 1 && (!right || q.verse == ap.size - 1)) audio.play(parts[part].first + q.verse, false) },
+            autoNext = true,
+            holdOutro = { snapshotFlow { audio.playing }.first { it < 0 } },
+            outro = { finish -> WholePassage(ap, parts[part].first, audio, finish) },
+            aside = { q, option, _ -> when {
+                option == null && q.verse >= 1 -> VerseSound(audio, parts[part].first + q.verse - 1)
+                option == q.answer && q.verse >= 1 -> VerseSound(audio, parts[part].first + q.verse)
+            } }) }
+        // Complete the word: silent while open (it would give the word away); the whole verse plays once picked.
+        3 -> Frame(title(info.latin)) { QuizStep({ Hafalan.lengkapi(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() },
+            onShow = { audio.stop() },
+            onPick = { q, _ -> if (audio.ready && q.verse >= 0) audio.play(parts[part].first + q.verse, false) },
+            holdOutro = { snapshotFlow { audio.playing }.first { it < 0 } },
+            outro = { finish -> WholePassage(ap, parts[part].first, audio, finish) },
+            aside = { q, option, answered -> if (option == null && answered && q.verse >= 0) VerseSound(audio, parts[part].first + q.verse) }) }
+        4 -> Frame(title(info.latin)) { OrderRound(ap, parts[part].first, audio) { Streak.record(context); leave() } }
+        6 -> Frame(info.latin) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(parts) { i, r ->
                     ListCard(stringResource(R.string.hafalan_part, r.first + 1, r.last + 1), stringResource(when (target) { 2 -> R.string.hafalan_sambung; 3 -> R.string.hafalan_fill; else -> R.string.hafalan_order }), "", true) { part = i; mode = target }
@@ -130,16 +181,15 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             }
         }
         else -> if (won) Column(Modifier.fillMaxSize().padding(20.dp)) { Done(last = true, onNext = {}, onExit = { mode = 0 }, exitLabel = R.string.hafalan_back) }
-        else Frame(info.latin, { mode = 0 }) { QuizStep({ Hafalan.exam(n, all, names(context)) }, { Hafalan.finish(context, n); won = true }) }
+        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context)) }, { Hafalan.finish(context, n); won = true }) }
     }
 }
 
 /** Verse by verse, with downloadable recitation; with "Hide text" on, the Arabic and its transliteration are covered until tapped. */
 @Composable
-private fun Study(n: Int, a: List<Ayah>) {
+private fun Study(n: Int, a: List<Ayah>, audio: SurahAudio) {
     var hide by remember { mutableStateOf(false) }
     val shown = remember { mutableStateListOf<Int>() }
-    val audio = rememberSurahAudio(n, a.size)
     val context = LocalContext.current
     LaunchedEffect(n) { Streak.record(context) }
     val list = rememberLazyListState()
@@ -178,9 +228,11 @@ private fun Study(n: Int, a: List<Ayah>) {
 /** The verses in order, each cut into pieces; tap the pieces in the right order. The translation is the clue. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OrderRound(a: List<Ayah>, onDone: () -> Unit) {
+private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, onDone: () -> Unit) {
     val rounds = remember(a) { a.filter { it.words.size >= 2 } }
     var index by remember { mutableIntStateOf(0) }
+    var whole by remember { mutableStateOf(false) }
+    if (whole) { WholePassage(a, offset, audio, onDone); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         if (index >= rounds.size) {
             Text("✓", fontSize = 64.sp, modifier = Modifier.padding(top = 60.dp))
@@ -193,6 +245,14 @@ private fun OrderRound(a: List<Ayah>, onDone: () -> Unit) {
         val order = remember(index) { correct.indices.shuffled() }  // chip -> index in correct
         var placed by remember(index) { mutableStateOf(listOf<Int>()) }  // positions in order
         var wrong by remember(index) { mutableStateOf<Int?>(null) }
+        val done = placed.size == order.size
+        // Put together correctly: the verse plays by itself, and its sound stays beside it.
+        LaunchedEffect(index, done) {
+            if (!done) return@LaunchedEffect
+            if (audio.ready) audio.play(offset + a.indexOf(v), false)
+            // The last verse done: once it has been recited, the whole part comes together.
+            if (index == rounds.size - 1) { delay(700); snapshotFlow { audio.playing }.first { it < 0 }; whole = true }
+        }
         Text(stringResource(R.string.learn_quiz, index + 1, rounds.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.hafalan_order_prompt), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
         Text(v.meaning, Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -204,6 +264,7 @@ private fun OrderRound(a: List<Ayah>, onDone: () -> Unit) {
                         if (latin[order[pos]].isNotEmpty()) Text(latin[order[pos]], fontSize = 13.sp, fontStyle = FontStyle.Italic, color = RIGHT)
                     }
                 }
+                if (done) VerseSound(audio, offset + a.indexOf(v))
             }
             FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 order.forEachIndexed { pos, ci ->
@@ -219,8 +280,63 @@ private fun OrderRound(a: List<Ayah>, onDone: () -> Unit) {
                 }
             }
         }
-        if (placed.size == order.size) Button({ index++ }, Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        if (done) Button({ if (index + 1 == rounds.size) onDone() else index++ }, Modifier.fillMaxWidth().padding(top = 16.dp)) {
             Text(stringResource(if (index + 1 == rounds.size) R.string.learn_finish else R.string.learn_next))
+        }
+    }
+}
+
+/**
+ * The end of a practice round: the part's verses drop in one by one, close up into one passage and are recited through,
+ * the verse being recited lit up; then Finish. Without downloaded audio it is the animation alone.
+ */
+@Composable
+private fun WholePassage(a: List<Ayah>, offset: Int, audio: SurahAudio, onFinish: () -> Unit) {
+    var shown by remember { mutableIntStateOf(0) }
+    var joined by remember { mutableStateOf(false) }
+    val end = offset + a.size - 1
+    LaunchedEffect(Unit) {
+        repeat(a.size) { delay(350); shown++ }
+        delay(500); joined = true
+        delay(700); if (audio.ready) audio.play(offset, true, end)
+    }
+    DisposableEffect(Unit) { onDispose { audio.stop() } }
+    val gap by animateDpAsState(if (joined) 0.dp else 12.dp, tween(600), label = "gap")
+    val inner by animateDpAsState(if (joined) 0.dp else 18.dp, tween(600), label = "corner")
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.hafalan_whole), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.primary)
+            if (joined && audio.ready) {
+                val on = audio.playing in offset..end
+                IconButton({ if (on) audio.stop() else audio.play(offset, true, end) }) {
+                    Icon(painterResource(if (on) R.drawable.ic_stop else R.drawable.ic_play),
+                        stringResource(if (on) R.string.audio_stop else R.string.audio_play_all), tint = c.primary)
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            a.forEachIndexed { i, v ->
+                AnimatedVisibility(i < shown, enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 2 }) {
+                    val top = if (i == 0) 18.dp else inner
+                    val bottom = if (i == a.size - 1) 18.dp else inner
+                    val ink by animateColorAsState(if (audio.playing == offset + i) c.primary else c.onSurface, label = "reciting")
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(top, top, bottom, bottom), color = c.surfaceVariant) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(v.text, Modifier.weight(1f), fontSize = 26.sp, lineHeight = 46.sp, color = ink)
+                                    Text("${offset + i + 1}", Modifier.padding(start = 12.dp), color = c.primary, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                            Text(v.latin, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = c.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(joined, enter = fadeIn(tween(500))) {
+            Button(onFinish, Modifier.fillMaxWidth().padding(top = 20.dp)) { Text(stringResource(R.string.learn_finish)) }
         }
     }
 }

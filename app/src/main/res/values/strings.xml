@@ -134,10 +134,10 @@
     <string name="pray_wudhu_hint">Ablution before prayer</string>
     <string name="pray_rakahs">%1$d rak\'ahs</string>
     <string name="hafalan_title">Juz Amma</string>
-    <string name="hafalan_hub">Memorise the 37 short surahs with quizzes</string>
+    <string name="hafalan_hub">Al-Fatihah and the 37 surahs of Juz Amma, in packs from the shortest</string>
     <string name="hafalan_back">Back</string>
     <string name="hafalan_guess">Guess the surah</string>
-    <string name="hafalan_guess_hint">Which surah is this verse from? Across all of Juz Amma.</string>
+    <string name="hafalan_guess_hint">Which surah is this from? Across all the packs.</string>
     <string name="hafalan_study">Study</string>
     <string name="hafalan_study_hint">Read verse by verse, hide the text and recall it</string>
     <string name="hafalan_sambung">Continue the verse</string>
@@ -152,7 +152,7 @@
     <string name="hafalan_hide">Hide text</string>
     <string name="hafalan_tap">Tap to show</string>
     <string name="hafalan_order_prompt">Put the verse together</string>
-    <string name="hafalan_surahs">Surahs</string>
+    <string name="hafalan_whole">Now read it as one</string>
     <string name="hafalan_part">Verses %1$d–%2$d</string>
     <string name="audio_download">Download audio</string>
     <string name="audio_downloading">Downloading %1$d / %2$d</string>
@@ -165,6 +165,22 @@
     <string name="learn_hub_intro">Pray, read and memorise, one step at a time</string>
     <string name="learn_hub_lessons">%1$d of %2$d lessons done</string>
     <string name="hafalan_hub_progress">%1$d of %2$d surahs memorised</string>
+    <string name="hafalan_pack">Pack %1$d · %2$s</string>
+    <string name="hafalan_pack_progress">%1$d of %2$d memorised</string>
+    <string-array name="hafalan_packs">
+        <item>Foundation for prayer</item>
+        <item>Very short</item>
+        <item>Short</item>
+        <item>Medium</item>
+        <item>Long</item>
+    </string-array>
+    <string-array name="hafalan_pack_notes">
+        <item>Not part of Juz Amma, but recited in every rak\'ah of prayer, so it comes first.</item>
+        <item>Al-Ikhlas, Al-Falaq and An-Nas come early: they are also read in the morning and evening dzikir and before sleep.</item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
     <string name="audio_listen">Listen to the recitation</string>
     <string name="audio_recitation">Recitation</string>
     <string name="audio_offline_hint">Download %1$d verses to listen offline</string>
@@ -194,6 +210,18 @@
     <string name="qibla_no_sensor">This phone has no compass sensor. Use the angle above with a compass.</string>
     <string name="qibla_hint">Hold the phone flat and away from metal and magnets.</string>
     <string name="qibla_calibrate">Move your phone in a figure 8 to calibrate the compass.</string>
+    <string name="qibla_cal_title">Calibrate the compass</string>
+    <string name="qibla_cal_hint">Move your phone in a figure 8 a few times, turning it as you go, away from metal and magnets.</string>
+    <string name="qibla_cal_accuracy">Compass accuracy: %1$s</string>
+    <string name="qibla_acc_low">low</string>
+    <string name="qibla_acc_medium">medium</string>
+    <string name="qibla_acc_high">high</string>
+    <string name="qibla_loc_finding">Finding your location…</string>
+    <string name="qibla_loc_found">Location found</string>
+    <string name="qibla_loc_city">Using %1$s (approximate)</string>
+    <string name="qibla_loc_none">Location not found</string>
+    <string name="qibla_cal_done">Show the Qibla</string>
+    <string name="qibla_recalibrate">Calibrate again</string>
     <string name="widget_quran_random">Random Verse</string>
     <string name="streak_tile_todo">Not yet today</string>
     <string name="qibla_tile_hint">Find the Kaaba</string>
@@ -220,4 +248,5 @@
     <string name="kind_day">Special day</string>
     <string name="kind_fast">Fast</string>
     <string name="kind_night">Nights</string>
+    <string name="learn_teacher">Never learn to recite the Qur\'an without a teacher. Your recitation must be heard and corrected in person by a qualified teacher (ustadz or ustadzah). This app does not replace a teacher; it is only a reminder to review between your lessons.</string>
 </resources>

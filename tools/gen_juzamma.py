@@ -1,13 +1,15 @@
-"""Generate app/src/main/assets/juzamma/{78..114}.json: Juz Amma text in the same slim format as Quran.surah().
+"""Generate app/src/main/assets/juzamma/{1,78..114}.json: Al-Fatihah and Juz Amma text in the same slim format as Quran.surah().
 
 Fetched with curl from quran.com (Python's urllib is refused with 403). Same calls as Quran.kt:
 Uthmani words + transliteration per verse, Indonesian translation id 33 (Kementerian Agama).
 
-Run:  python3 tools/gen_juzamma.py
+Run:  python3 tools/gen_juzamma.py          (all of them)
+      python3 tools/gen_juzamma.py 1 112    (just these surahs)
 """
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 API = "https://api.quran.com/api/v4"
@@ -26,7 +28,7 @@ def plain(html):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-for n in range(78, 115):
+for n in [int(a) for a in sys.argv[1:]] or [1, *range(78, 115)]:
     chapter = get(f"{API}/chapters/{n}?language=id")["chapter"]
     ayat, page = [], 1
     while page:

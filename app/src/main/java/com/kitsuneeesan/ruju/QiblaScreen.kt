@@ -13,7 +13,20 @@ import android.view.Surface
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import kotlin.math.PI
+import kotlin.math.atan2
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,31 +67,46 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Where the phone is, in memory only: true place from the location sensors, else the saved city looked up by name. */
-private fun locate(c: Context): Pair<Double, Double>? {
-    if (Shalat.hasLocation(c)) Shalat.currentLocation(c)?.let { return it.latitude to it.longitude }
+/** Where the phone is, in memory only; [precise] when it came from the location sensors rather than the saved city. */
+private class Place(val lat: Double, val lon: Double, val precise: Boolean)
+
+private fun locate(c: Context): Place? {
+    if (Shalat.hasLocation(c)) Shalat.currentLocation(c)?.let { return Place(it.latitude, it.longitude, true) }
     if (!Geocoder.isPresent()) return null
     val (province, city) = Shalat.location(c)
     @Suppress("DEPRECATION")
-    return runCatching { Geocoder(c).getFromLocationName("$city, $province, Indonesia", 1)?.firstOrNull() }.getOrNull()?.let { it.latitude to it.longitude }
+    return runCatching { Geocoder(c).getFromLocationName("$city, $province, Indonesia", 1)?.firstOrNull() }.getOrNull()
+        ?.let { Place(it.latitude, it.longitude, false) }
 }
 
-/** A compass that turns with the phone and shows where the Qibla is; it buzzes once when you face it. */
+/**
+ * A compass that turns with the phone and shows where the Qibla is; it buzzes once when you face it. Every visit starts
+ * with a figure-8 calibration, while the location is asked for and found.
+ */
 @Composable
 fun QiblaScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    var calibrated by rememberSaveable { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var askedPermission by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askedPermission = true; attempt++ }
-    val place by produceState<Pair<Double, Double>?>(null, attempt) { value = withContext(Dispatchers.IO) { locate(context) } }
-    val here = place
-    val bearing = here?.let { Qibla.bearing(it.first, it.second) }
-    val declination = here?.let { GeomagneticField(it.first.toFloat(), it.second.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble() } ?: 0.0
+    var here by remember { mutableStateOf<Place?>(null) }
+    var locating by remember { mutableStateOf(true) }
+    LaunchedEffect(attempt) {
+        // Ask for location first (once); without it the saved city stands in.
+        if (!Shalat.hasLocation(context) && !askedPermission) { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION); return@LaunchedEffect }
+        locating = true
+        here = withContext(Dispatchers.IO) { locate(context) } ?: here
+        locating = false
+    }
+    val bearing = here?.let { Qibla.bearing(it.lat, it.lon) }
+    val declination = here?.let { GeomagneticField(it.lat.toFloat(), it.lon.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble() } ?: 0.0
 
     // The heading is smoothed so the dial doesn't jitter; null until the sensor reports.
     var heading by remember { mutableStateOf<Double?>(null) }
-    var accuracy by remember { mutableIntStateOf(SensorManager.SENSOR_STATUS_ACCURACY_HIGH) }
+    // How well the magnetometer is calibrated (SensorManager.SENSOR_STATUS_*).
+    var compass by remember { mutableIntStateOf(SensorManager.SENSOR_STATUS_UNRELIABLE) }
     var hasSensor by remember { mutableStateOf(true) }
     val view = LocalView.current
     DisposableEffect(Unit) {
@@ -100,16 +128,23 @@ fun QiblaScreen(onBack: () -> Unit) {
                 val now = (Math.toDegrees(orientation[0].toDouble()) + 360) % 360
                 heading = heading?.let { (it + 0.15 * Qibla.turn(it, now) + 360) % 360 } ?: now
             }
-            override fun onAccuracyChanged(s: Sensor, a: Int) { accuracy = a }
+            override fun onAccuracyChanged(s: Sensor, a: Int) {}
+        }
+        val magnet = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        val magnetListener = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) { compass = e.accuracy }
+            override fun onAccuracyChanged(s: Sensor, a: Int) { compass = a }
         }
         sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        onDispose { sm.unregisterListener(listener) }
+        if (magnet != null) sm.registerListener(magnetListener, magnet, SensorManager.SENSOR_DELAY_UI) else compass = SensorManager.SENSOR_STATUS_ACCURACY_HIGH
+        onDispose { sm.unregisterListener(listener); sm.unregisterListener(magnetListener) }
     }
 
     val trueHeading = heading?.let { (it + declination + 360) % 360 }
     val turn = if (trueHeading != null && bearing != null) Qibla.turn(trueHeading, bearing) else null
-    val aligned = turn != null && abs(turn) <= 3
+    val aligned = calibrated && turn != null && abs(turn) <= 3
     LaunchedEffect(aligned) { if (aligned) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+    val city = remember { Shalat.location(context).second }
 
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -117,6 +152,7 @@ fun QiblaScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.qibla_title), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.headlineSmall)
         }
         when {
+            !calibrated && hasSensor -> Calibrate(compass, locating, here, city) { calibrated = true }
             here == null -> Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text(stringResource(if (askedPermission || Shalat.hasLocation(context)) R.string.qibla_no_location else R.string.qibla_locating), textAlign = TextAlign.Center)
                 if (!Shalat.hasLocation(context)) Button({ permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.qibla_allow)) }
@@ -135,12 +171,67 @@ fun QiblaScreen(onBack: () -> Unit) {
                     },
                     Modifier.padding(top = 4.dp), color = if (aligned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!here!!.precise) Text(stringResource(R.string.qibla_loc_city, city), Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (hasSensor) Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 24.dp), Alignment.Center) {
                     Dial(trueHeading ?: 0.0, bearing, aligned)
                 }
-                Text(stringResource(if (hasSensor && accuracy < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) R.string.qibla_calibrate else R.string.qibla_hint),
+                Text(stringResource(if (hasSensor && compass < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) R.string.qibla_calibrate else R.string.qibla_hint),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                if (hasSensor) TextButton({ calibrated = false }) { Text(stringResource(R.string.qibla_recalibrate)) }
             }
+        }
+    }
+}
+
+/** First step: wave the phone in a figure 8 (shown by an animation) while the location is found; the compass's calibration is shown live. */
+@Composable
+private fun ColumnScope.Calibrate(compass: Int, locating: Boolean, here: Place?, city: String, onDone: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
+        FigureEight(Modifier.fillMaxWidth(0.85f).aspectRatio(1.6f))
+        Text(stringResource(R.string.qibla_cal_title), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.qibla_cal_hint), Modifier.padding(top = 8.dp), color = c.onSurfaceVariant, textAlign = TextAlign.Center)
+        val level = when (compass) {
+            SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> R.string.qibla_acc_high
+            SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> R.string.qibla_acc_medium
+            else -> R.string.qibla_acc_low
+        }
+        Text(stringResource(R.string.qibla_cal_accuracy, stringResource(level)), Modifier.padding(top = 24.dp),
+            color = if (compass == SensorManager.SENSOR_STATUS_ACCURACY_HIGH) c.primary else c.onSurface, style = MaterialTheme.typography.titleSmall)
+        Text(
+            when {
+                locating -> stringResource(R.string.qibla_loc_finding)
+                here == null -> stringResource(R.string.qibla_loc_none)
+                here.precise -> stringResource(R.string.qibla_loc_found)
+                else -> stringResource(R.string.qibla_loc_city, city)
+            },
+            Modifier.padding(top = 6.dp), color = if (here?.precise == true) c.primary else c.onSurfaceVariant, style = MaterialTheme.typography.titleSmall,
+        )
+    }
+    Button(onDone, Modifier.fillMaxWidth(), enabled = !locating) { Text(stringResource(R.string.qibla_cal_done)) }
+}
+
+/** A phone sweeping along a figure 8, the motion that calibrates a compass. */
+@Composable
+private fun FigureEight(modifier: Modifier) {
+    val t by rememberInfiniteTransition(label = "eight")
+        .animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "t")
+    val c = MaterialTheme.colorScheme
+    Canvas(modifier) {
+        val a = size.width / 2 - 28.dp.toPx()
+        fun at(s: Float) = Offset(center.x + a * sin(s), center.y + a * sin(s) * cos(s))
+        val track = Path().apply {
+            moveTo(center.x, center.y)
+            for (k in 1..120) at(k * 2 * PI.toFloat() / 120).let { lineTo(it.x, it.y) }
+        }
+        drawPath(track, c.outlineVariant, style = Stroke(3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 12f))))
+        // The phone tilts with the direction it is moving in.
+        val p = at(t)
+        val w = 22.dp.toPx(); val h = 38.dp.toPx()
+        rotate(Math.toDegrees(atan2(cos(2 * t).toDouble(), cos(t).toDouble())).toFloat() * 0.5f, p) {
+            drawRoundRect(c.primary, Offset(p.x - w / 2, p.y - h / 2), Size(w, h), CornerRadius(5.dp.toPx()))
+            drawRoundRect(c.primaryContainer, Offset(p.x - w / 2 + 3.dp.toPx(), p.y - h / 2 + 5.dp.toPx()), Size(w - 6.dp.toPx(), h - 10.dp.toPx()), CornerRadius(2.dp.toPx()))
         }
     }
 }

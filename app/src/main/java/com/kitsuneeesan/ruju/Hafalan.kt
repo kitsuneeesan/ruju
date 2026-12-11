@@ -12,7 +12,19 @@ class Ayah(val words: List<String>, val latin: String, val meaning: String) {
 
 /** Memorising Juz Amma (surahs 78–114): quiz builders over bundled verses, and per-surah progress. */
 object Hafalan {
-    val SURAHS = 78..114
+    /**
+     * Memorisation packs in the suggested order: Al-Fatihah first (it is recited in every rak'ah), then Juz Amma from the
+     * shortest surahs to the longest. Al-Ikhlas, Al-Falaq and An-Nas sit early because they are also read in the morning
+     * and evening dzikir and before sleep. All packs are open; the order is a suggestion.
+     */
+    val PACKS: List<List<Int>> = listOf(
+        listOf(1),
+        listOf(108, 103, 112, 114, 113, 110, 106, 105, 111, 109),
+        listOf(107, 97, 102, 94, 104, 95, 99, 101, 100, 93),
+        listOf(91, 86, 92, 87, 96, 82, 90, 98, 85),
+        listOf(88, 84, 81, 89, 80, 83, 78, 79),
+    )
+    val SURAHS = PACKS.flatten()
 
     fun parse(j: JSONObject): List<Ayah> {
         val a = j.getJSONArray("ayat")
@@ -57,7 +69,7 @@ object Hafalan {
             // Similar length first, so a long verse can't be ruled out at a glance; those starting like the answer beat all.
             val byLength = pool.shuffled(rnd).sortedBy { abs(it.length - answer.length) }
             val near = byLength.filter { it.startsWith(a[i + 1].words.first()) }
-            Question(a[i].text, ((near + byLength).distinct().take(3) + answer).shuffled(rnd), answer, latinOf(a + others))
+            Question(a[i].text, ((near + byLength).distinct().take(3) + answer).shuffled(rnd), answer, latinOf(a + others), verse = i + 1)
         }
 
     /** One word of a verse is hidden ("…"); pick it from words of the surah (and [others]). A wrong word never completes the verse into another real verse. */
@@ -70,15 +82,22 @@ object Hafalan {
             fun with(w: String) = v.words.mapIndexed { j, x -> if (j == k) w else x }.joinToString(" ")
             val tokens = v.latin.split(" ")
             val blank = if (tokens.size == v.words.size) tokens.mapIndexed { j, x -> if (j == k) "…" else x }.joinToString(" ") else ""
-            Question(with("…"), options(answer, words.filter { with(it) !in known }, rnd), answer, wordLatin(a + others) + (with("…") to blank))
+            Question(with("…"), options(answer, words.filter { with(it) !in known }, rnd), answer, wordLatin(a + others) + (with("…") to blank), verse = a.indexOf(v))
         }
     }
 
-    /** A short verse from some surah; name the surah. */
+    /** A verse from some surah, followed by the next ones while the run is still short (up to 4 verses); name the surah. One verse per line. */
     fun tebakSurah(all: Map<Int, List<Ayah>>, names: Map<Int, String>, rnd: Random = Random.Default, n: Int = 5): List<Question> {
-        val verses = all.flatMap { (s, l) -> l.map { s to it } }
-        val short = verses.filter { it.second.words.size in 3..8 }.ifEmpty { verses }
-        return short.shuffled(rnd).take(n).map { (s, v) -> Question(v.text, options(names.getValue(s), names.values.toList(), rnd), names.getValue(s), mapOf(v.text to v.latin)) }
+        val starts = all.flatMap { (s, l) -> l.indices.map { s to it } }
+        return starts.shuffled(rnd).take(n).map { (s, i) ->
+            val l = all.getValue(s)
+            var end = i + 1
+            var words = l[i].words.size
+            while (end < l.size && end - i < 4 && words < 8) words += l[end++].words.size
+            val run = l.subList(i, end)
+            val prompt = run.joinToString("\n") { it.text }
+            Question(prompt, options(names.getValue(s), names.values.toList(), rnd), names.getValue(s), mapOf(prompt to run.joinToString("\n") { it.latin }), verse = i, surah = s)
+        }
     }
 
     /** The final quiz of surah [n]: a mix of the other forms. */

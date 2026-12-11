@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,8 +61,8 @@ object Audio {
      * Downloads the missing verses of surah [n]; [onProgress] gets the number of verses present. False if one failed.
      * Stops between verses when cancelled; what was fetched stays, so the next attempt resumes.
      */
-    suspend fun download(c: Context, n: Int, count: Int, onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
-        for (i in 1..count) {
+    suspend fun download(c: Context, n: Int, verses: IntRange, onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        for (i in verses) {
             ensureActive()
             val f = file(c, n, i)
             if (f.length() == 0L) try {
@@ -109,14 +110,14 @@ class SurahAudio(private val c: Context, private val scope: CoroutineScope, priv
     fun download() {
         failed = false; progress = 0
         scope.launch {
-            try { if (Audio.download(c, surah, count) { progress = it }) ready = true else failed = true } finally { progress = -1 }
+            try { if (Audio.download(c, surah, 1..count) { progress = it }) ready = true else failed = true } finally { progress = -1 }
         }
     }
 
-    /** Plays verse [i]; with [chain] it carries on through the following verses. */
-    fun play(i: Int, chain: Boolean) {
+    /** Plays verse [i]; with [chain] it carries on through the following verses, up to verse index [end]. */
+    fun play(i: Int, chain: Boolean, end: Int = count - 1) {
         playing = i
-        Audio.play(Audio.file(c, surah, i + 1)) { if (chain && i + 1 < count) play(i + 1, true) else playing = -1 }
+        Audio.play(Audio.file(c, surah, i + 1)) { if (chain && i < end) play(i + 1, true, end) else playing = -1 }
     }
 
     fun stop() { Audio.stop(); playing = -1 }
@@ -179,6 +180,49 @@ fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier) {
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.audio_cancel)) } },
         text = { Text(stringResource(R.string.audio_delete_confirm)) },
     )
+}
+
+/**
+ * Beside a run of [count] verses of surah [n] starting at index [from]: plays them through as it appears when they are
+ * on the phone (▶/■ to replay or stop); otherwise a download button that saves just those verses, then plays them.
+ */
+@Composable
+fun VerseRunSound(n: Int, from: Int, count: Int) {
+    val c = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val verses = from + 1..from + count
+    var ready by remember(n, from) { mutableStateOf(verses.all { Audio.file(c, n, it).length() > 0 }) }
+    var busy by remember(n, from) { mutableStateOf(false) }
+    var playing by remember(n, from) { mutableIntStateOf(-1) }
+    fun play(v: Int) { playing = v; Audio.play(Audio.file(c, n, v)) { if (v < verses.last) play(v + 1) else playing = -1 } }
+    LaunchedEffect(n, from) { if (ready) play(verses.first) }
+    DisposableEffect(n, from) { onDispose { Audio.stop() } }
+    when {
+        ready -> IconButton({ if (playing >= 0) { Audio.stop(); playing = -1 } else play(verses.first) }) {
+            Icon(painterResource(if (playing >= 0) R.drawable.ic_stop else R.drawable.ic_play),
+                stringResource(if (playing >= 0) R.string.audio_stop else R.string.audio_play_verse), tint = MaterialTheme.colorScheme.primary)
+        }
+        busy -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        else -> IconButton({
+            busy = true
+            scope.launch { try { if (Audio.download(c, n, verses) {}) { ready = true; play(verses.first) } } finally { busy = false } }
+        }) { Icon(painterResource(R.drawable.ic_download), stringResource(R.string.audio_download), tint = MaterialTheme.colorScheme.primary) }
+    }
+}
+
+/** Beside a verse: plays it (or stops it); downloads the surah first when it is not on the phone yet. */
+@Composable
+fun VerseSound(a: SurahAudio, i: Int) {
+    when {
+        a.ready -> IconButton({ if (a.playing == i) a.stop() else a.play(i, false) }) {
+            Icon(painterResource(if (a.playing == i) R.drawable.ic_stop else R.drawable.ic_play),
+                stringResource(if (a.playing == i) R.string.audio_stop else R.string.audio_play_verse), tint = MaterialTheme.colorScheme.primary)
+        }
+        a.progress >= 0 -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        else -> IconButton({ a.download() }) {
+            Icon(painterResource(R.drawable.ic_download), stringResource(R.string.audio_download), tint = MaterialTheme.colorScheme.primary)
+        }
+    }
 }
 
 /** ▶ for verse [i] once the surah is downloaded, ■ while it plays; [chain] carries on to the following verses. */

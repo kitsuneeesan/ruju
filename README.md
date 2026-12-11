@@ -7,11 +7,11 @@
 
 # Ruju
 
-### Prayer Times, Ramadan, Quran & Learn-to-Read for Android
+### Prayer Times, Ramadan, Quran, Qibla & Learning for Android
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.5.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
+[![Version](https://img.shields.io/badge/version-0.6.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
@@ -63,6 +63,16 @@
 - **A reminder for each prayer you switch on,** right on time, like an alarm clock.
 - **The full adhan at alarm volume** with a Stop button on the notification; Fajr has its own recording. The recordings are not included in this repository or the APK (they're not ours to redistribute), so the release build shows the notification only. See [Build](#build) to add your own.
 
+#### Daily Prayer
+- **Tick off each prayer** on Home once its time has started, from the row of five times or the button on the main card.
+- **Prayer streak:** the days in a row with all five prayers ticked, kept apart from the learning streak.
+- **Qibla compass.** It opens with a figure-8 calibration that shows the compass accuracy live, while it finds where you are. Then it shows the bearing from north and buzzes once when you face the Kaaba. The location is used on the phone only and never stored.
+- **Important Islamic days** on a Home card and in a full list: the yearly days, the recurring sunnah fasts, Fridays and the last ten nights of Ramadan, each with a short note.
+
+#### How to Pray
+- **Wudhu and the five daily prayers, step by step:** the posture, the Arabic, its transliteration and meaning for every step.
+- **Dzikir after prayer:** istighfar, Ayat al-Kursi, tasbih, tahmid and takbir 33 times each, the last three surahs and a closing du'a.
+
     </td>
     <td width="50%" valign="top">
 
@@ -74,9 +84,18 @@
 - **The Iqro method, books 1–6.** Single letters with fathah, connected letters, kasrah and dhammah with long vowels, tanwin and sukun, tasydid and alif lam, and finally ikhfa, iqlab and idgham with waqaf signs and the opening letters of surahs.
 - **Read the sound, not the letter name,** the way Iqro is taught. Each lesson runs: swipe the cards → pick the letter → yes/no → drag & drop → a short quiz. Pass the quiz (4 of 5) to finish the lesson; lessons and books open one after another.
 - **Made for beginners.** Iqro 1–4 are generated syllables and words; Iqro 5–6 use real Quran words, hand-picked.
+- **A helper, not a teacher.** Learning to recite the Qur'an must be done with a teacher who listens to you and corrects you; the app is for review between lessons.
+
+#### Juz Amma (memorisation)
+- **Al-Fatihah and all 37 surahs of Juz Amma, in five packs** in the suggested order: Al-Fatihah first (it is recited in every rak'ah), then very short, short, medium and long surahs. Every pack is open and shows how many of its surahs you've memorised.
+- **Study** verse by verse with the recitation (Mishary Alafasy, downloaded per surah), and hide the text to test yourself.
+- **Practise five verses at a time.** In *Continue the verse*, the verse plays as each question opens and a right answer moves straight on. *Complete the word* and *Put in order* recite the verse once you have it. Finish a part and its verses drop in one by one, join into one passage and are recited in full.
+- **Guess the surah** from a few short verses (or one long one), recited as the question opens. Just those verses can be downloaded, without the whole surah.
+- **A final quiz per surah** earns its ✓. The text ships with the app, so it works offline from the first launch.
 
 #### Quran Verse Widget
 - **A verse a day,** from Al-Fatihah 1:1 to An-Nas 114:6, then from the start again.
+- **Or a random verse:** the *Random Verse* widget picks a new one from anywhere in the Quran every 3 hours, or when you shuffle.
 - **Arabic with its transliteration right underneath,** line by line, then the translation.
 - **Long verses come in pages.** Tap the verse for the next page. ‹ › switch verses.
 - **4x2 and 4x1,** switching layout as you resize.
@@ -146,6 +165,7 @@ Sideloading requires enabling "Install unknown apps" for whichever app you open 
    | Next Prayer | 2x2 | The running prayer plus all five times |
    | Quran Verse | 4x2 | Today's verse |
    | Quran Verse · Row | 4x1 | Today's verse, one line at a time |
+   | Random Verse | 4x2 | A verse picked at random, new every 3 hours |
 
    Resize a prayer widget to 3x2 for the analog clock, or to 2x3 for the tall list.
 3. In the settings screen that opens, allow location (or turn off *Automatic location* and pick your province/city), then tap **Done**. The Quran widgets open a background picker instead.
@@ -179,6 +199,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Widget layouts are generated from `tools/gen_widgets.py`; edit it and run `python3 tools/gen_widgets.py`.
 The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow). The surah list in `assets/surahs.json` comes from `tools/gen_surahs.py`, which reads quran.com's chapters response saved in `tools/quran_chapters.json`.
+Al-Fatihah and Juz Amma ship in `assets/juzamma/`, generated by `tools/gen_juzamma.py` (`python3 tools/gen_juzamma.py 1 112` regenerates just those surahs); the memorisation packs are `Hafalan.PACKS`.
 The Iqro lessons are in `Iqro.kt` (generators for books 1–4, written-out Quran words for 5–6) and their logic in `Hijaiyah.kt`.
 Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark); `values-v31` / `values-night-v31` take the accent from Material You.
 
@@ -201,6 +222,7 @@ adb shell am start -n com.kitsuneeesan.ruju/.ShowcaseActivity --es scene night  
 
 </div>
 
-- **Check with your local mosque.** Times are as published by the API. Some regions follow different conventions.
-- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service). The app only sends the province/city name to EQuran.id; the Quran widget and reader only download surahs from quran.com. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone.
+- **Check with your local mosque.** Times are as published by the API. Some regions follow different conventions. The Qibla direction and Hijri dates are calculated and can be off too.
+- **Learning aids, not a teacher.** The prayer guide, dzikir, Iqro and Juz Amma are reminders for review. Learn to recite with a teacher.
+- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service), and for the Qibla bearing on the phone. The app only sends the province/city name to EQuran.id; the Quran widget and reader only download surahs from quran.com, and recitation audio is fetched only when you tap a download button. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone. Full policy: [privacy.html](https://kitsuneeesan.github.io/ruju/privacy.html).
 - **APK signing:** the APK is a debug-signed build.

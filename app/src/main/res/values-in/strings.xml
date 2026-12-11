@@ -134,10 +134,10 @@
     <string name="pray_wudhu_hint">Bersuci sebelum sholat</string>
     <string name="pray_rakahs">%1$d rakaat</string>
     <string name="hafalan_title">Juz Amma</string>
-    <string name="hafalan_hub">Hafalkan 37 surah pendek dengan kuis</string>
+    <string name="hafalan_hub">Al-Fatihah dan 37 surah Juz Amma, dalam paket dari yang terpendek</string>
     <string name="hafalan_back">Kembali</string>
     <string name="hafalan_guess">Tebak surah</string>
-    <string name="hafalan_guess_hint">Ayat ini dari surah apa? Dari seluruh Juz Amma.</string>
+    <string name="hafalan_guess_hint">Ini dari surah apa? Dari semua paket.</string>
     <string name="hafalan_study">Belajar</string>
     <string name="hafalan_study_hint">Baca ayat demi ayat, tutup teksnya dan ingat-ingat</string>
     <string name="hafalan_sambung">Sambung ayat</string>
@@ -152,7 +152,7 @@
     <string name="hafalan_hide">Tutup teks</string>
     <string name="hafalan_tap">Ketuk untuk menampilkan</string>
     <string name="hafalan_order_prompt">Susun ayatnya</string>
-    <string name="hafalan_surahs">Surah</string>
+    <string name="hafalan_whole">Sekarang baca utuh</string>
     <string name="hafalan_part">Ayat %1$d–%2$d</string>
     <string name="audio_download">Unduh audio</string>
     <string name="audio_downloading">Mengunduh %1$d / %2$d</string>
@@ -165,6 +165,22 @@
     <string name="learn_hub_intro">Sholat, membaca dan menghafal, selangkah demi selangkah</string>
     <string name="learn_hub_lessons">%1$d dari %2$d pelajaran selesai</string>
     <string name="hafalan_hub_progress">%1$d dari %2$d surah dihafal</string>
+    <string name="hafalan_pack">Paket %1$d · %2$s</string>
+    <string name="hafalan_pack_progress">%1$d dari %2$d dihafal</string>
+    <string-array name="hafalan_packs">
+        <item>Fondasi sholat</item>
+        <item>Sangat pendek</item>
+        <item>Pendek</item>
+        <item>Menengah</item>
+        <item>Panjang</item>
+    </string-array>
+    <string-array name="hafalan_pack_notes">
+        <item>Bukan bagian Juz Amma, tetapi wajib dibaca di setiap rakaat sholat, jadi didahulukan.</item>
+        <item>Al-Ikhlas, Al-Falaq, dan An-Nas ditaruh di awal karena juga dibaca dalam dzikir pagi/petang dan sebelum tidur.</item>
+        <item></item>
+        <item></item>
+        <item></item>
+    </string-array>
     <string name="audio_listen">Dengarkan bacaannya</string>
     <string name="audio_recitation">Murottal</string>
     <string name="audio_offline_hint">Unduh %1$d ayat untuk didengar offline</string>
@@ -193,6 +209,18 @@
     <string name="qibla_no_sensor">HP ini tidak punya sensor kompas. Pakai sudut di atas dengan kompas.</string>
     <string name="qibla_hint">Pegang HP mendatar, jauh dari logam dan magnet.</string>
     <string name="qibla_calibrate">Gerakkan HP membentuk angka 8 untuk mengkalibrasi kompas.</string>
+    <string name="qibla_cal_title">Kalibrasi kompas</string>
+    <string name="qibla_cal_hint">Gerakkan HP membentuk angka 8 beberapa kali sambil diputar, jauh dari benda logam dan magnet.</string>
+    <string name="qibla_cal_accuracy">Akurasi kompas: %1$s</string>
+    <string name="qibla_acc_low">rendah</string>
+    <string name="qibla_acc_medium">sedang</string>
+    <string name="qibla_acc_high">tinggi</string>
+    <string name="qibla_loc_finding">Mencari lokasimu…</string>
+    <string name="qibla_loc_found">Lokasi ditemukan</string>
+    <string name="qibla_loc_city">Memakai %1$s (perkiraan)</string>
+    <string name="qibla_loc_none">Lokasi tidak ditemukan</string>
+    <string name="qibla_cal_done">Tampilkan kiblat</string>
+    <string name="qibla_recalibrate">Kalibrasi ulang</string>
     <string name="widget_quran_random">Ayat Acak</string>
     <string name="streak_tile_todo">Belum hari ini</string>
     <string name="qibla_tile_hint">Cari arah Ka\'bah</string>
@@ -217,4 +245,5 @@
     <string name="kind_day">Hari istimewa</string>
     <string name="kind_fast">Puasa</string>
     <string name="kind_night">Malam</string>
+    <string name="learn_teacher">Jangan belajar membaca Al-Qur\'an tanpa guru. Bacaanmu harus disimak dan dibetulkan langsung oleh guru yang berilmu (ustadz atau ustadzah). Aplikasi ini bukan pengganti guru, hanya pengingat untuk mengulang di antara pertemuan belajarmu.</string>
 </resources>
