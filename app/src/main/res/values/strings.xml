@@ -179,6 +179,10 @@
     <string name="hafalan_setor_failed">To pass, forget none and be unsure of no more than one verse in five.</string>
     <string name="hafalan_need_setor">Quiz passed. Now recite the surah from memory to get the ✓.</string>
     <string name="hafalan_need_exam">Recited well. Pass the final quiz to get the ✓.</string>
+    <string name="hafalan_review">Review today</string>
+    <string name="hafalan_review_due">%1$d verses due. Recite them from memory</string>
+    <string name="hafalan_review_none">Nothing due today. Surahs with a ✓ come back after 1, 3, 7, 14 and 30 days</string>
+    <string name="hafalan_review_done">Reviewed. Each verse comes back when it is due again.</string>
     <string name="hafalan_part">Verses %1$d–%2$d</string>
     <string name="audio_download">Download audio</string>
     <string name="audio_downloading">Downloading %1$d / %2$d</string>

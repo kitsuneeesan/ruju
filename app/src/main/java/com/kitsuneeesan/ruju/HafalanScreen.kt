@@ -74,13 +74,20 @@ private fun names(c: android.content.Context) = Surahs.all(c).filter { it.n in H
 /** Juz Amma: all 37 surahs open; each has study mode, practice rounds and a final quiz that earns a ✓. */
 @Composable
 fun HafalanScreen(onBack: () -> Unit) {
-    var surah by remember { mutableIntStateOf(0) }  // 0 = list, -1 = guess the surah, n = surah n
+    var surah by remember { mutableIntStateOf(0) }  // 0 = list, -1 = guess the surah, -2 = today's review, n = surah n
     val context = LocalContext.current
     when (surah) {
         0 -> { BackHandler(onBack = onBack); SurahList(onPick = { surah = it }) }
         -1 -> { BackHandler { surah = 0 }; Frame(stringResource(R.string.hafalan_guess)) {
             QuizStep({ Hafalan.tebakSurah(Hafalan.all(context), names(context)) }, { surah = 0 }, latin = remember { Hafalan.latin(context) },
                 aside = { q, option, _ -> if (option == null && q.surah > 0) VerseRunSound(q.surah, q.verse, q.prompt.lines().size) })
+        } }
+        // Today's review: the due verses, recited from memory; each rating moves that verse's next review.
+        -2 -> { BackHandler { surah = 0 }; Frame(stringResource(R.string.hafalan_review)) {
+            val due = remember { Murajaah.due(context).map { it.surah to it.verse } }
+            Recite(due, Hafalan.all(context), names(context), remember { Hafalan.latin(context) },
+                onRate = { s, v, r -> Murajaah.rate(context, s, v, r); Streak.record(context) },
+                onEnd = { R.string.hafalan_review_done }, onExit = { surah = 0 })
         } }
         else -> SurahPage(surah, onBack = { surah = 0 })
     }
@@ -104,6 +111,11 @@ private fun SurahList(onPick: (Int) -> Unit) {
         item {
             Text(stringResource(R.string.hafalan_title), style = MaterialTheme.typography.headlineLarge)
             Text(stringResource(R.string.hafalan_hub), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+        }
+        // Today's review, once some surah has its ✓.
+        if (Hafalan.SURAHS.any { Hafalan.done(context, it) }) item {
+            val due = remember { Murajaah.due(context).size }
+            ListCard(stringResource(R.string.hafalan_review), if (due > 0) stringResource(R.string.hafalan_review_due, due) else stringResource(R.string.hafalan_review_none), "", due > 0) { onPick(-2) }
         }
         item { ListCard(stringResource(R.string.hafalan_guess), stringResource(R.string.hafalan_guess_hint), "", true) { onPick(-1) } }
         Hafalan.PACKS.forEachIndexed { p, pack ->
@@ -173,7 +185,10 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             // A prompt of two lines (a recurring verse with the one before it) plays both.
             onShow = { q -> val lines = q.prompt.lines().size; if (audio.ready) audio.play(q.verse - lines, lines > 1, q.verse - 1) },
             // A right pick moves on by itself: the next question opens with this very verse. Only the last one has no next.
-            onPick = { q, right -> if (audio.ready && (!right || q.verse == end)) audio.play(q.verse, false) },
+            onPick = { q, right ->
+                if (!right) Murajaah.mistake(context, n, q.verse)
+                if (audio.ready && (!right || q.verse == end)) audio.play(q.verse, false)
+            },
             autoNext = true,
             holdOutro = { snapshotFlow { audio.playing }.first { it < 0 } },
             outro = if (whole) null else { finish -> WholePassage(ap, parts[part].first, audio, latin != Latin.NEVER, finish) },
@@ -185,12 +200,15 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
         // Complete the word: silent while open (it would give the word away); the whole verse plays once picked.
         3 -> Frame(title(info.latin)) { QuizStep({ Hafalan.lengkapi(ap, others(), n = ap.size, ordered = true) }, { Streak.record(context); leave() },
             onShow = { audio.stop() },
-            onPick = { q, _ -> if (audio.ready && q.verse >= 0) audio.play(parts[part].first + q.verse, false) },
+            onPick = { q, right ->
+                if (!right) Murajaah.mistake(context, n, parts[part].first + q.verse)
+                if (audio.ready && q.verse >= 0) audio.play(parts[part].first + q.verse, false)
+            },
             holdOutro = { snapshotFlow { audio.playing }.first { it < 0 } },
             outro = { finish -> WholePassage(ap, parts[part].first, audio, latin != Latin.NEVER, finish) },
             latin = latin,
             aside = { q, option, answered -> if (option == null && answered && q.verse >= 0) VerseSound(audio, parts[part].first + q.verse) }) }
-        4 -> Frame(title(info.latin)) { OrderRound(ap, parts[part].first, audio, latin) { Streak.record(context); leave() } }
+        4 -> Frame(title(info.latin)) { OrderRound(ap, parts[part].first, audio, latin, onWrong = { Murajaah.mistake(context, n, it) }) { Streak.record(context); leave() } }
         6 -> Frame(info.latin) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(parts) { i, r ->
@@ -205,13 +223,14 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             }
         }
         // Recite every verse from memory; passing it and the final quiz gives the ✓.
-        8 -> Frame(info.latin) { Recite(a.indices.map { n to it }, all, names(context), latin, onRate = { _, _, _ -> },
+        8 -> Frame(info.latin) { Recite(a.indices.map { n to it }, all, names(context), latin, onRate = { s, v, r -> Murajaah.rate(context, s, v, r) },
             onEnd = { first -> if (!Hafalan.recitePassed(first)) null else { Hafalan.pass(context, n, exam = false); if (Hafalan.done(context, n)) R.string.learn_well_done_hint else R.string.hafalan_need_exam } },
             onExit = { mode = 0 }) }
         else -> if (won) Column(Modifier.fillMaxSize().padding(20.dp)) {
             Done(last = true, onNext = {}, onExit = { mode = 0 }, exitLabel = R.string.hafalan_back, hint = if (Hafalan.done(context, n)) R.string.learn_well_done_hint else R.string.hafalan_need_setor)
         }
-        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context), Hafalan.SURAHS.filter { Hafalan.done(context, it) }.toSet()) }, { Hafalan.pass(context, n, exam = true); won = true }, latin = Latin.NEVER) }
+        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context), Hafalan.SURAHS.filter { Hafalan.done(context, it) }.toSet()) }, { Hafalan.pass(context, n, exam = true); won = true }, latin = Latin.NEVER,
+            onPick = { q, right -> if (!right && q.surah == 0) Murajaah.mistake(context, n, q.verse) }) }
     }
 }
 
@@ -357,7 +376,7 @@ private fun Study(n: Int, a: List<Ayah>, audio: SurahAudio) {
 /** The verses in order, each cut into pieces; tap the pieces in the right order. The translation is the clue. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Latin, onDone: () -> Unit) {
+private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Latin, onWrong: (verse: Int) -> Unit, onDone: () -> Unit) {
     val rounds = remember(a) { a.filter { it.words.size >= 2 } }
     var index by remember { mutableIntStateOf(0) }
     var whole by remember { mutableStateOf(false) }
@@ -398,7 +417,7 @@ private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Lat
             FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 order.forEachIndexed { pos, ci ->
                     if (pos !in placed) OutlinedButton(
-                        onClick = { if (ci == placed.size) { placed = placed + pos; wrong = null } else wrong = pos },
+                        onClick = { if (ci == placed.size) { placed = placed + pos; wrong = null } else { wrong = pos; onWrong(offset + a.indexOf(v)) } },
                         border = BorderStroke(if (wrong == pos) 3.dp else 1.dp, if (wrong == pos) WRONG else MaterialTheme.colorScheme.outline),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {

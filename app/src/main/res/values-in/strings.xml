@@ -179,6 +179,10 @@
     <string name="hafalan_setor_failed">Supaya lulus, tidak boleh ada yang lupa, dan yang ragu paling banyak satu dari lima ayat.</string>
     <string name="hafalan_need_setor">Ujian lulus. Sekarang setor hafalan surat ini untuk dapat ✓.</string>
     <string name="hafalan_need_exam">Setoran lancar. Lulus ujian akhir untuk dapat ✓.</string>
+    <string name="hafalan_review">Murajaah hari ini</string>
+    <string name="hafalan_review_due">%1$d ayat jatuh tempo. Setorkan dari ingatan</string>
+    <string name="hafalan_review_none">Belum ada yang jatuh tempo hari ini. Surat ber-✓ diulang setelah 1, 3, 7, 14, dan 30 hari</string>
+    <string name="hafalan_review_done">Murajaah selesai. Tiap ayat akan muncul lagi saat jatuh tempo.</string>
     <string name="hafalan_part">Ayat %1$d–%2$d</string>
     <string name="audio_download">Unduh audio</string>
     <string name="audio_downloading">Mengunduh %1$d / %2$d</string>

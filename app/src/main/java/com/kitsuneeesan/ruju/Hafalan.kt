@@ -196,6 +196,71 @@ object Hafalan {
 
     fun finish(c: Context, surah: Int) {
         prefs(c).edit().putBoolean("hafalan$surah", true).apply()
+        Murajaah.schedule(c, surah)
         Streak.record(c)
+    }
+}
+
+/**
+ * What is known about one verse ([verse] is its index in the surah): mistakes so far ([wrong], weighted), the day it was
+ * last seen, and, once its surah has its ✓, the interval and the day it is next due for review (epoch days; 0 = none).
+ */
+data class VerseLog(val surah: Int, val verse: Int, val wrong: Int = 0, val lastSeen: Long = 0, val nextReview: Long = 0, val intervalDays: Int = 0) {
+    val scheduled get() = intervalDays > 0
+}
+
+/** Review of memorised surahs, verse by verse, at growing intervals (1, 3, 7, 14, then every 30 days). */
+object Murajaah {
+    val STEPS = listOf(1, 3, 7, 14, 30)
+
+    /** Scheduled once the surah gets its ✓: due tomorrow. A verse already scheduled keeps its place. */
+    fun schedule(l: VerseLog, today: Long) = if (l.scheduled) l else l.copy(intervalDays = 1, nextReview = today + 1)
+
+    /** A wrong answer in a quiz: counted, and a scheduled verse is due again tomorrow. */
+    fun mistake(l: VerseLog, today: Long, weight: Int = 1) =
+        l.copy(wrong = l.wrong + weight, lastSeen = today, intervalDays = if (l.scheduled) 1 else 0, nextReview = if (l.scheduled) today + 1 else l.nextReview)
+
+    /**
+     * A verse recited from memory. Fluent moves a scheduled verse to the next step, unless it was already seen today (a
+     * forgotten verse asked again at the end of the session is relearnt, and still comes back tomorrow); unsure counts
+     * lightly and keeps its interval; forgot counts heavily and brings it back tomorrow. A verse not yet scheduled is only
+     * counted.
+     */
+    fun rate(l: VerseLog, r: Rating, today: Long): VerseLog = when (r) {
+        Rating.FLUENT -> if (!l.scheduled || l.lastSeen == today) l.copy(lastSeen = today) else (STEPS.firstOrNull { it > l.intervalDays } ?: STEPS.last()).let { l.copy(lastSeen = today, intervalDays = it, nextReview = today + it) }
+        Rating.UNSURE -> l.copy(wrong = l.wrong + 1, lastSeen = today, nextReview = if (l.scheduled) today + l.intervalDays else l.nextReview)
+        Rating.FORGOT -> mistake(l, today, weight = 2)
+    }
+
+    /** The verses due on [today], surah by surah in pack order, each in verse order. */
+    fun due(logs: Collection<VerseLog>, today: Long) =
+        logs.filter { it.scheduled && it.nextReview <= today }.sortedWith(compareBy({ Hafalan.SURAHS.indexOf(it.surah) }, { it.verse }))
+
+    private fun prefs(c: Context) = c.getSharedPreferences("murajaah", Context.MODE_PRIVATE)
+    private fun today() = java.time.LocalDate.now().toEpochDay()
+
+    private fun parse(key: String, json: String): VerseLog {
+        val (s, v) = key.split(":").map { it.toInt() }
+        val j = JSONObject(json)
+        return VerseLog(s, v, j.optInt("wrong"), j.optLong("lastSeen"), j.optLong("nextReview"), j.optInt("intervalDays"))
+    }
+
+    fun get(c: Context, surah: Int, verse: Int) = prefs(c).getString("$surah:$verse", null)?.let { parse("$surah:$verse", it) } ?: VerseLog(surah, verse)
+
+    private fun put(c: Context, l: VerseLog) = prefs(c).edit().putString("${l.surah}:${l.verse}",
+        JSONObject().put("wrong", l.wrong).put("lastSeen", l.lastSeen).put("nextReview", l.nextReview).put("intervalDays", l.intervalDays).toString()).apply()
+
+    fun schedule(c: Context, surah: Int) = repeat(Quran.COUNTS[surah - 1]) { put(c, schedule(get(c, surah, it), today())) }
+
+    fun mistake(c: Context, surah: Int, verse: Int) = put(c, mistake(get(c, surah, verse), today()))
+
+    fun rate(c: Context, surah: Int, verse: Int, r: Rating) = put(c, rate(get(c, surah, verse), r, today()))
+
+    /** What is due today. A surah ✓ from before reviews existed gets its schedule here, the first time it is looked at. */
+    fun due(c: Context): List<VerseLog> {
+        val logs = prefs(c).all.mapNotNull { (k, v) -> (v as? String)?.let { parse(k, it) } }
+        val known = logs.filter { it.scheduled }.map { it.surah }.toSet()
+        Hafalan.SURAHS.filter { it !in known && Hafalan.done(c, it) }.forEach { schedule(c, it) }
+        return due(prefs(c).all.mapNotNull { (k, v) -> (v as? String)?.let { parse(k, it) } }, today())
     }
 }

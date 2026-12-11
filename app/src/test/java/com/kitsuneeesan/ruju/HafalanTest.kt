@@ -97,6 +97,48 @@ class HafalanTest {
         assertTrue(!Hafalan.recitePassed(emptyList()))
     }
 
+    @Test fun reviewsGrowFromOneDayToThirtyAndFallBackOnAMistake() {
+        val day = 100L
+        var l = Murajaah.schedule(VerseLog(112, 0), day)
+        assertEquals(1, l.intervalDays); assertEquals(day + 1, l.nextReview)
+        assertEquals(l, Murajaah.schedule(l, day + 5))  // already scheduled: unchanged
+        // Fluent each time it is due: 1 → 3 → 7 → 14 → 30 → 30.
+        val steps = mutableListOf<Int>()
+        repeat(5) { l = Murajaah.rate(l, Rating.FLUENT, l.nextReview); steps += l.intervalDays }
+        assertEquals(listOf(3, 7, 14, 30, 30), steps)
+        assertEquals(0, l.wrong)
+        // Unsure: counted lightly, same interval again.
+        val u = Murajaah.rate(l, Rating.UNSURE, 500)
+        assertEquals(1, u.wrong); assertEquals(30, u.intervalDays); assertEquals(530, u.nextReview)
+        // Forgot: counted heavily, back to tomorrow; then it climbs again from the start.
+        val f = Murajaah.rate(u, Rating.FORGOT, 600)
+        assertEquals(3, f.wrong); assertEquals(1, f.intervalDays); assertEquals(601, f.nextReview); assertEquals(600, f.lastSeen)
+        assertEquals(f, Murajaah.rate(f, Rating.FLUENT, 600))  // asked again the same day: still due tomorrow
+        assertEquals(3, Murajaah.rate(f, Rating.FLUENT, 601).intervalDays)
+        // A quiz mistake on a scheduled verse also brings it back tomorrow.
+        val q = Murajaah.mistake(l, 700)
+        assertEquals(1, q.wrong); assertEquals(1, q.intervalDays); assertEquals(701, q.nextReview)
+    }
+
+    @Test fun versesOfASurahWithoutItsTickAreCountedButNotScheduled() {
+        val l = VerseLog(78, 3)
+        assertTrue(!Murajaah.rate(l, Rating.FLUENT, 10).scheduled)
+        assertEquals(2, Murajaah.rate(l, Rating.FORGOT, 10).wrong)
+        assertTrue(!Murajaah.rate(l, Rating.FORGOT, 10).scheduled)
+        assertTrue(!Murajaah.mistake(l, 10).scheduled)
+        assertEquals(10, Murajaah.mistake(l, 10).lastSeen)
+    }
+
+    @Test fun dueVersesComeSurahBySurahInPackOrder() {
+        val logs = listOf(
+            VerseLog(114, 2, nextReview = 5, intervalDays = 1), VerseLog(108, 1, nextReview = 3, intervalDays = 3),
+            VerseLog(108, 0, nextReview = 5, intervalDays = 1), VerseLog(1, 6, nextReview = 9, intervalDays = 7),
+            VerseLog(112, 0, nextReview = 0, intervalDays = 0), VerseLog(1, 0, nextReview = 4, intervalDays = 1),
+        )
+        // Al-Fatihah (pack 0), then Al-Kawthar and An-Nas in pack 1's order; not yet due and unscheduled ones left out.
+        assertEquals(listOf(1 to 0, 108 to 0, 108 to 1, 114 to 2), Murajaah.due(logs, 5).map { it.surah to it.verse })
+    }
+
     @Test fun orderedSambungWalksTheVersesInOrder() {
         val qs = Hafalan.sambung(a, others, Random(1), a.size, ordered = true)
         assertEquals(a.size - 1, qs.size)
