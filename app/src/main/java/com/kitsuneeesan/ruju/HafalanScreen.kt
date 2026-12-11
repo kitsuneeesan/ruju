@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -267,40 +268,43 @@ private fun Recite(items: List<Pair<Int, Int>>, all: Map<Int, List<Ayah>>, names
     LaunchedEffect(open) { if (open && audio.ready) audio.play(v, false) }
     @Composable fun Arabic(text: String, color: androidx.compose.ui.graphics.Color = c.onSurface) =
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Text(text, Modifier.fillMaxWidth(), fontSize = 26.sp, lineHeight = 46.sp, color = color) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("${names[s]} · ${v + 1}   (${pos + 1} / ${queue.size})", color = c.onSurfaceVariant)
-        if (pos >= items.size) Text(stringResource(R.string.hafalan_setor_again), color = c.tertiary, style = MaterialTheme.typography.labelLarge)
-        // The cue: the verse before (or the start of the surah, with the basmala except in Al-Fatihah, whose first verse it is).
-        Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.surfaceVariant)) {
-            Column(Modifier.padding(16.dp)) {
-                if (v == 0) {
-                    Text(stringResource(R.string.hafalan_setor_start), color = c.primary, style = MaterialTheme.typography.labelLarge)
-                    if (s != 1) all[1]?.first()?.let { Arabic(it.text, c.onSurfaceVariant) }
-                } else {
-                    Text("${v}", color = c.primary, style = MaterialTheme.typography.labelLarge)
-                    Arabic(a[v - 1].text, c.onSurfaceVariant)
-                    if (latin == Latin.ALWAYS) Text(a[v - 1].latin, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = c.onSurfaceVariant)
-                }
-            }
-        }
-        Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.secondaryContainer)) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!open) {
-                    Text(stringResource(R.string.hafalan_setor_cover, v + 1), Modifier.padding(vertical = 24.dp), textAlign = TextAlign.Center)
-                    Button({ open = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.hafalan_setor_reveal)) }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${v + 1}", Modifier.weight(1f), color = c.primary, style = MaterialTheme.typography.labelLarge)
-                        VerseSound(audio, v)
+    // The verses scroll (a long one can fill the screen); Reveal and the ratings stay at the bottom, always in reach.
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(remember(round, pos) { ScrollState(0) })) {
+            Text("${names[s]} · ${v + 1}   (${pos + 1} / ${queue.size})", color = c.onSurfaceVariant)
+            if (pos >= items.size) Text(stringResource(R.string.hafalan_setor_again), color = c.tertiary, style = MaterialTheme.typography.labelLarge)
+            // The cue: the verse before (or the start of the surah, with the basmala except in Al-Fatihah, whose first verse it is).
+            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.surfaceVariant)) {
+                Column(Modifier.padding(16.dp)) {
+                    if (v == 0) {
+                        Text(stringResource(R.string.hafalan_setor_start), color = c.primary, style = MaterialTheme.typography.labelLarge)
+                        if (s != 1) all[1]?.first()?.let { Arabic(it.text, c.onSurfaceVariant) }
+                    } else {
+                        Text("${v}", color = c.primary, style = MaterialTheme.typography.labelLarge)
+                        Arabic(a[v - 1].text, c.onSurfaceVariant)
+                        if (latin == Latin.ALWAYS) Text(a[v - 1].latin, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = c.onSurfaceVariant)
                     }
-                    Arabic(a[v].text)
-                    if (latin != Latin.NEVER) Text(a[v].latin, Modifier.fillMaxWidth().padding(top = 6.dp), fontStyle = FontStyle.Italic, fontSize = 14.sp)
-                    Text(a[v].meaning, Modifier.fillMaxWidth().padding(top = 6.dp), color = c.onSurfaceVariant, fontSize = 14.sp)
+                }
+            }
+            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.secondaryContainer)) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!open) {
+                        Text(stringResource(R.string.hafalan_setor_cover, v + 1), Modifier.padding(vertical = 24.dp), textAlign = TextAlign.Center)
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${v + 1}", Modifier.weight(1f), color = c.primary, style = MaterialTheme.typography.labelLarge)
+                            VerseSound(audio, v)
+                        }
+                        Arabic(a[v].text)
+                        if (latin != Latin.NEVER) Text(a[v].latin, Modifier.fillMaxWidth().padding(top = 6.dp), fontStyle = FontStyle.Italic, fontSize = 14.sp)
+                        Text(a[v].meaning, Modifier.fillMaxWidth().padding(top = 6.dp), color = c.onSurfaceVariant, fontSize = 14.sp)
+                    }
                 }
             }
         }
-        if (open) {
-            Text(stringResource(R.string.hafalan_setor_how), Modifier.padding(top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
+        if (!open) Button({ open = true }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(stringResource(R.string.hafalan_setor_reveal)) }
+        else {
+            Text(stringResource(R.string.hafalan_setor_how), Modifier.padding(top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Rating.FLUENT to R.string.hafalan_setor_fluent, Rating.UNSURE to R.string.hafalan_setor_unsure, Rating.FORGOT to R.string.hafalan_setor_forgot).forEach { (r, label) ->
                     OutlinedButton({
