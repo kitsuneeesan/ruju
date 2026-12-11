@@ -191,7 +191,7 @@ private fun SurahPage(n: Int, onBack: () -> Unit) {
             }
         }
         else -> if (won) Column(Modifier.fillMaxSize().padding(20.dp)) { Done(last = true, onNext = {}, onExit = { mode = 0 }, exitLabel = R.string.hafalan_back) }
-        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context)) }, { Hafalan.finish(context, n); won = true }, latin = Latin.NEVER) }
+        else Frame(info.latin) { QuizStep({ Hafalan.exam(n, all, names(context), Hafalan.SURAHS.filter { Hafalan.done(context, it) }.toSet()) }, { Hafalan.finish(context, n); won = true }, latin = Latin.NEVER) }
     }
 }
 

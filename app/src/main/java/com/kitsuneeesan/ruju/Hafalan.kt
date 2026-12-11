@@ -91,13 +91,14 @@ object Hafalan {
     fun lengkapi(a: List<Ayah>, others: List<Ayah>, rnd: Random = Random.Default, n: Int = 5, ordered: Boolean = false): List<Question> {
         val words = (a + others).flatMap { it.words }
         val known = (a + others).map { it.text }.toSet()
-        return a.filter { it.words.size >= 2 }.let { if (ordered) it else it.shuffled(rnd) }.take(n).map { v ->
+        return a.indices.filter { a[it].words.size >= 2 }.let { if (ordered) it else it.shuffled(rnd) }.take(n).map { i ->
+            val v = a[i]
             val k = rnd.nextInt(v.words.size)
             val answer = v.words[k]
             fun with(w: String) = v.words.mapIndexed { j, x -> if (j == k) w else x }.joinToString(" ")
             val tokens = v.latin.split(" ")
             val blank = if (tokens.size == v.words.size) tokens.mapIndexed { j, x -> if (j == k) "…" else x }.joinToString(" ") else ""
-            Question(with("…"), options(answer, words.filter { with(it) !in known }, rnd), answer, wordLatin(a + others) + (with("…") to blank), verse = a.indexOf(v))
+            Question(with("…"), options(answer, words.filter { with(it) !in known }, rnd), answer, wordLatin(a + others) + (with("…") to blank), verse = i)
         }
     }
 
@@ -115,11 +116,31 @@ object Hafalan {
         }
     }
 
-    /** The final quiz of surah [n]: a mix of the other forms, always without transliteration (the Arabic has to be read). */
-    fun exam(n: Int, all: Map<Int, List<Ayah>>, names: Map<Int, String>, rnd: Random = Random.Default): List<Question> {
+    /**
+     * Verse indices for the final quiz's continue-the-verse questions: about a third of the surah (at least 3, at most every
+     * verse but the last). First every boundary between [parts] (a part's last verse, answered by the next part's first), then
+     * one inside each part in turn, so every part is asked.
+     */
+    fun examVerses(size: Int, rnd: Random = Random.Default): List<Int> {
+        val p = parts(size)
+        val n = minOf(size - 1, maxOf(3, (size + 2) / 3))
+        val out = p.drop(1).map { it.first - 1 }.toMutableList()
+        val inside = p.map { r -> (r.first until r.last).shuffled(rnd).toMutableList() }
+        while (out.size < n && inside.any { it.isNotEmpty() }) for (l in inside) if (l.isNotEmpty() && out.size < n) out += l.removeAt(0)
+        return out
+    }
+
+    /**
+     * The final quiz of surah [n], always without transliteration (the Arabic has to be read): [examVerses] to continue,
+     * about half as many words to complete, and one guess the surah over this surah and those already [done] (none if no
+     * other surah is done yet).
+     */
+    fun exam(n: Int, all: Map<Int, List<Ayah>>, names: Map<Int, String>, done: Set<Int> = emptySet(), rnd: Random = Random.Default): List<Question> {
         val a = all.getValue(n)
         val others = all.filterKeys { it != n }.values.flatten()
-        return (sambung(a, others, rnd, 2) + lengkapi(a, others, rnd, 2) + tebakSurah(all, names, rnd, 1)).shuffled(rnd)
+        val at = examVerses(a.size, rnd)
+        val guess = if ((done - n).isEmpty()) emptyList() else tebakSurah(all.filterKeys { it == n || it in done }, names, rnd, 1)
+        return (sambungAt(a, others, at, rnd) + lengkapi(a, others, rnd, (at.size + 1) / 2) + guess).shuffled(rnd)
             .map { Question(it.prompt, it.options, it.answer, verse = it.verse, surah = it.surah) }
     }
 

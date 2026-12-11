@@ -144,13 +144,41 @@ class HafalanTest {
         assertEquals(listOf(kafirun[1].text + "\n" + kafirun[2].text, kafirun[3].text + "\n" + kafirun[4].text), q)
     }
 
+    private fun verses(vararg t: String) = t.map { Ayah(it.split(" "), it.uppercase(), "") }
+
     @Test fun examHasNoTransliteration() {
-        fun verses(vararg t: String) = t.map { Ayah(it.split(" "), it.uppercase(), "") }
         val all = mapOf(1 to verses("aa bb", "cc dd", "ee ff", "gg hh"), 2 to verses("ii jj", "kk ll", "mm nn"))
         repeat(10) { seed ->
-            val qs = Hafalan.exam(1, all, mapOf(1 to "One", 2 to "Two"), Random(seed))
-            assertTrue(qs.isNotEmpty())
+            val qs = Hafalan.exam(1, all, mapOf(1 to "One", 2 to "Two"), setOf(2), Random(seed))
+            assertTrue(qs.any { it.surah > 0 })
             for (q in qs) assertTrue(q.latin.isEmpty())
+        }
+    }
+
+    @Test fun examAsksAThirdOfTheSurahAcrossEveryPart() {
+        for (size in 3..46) repeat(5) { seed ->
+            val at = Hafalan.examVerses(size, Random(seed))
+            assertEquals("size $size", minOf(size - 1, maxOf(3, (size + 2) / 3)), at.size)
+            assertEquals(at.size, at.distinct().size)
+            assertTrue(at.all { it in 0 until size - 1 })
+            val parts = Hafalan.parts(size)
+            for (r in parts) assertTrue("size $size: nothing asked in $r", at.any { it + 1 in r })
+            for (r in parts.drop(1)) assertTrue("size $size: boundary into $r not asked", r.first - 1 in at)
+        }
+        assertEquals(16, Hafalan.examVerses(46).size)  // An-Nazi'at
+        assertEquals(2, Hafalan.examVerses(3).size)    // Al-Kawthar: only two verses have a next one
+    }
+
+    @Test fun examGuessesOnlyAmongDoneSurahs() {
+        val all = (1..4).associateWith { s -> verses(*Array(10) { "s$s v$it w$it" }) }
+        val names = all.keys.associateWith { "Surah $it" }
+        val parts = 4 + 2  // examVerses(10) = 4 to continue, half as many words to complete
+        repeat(10) { seed ->
+            assertEquals(parts, Hafalan.exam(1, all, names, emptySet(), Random(seed)).size)
+            assertEquals(parts, Hafalan.exam(1, all, names, setOf(1), Random(seed)).size)  // only itself done: still no guess
+            val qs = Hafalan.exam(1, all, names, setOf(3), Random(seed))
+            assertEquals(parts + 1, qs.size)
+            assertTrue(qs.single { it.surah > 0 }.surah in setOf(1, 3))
         }
     }
 
