@@ -11,7 +11,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.6.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
+[![Version](https://img.shields.io/badge/version-0.7.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
@@ -89,9 +89,13 @@
 #### Juz Amma (memorisation)
 - **Al-Fatihah and all 37 surahs of Juz Amma, in five packs** in the suggested order: Al-Fatihah first (it is recited in every rak'ah), then very short, short, medium and long surahs. Every pack is open and shows how many of its surahs you've memorised.
 - **Study** verse by verse with the recitation (Mishary Alafasy, downloaded per surah), and hide the text to test yourself.
-- **Practise five verses at a time.** In *Continue the verse*, the verse plays as each question opens and a right answer moves straight on. *Complete the word* and *Put in order* recite the verse once you have it. Finish a part and its verses drop in one by one, join into one passage and are recited in full.
-- **Guess the surah** from a few short verses (or one long one), recited as the question opens. Just those verses can be downloaded, without the whole surah.
-- **A final quiz per surah** earns its ✓. The text ships with the app, so it works offline from the first launch.
+- **Practise five verses at a time.** In *Continue the verse*, the verse plays as each question opens and a right answer moves straight on; each part starts from the last verse of the one before, and *Continue the whole surah* opens once every part is done. *Complete the word* often hides the rhyme at the end of the verse. *Put in order* cuts each verse by its length, then has you order the verses themselves. Finish a part and its verses join into one passage and are recited in full.
+- **Transliteration your way:** always, only after answering, or never. The final quiz never shows it.
+- **Recite from memory (setor hafalan).** The verse before is shown and the next one covered: say it, reveal it, and rate yourself fluent, unsure or forgot. A forgotten verse comes again at the end.
+- **A ✓ means memorised:** it takes a final quiz sized to the surah (every part and every join between parts) and a recitation with nothing forgotten.
+- **Review today (murajaah).** Mistakes are kept per verse, and a surah with its ✓ comes back verse by verse after 1, 3, 7, 14 and 30 days.
+- **Guess the surah** from a few short verses (or one long one), recited as the question opens, against surahs of the same pack or opening. Just those verses can be downloaded, without the whole surah.
+- The text ships with the app, so it works offline from the first launch.
 
 #### Quran Verse Widget
 - **A verse a day,** from Al-Fatihah 1:1 to An-Nas 114:6, then from the start again.
