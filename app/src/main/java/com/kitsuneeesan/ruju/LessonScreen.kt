@@ -110,7 +110,10 @@ private fun steps(lesson: Lesson, rnd: Random, pool: List<Item>): List<Step> {
 fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
     val context = LocalContext.current
     val lessons = Iqro.BOOKS[book - 1].lessons
-    val steps = remember(book, n) { steps(lessons[n - 1], Random.Default, lessons.take(n).flatMap { it.items }) }
+    // As shown: English notes, rules and waqaf meanings in Indonesian when the app is (Iqro.note).
+    val lesson = remember(book, n) { Iqro.shown(lessons[n - 1]) }
+    val pool = remember(book, n) { lessons.take(n).flatMap { it.items }.map(Iqro::shown) }
+    val steps = remember(book, n) { steps(lesson, Random.Default, pool) }
     var index by remember(book, n) { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.learn_book_lesson, book, n), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium)
@@ -125,7 +128,11 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
                 is Step.Choose -> ChooseStep(s, next)
                 is Step.YesNo -> YesNoStep(s, next)
                 is Step.Match -> MatchStep(s, next)
-                Step.Quiz -> QuizStep({ Hijaiyah.questions(lessons[n - 1], pool = lessons.take(n).flatMap { it.items }) }, next)
+                // Taken again (Try again, or a lesson already done): other syllables of the same kind, not the ones just seen.
+                Step.Quiz -> QuizStep({ attempt ->
+                    if (attempt == 0 && !Hijaiyah.lessonDone(context, book, n)) Hijaiyah.questions(lesson, pool = pool)
+                    else Iqro.shown(Iqro.fresh(book, n, Random.nextInt())).let { Hijaiyah.questions(it, pool = pool + it.items) }
+                }, next)
             }
         }
     }
@@ -251,7 +258,7 @@ private fun Chip(item: Item, placed: Boolean, onDrop: (Offset) -> Unit) {
 /** The lesson's quiz: [Hijaiyah.QUIZ] questions with four options; getting [Hijaiyah.needed] right finishes it, otherwise it starts over. */
 @Composable
 internal fun QuizStep(
-    makeQuestions: () -> List<Question>, onDone: () -> Unit,
+    makeQuestions: (attempt: Int) -> List<Question>, onDone: () -> Unit,
     onShow: (Question) -> Unit = {}, onPick: (Question, Boolean) -> Unit = { _, _ -> },
     autoNext: Boolean = false,
     aside: @Composable (q: Question, option: String?, answered: Boolean) -> Unit = { _, _, _ -> },
@@ -260,7 +267,7 @@ internal fun QuizStep(
     latin: Latin = Latin.ALWAYS,
 ) {
     var attempt by remember { mutableIntStateOf(0) }
-    val questions = remember(attempt) { makeQuestions() }
+    val questions = remember(attempt) { makeQuestions(attempt) }
     var index by remember(attempt) { mutableIntStateOf(0) }
     var score by remember(attempt) { mutableIntStateOf(0) }
     var chosen by remember(attempt, index) { mutableStateOf<String?>(null) }

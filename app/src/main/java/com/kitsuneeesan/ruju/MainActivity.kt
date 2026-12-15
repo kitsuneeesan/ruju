@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var today: LinearLayout
     private lateinit var auto: Switch
+    private lateinit var debt: TextView
     private lateinit var province: TextView
     private lateinit var city: TextView
     private lateinit var manual: List<View>
@@ -108,7 +109,8 @@ class MainActivity : Activity() {
                     if (on && !Adhan.canNotify(this@MainActivity)) {
                         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS)
                     }
-                    thread { Adhan.scheduleNext(this@MainActivity) }
+                    // The reminder steps aside for the adhan's own notification at prayer time.
+                    thread { Adhan.scheduleNext(this@MainActivity); Reminder.scheduleNext(this@MainActivity) }
                 }
             }
             adhan.addView(ui.row(getString(label), icon = icons[i], end = toggle) { toggle.toggle() })
@@ -118,6 +120,34 @@ class MainActivity : Activity() {
             Adhan.ring(this, 2, System.currentTimeMillis()) // plays the regular adhan; Stop is on the notification
         })
         page.addView(ui.footer(getString(R.string.adhan_hint)))
+
+        // A notification at every prayer (not the adhan) with a "Prayed" button, coming again until it's ticked.
+        val reminder = ui.section(page, R.string.reminder_section)
+        val remind = Switch(this).apply {
+            isChecked = Reminder.isOn(this@MainActivity)
+            setOnCheckedChangeListener { _, on ->
+                Reminder.setOn(this@MainActivity, on)
+                if (on && !Adhan.canNotify(this@MainActivity)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS)
+                thread { Reminder.scheduleNext(this@MainActivity) }
+            }
+        }
+        reminder.addView(ui.row(getString(R.string.reminder_switch), getString(R.string.reminder_switch_hint), R.drawable.ic_mosque, remind) { remind.toggle() })
+        val counts = resources.getStringArray(R.array.reminder_counts)
+        val count = ui.value().apply { text = counts[Reminder.count(this@MainActivity) - 1] }
+        reminder.addView(ui.row(getString(R.string.reminder_count), end = count) {
+            AlertDialog.Builder(this).setTitle(R.string.reminder_count)
+                .setSingleChoiceItems(counts, Reminder.count(this) - 1) { d, i ->
+                    Reminder.setCount(this, i + 1)
+                    count.text = counts[i]
+                    d.dismiss()
+                    thread { Reminder.scheduleNext(this) }
+                }.show()
+        })
+        reminder.addView(ui.row(getString(R.string.reminder_test), end = ui.value()) {
+            if (!Adhan.canNotify(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS)
+            Reminder.test(this)
+        })
+        page.addView(ui.footer(getString(R.string.reminder_hint, Reminder.LAST_MINUTES)))
 
         val ramadan = ui.section(page, R.string.imsak)
         val imsak = Switch(this).apply {
@@ -133,7 +163,28 @@ class MainActivity : Activity() {
         ramadan.addView(ui.row(getString(R.string.imsak), getString(R.string.imsak_hint), R.drawable.ic_subuh, imsak) { imsak.toggle() })
         val hijri = ui.value().apply { text = Hijri.format(this@MainActivity, LocalDate.now()) }
         ramadan.addView(ui.row(getString(R.string.hijri_date), icon = R.drawable.ic_dzuhur, end = hijri) { pickHijriOffset(hijri) })
+        // The fasting record lives in the app (its days and dates need the whole screen); open it there.
+        debt = ui.value()
+        ramadan.addView(ui.row(getString(R.string.puasa_title), icon = R.drawable.ic_maghrib, end = debt) {
+            startActivity(Intent(this, AppActivity::class.java).putExtra("puasa", true))
+        })
         page.addView(ui.footer(getString(R.string.hijri_hint)))
+
+        // The translation of the Quran and of the meanings in the prayer guide and dzikir: with the app's language, or always one.
+        val translation = ui.section(page, R.string.translation_section)
+        val choices = listOf(R.string.translation_follow, R.string.translation_id, R.string.translation_en)
+        val shown = listOf(R.string.translation_follow_short, R.string.translation_id_short, R.string.translation_en_short)
+        val chosen = ui.value().apply { text = getString(shown[Quran.setting(this@MainActivity).ordinal]) }
+        translation.addView(ui.row(getString(R.string.translation_title), end = chosen) {
+            AlertDialog.Builder(this).setTitle(R.string.translation_title)
+                .setSingleChoiceItems(choices.map { getString(it) }.toTypedArray(), Quran.setting(this).ordinal) { d, i ->
+                    Quran.setSetting(this, Quran.Tr.entries[i])
+                    chosen.text = getString(shown[i])
+                    d.dismiss()
+                    thread { QuranWidget.render(this) }
+                }.show()
+        })
+        page.addView(ui.footer(getString(R.string.translation_hint)))
 
         val about = ui.section(page, R.string.about_section)
         about.addView(ui.row(getString(R.string.privacy_policy), end = ui.value()) {
@@ -145,6 +196,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        debt.text = Puasa.load(this).balance.remaining.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.puasa_days, it, it) }.orEmpty()
         exactAlarm.visibility = visibleIf(Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
         applyMode()
     }
@@ -198,7 +250,8 @@ class MainActivity : Activity() {
                 dialog.dismiss()
                 Hijri.setOffset(this, i - 1)
                 label.text = Hijri.format(this, today)
-                thread { BaseWidget.render(this); Adhan.scheduleNext(this) }
+                // The fasting record's reminders follow the Ramadan dates (a record already kept doesn't move).
+                thread { BaseWidget.render(this); Adhan.scheduleNext(this); PuasaReminder.scheduleNext(this) }
             }.show()
     }
 
@@ -303,6 +356,7 @@ class MainActivity : Activity() {
         }
         BaseWidget.render(this)
         Adhan.scheduleNext(this) // times depend on the location
+        Reminder.scheduleNext(this)
         runOnUiThread {
             place.text = "$k, $p"
             province.text = p

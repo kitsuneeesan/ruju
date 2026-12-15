@@ -13,8 +13,8 @@ android {
         applicationId = "com.kitsuneeesan.ruju"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.8.0"
     }
 
     signingConfigs {
@@ -57,5 +57,10 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.02.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.12.4")
+    // The murottal player: ExoPlayer for gapless verse after verse, MediaSession for the notification, lock screen and headset.
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-session:1.11.1")
     testImplementation("junit:junit:4.13.2")
+    // The real org.json, since Android's is only a stub in unit tests (for the fasting record's stored format).
+    testImplementation("org.json:json:20250517")
 }

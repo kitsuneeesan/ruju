@@ -3,19 +3,22 @@ package com.kitsuneeesan.ruju
 import android.content.Context
 import org.json.JSONArray
 
-/** A surah's names and facts, from assets/surahs.json (made by tools/gen_surahs.py); available offline. */
+/** A surah's names and facts, from assets/surahs.json (made by tools/gen_surahs.py); available offline. [meaning] is in the translation's language. */
 class SurahInfo(val n: Int, val latin: String, val ar: String, val meaning: String, val meccan: Boolean, val verses: Int) {
 }
 
 object Surahs {
-    @Volatile private var cache: List<SurahInfo>? = null
+    @Volatile private var cache: Pair<Quran.Lang, List<SurahInfo>>? = null
 
-    fun all(c: Context): List<SurahInfo> = cache ?: synchronized(this) {
-        cache ?: JSONArray(c.assets.open("surahs.json").bufferedReader().use { it.readText() }).let { a ->
-            List(a.length()) {
-                a.getJSONObject(it).run { SurahInfo(getInt("n"), getString("latin"), getString("ar"), getString("en"), getString("place") == "makkah", getInt("verses")) }
-            }
-        }.also { cache = it }
+    fun all(c: Context): List<SurahInfo> {
+        val lang = Quran.lang(c)
+        return cache?.takeIf { it.first == lang }?.second ?: synchronized(this) {
+            cache?.takeIf { it.first == lang }?.second ?: JSONArray(c.assets.open("surahs.json").bufferedReader().use { it.readText() }).let { a ->
+                List(a.length()) {
+                    a.getJSONObject(it).run { SurahInfo(getInt("n"), getString("latin"), getString("ar"), optString(lang.key).ifEmpty { getString("en") }, getString("place") == "makkah", getInt("verses")) }
+                }
+            }.also { cache = lang to it }
+        }
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences("reader", Context.MODE_PRIVATE)

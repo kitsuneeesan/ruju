@@ -1,10 +1,16 @@
 package com.kitsuneeesan.ruju
 
+import android.content.Context
 import java.util.Locale
 
-/** Text in English and Indonesian; [text] picks the phone's language. */
+/** Whether the app is showing Indonesian (the phone's language; Android reports it as "in" or "id"). */
+fun appInIndonesian() = Locale.getDefault().language.let { it == "in" || it == "id" }
+
+/** Text in English and Indonesian; [text] picks the phone's language, [tr] the translation setting (for meanings). */
 class Bi(val en: String, val id: String) {
-    val text get() = if (Locale.getDefault().language.let { it == "in" || it == "id" }) id else en
+    val text get() = if (appInIndonesian()) id else en
+
+    fun tr(c: Context) = if (Quran.lang(c) == Quran.Lang.ID) id else en
 }
 
 private fun bi(en: String, id: String) = Bi(en, id)

@@ -18,8 +18,8 @@ import kotlin.random.Random
  * 1 single letters with fathah, 2 connected letters + mad asli, 3 kasrah & dhammah + long vowels + the suffixes ـهٖ ـهٗ,
  * 4 tanwin, ay/aw, mim & nun sukun, qalqalah, 5 tasydid, alif lam, Allah, waqaf, mad far'i,
  * 6 nun sukun rules, waqaf signs, fawatihussuwar, verses.
- * Books 1–4 are generated from [Hijaiyah.LETTERS] with fixed seeds, so the lessons are the same every time;
- * books 5–6 need real Quran words, so they are written out.
+ * Books 1–4 are generated from [Hijaiyah.LETTERS] with fixed seeds, so the lessons are the same every time (a quiz
+ * taken again gets other syllables of the same kind, see [fresh]); books 5–6 need real Quran words, so they are written out.
  */
 object Iqro {
     const val QAMARIYAH = "Alif lam qamariyah"
@@ -34,6 +34,57 @@ object Iqro {
     const val IKHFA = "Ikhfa"
 
     val BOOKS: List<Book> by lazy { listOf(book1(), book2(), book3(), book4(), book5(), book6()) }
+
+    /**
+     * Indonesian for the English in the lessons (letter places, positions, stopping rules, waqaf signs); Arabic terms and
+     * surah names stay as they are. Longest first, so a phrase is never cut by a shorter one inside it.
+     */
+    private val INDONESIAN = listOf(
+        "At a stop fathatain reads a long a; hold the tasydid" to "Saat berhenti, fathatain dibaca a panjang; tahan tasydidnya",
+        "At a stop fathatain reads a long a" to "Saat berhenti, fathatain dibaca a panjang",
+        "At a stop: hold the tasydid, then echo (qalqalah)" to "Saat berhenti: tahan tasydidnya, lalu pantulkan (qalqalah)",
+        "At a stop: press the tasydid and hold it 2 counts" to "Saat berhenti: tekan tasydidnya dan tahan 2 ketukan",
+        "At a stop ta marbuthah reads h" to "Saat berhenti, ta marbuthah dibaca h",
+        "At a stop the last vowel is dropped" to "Saat berhenti, harakat terakhir dibaca mati",
+        "At a stop the tanwin is dropped" to "Saat berhenti, tanwin dibaca mati",
+        "Tasydid: the letter is read twice" to "Tasydid: hurufnya dibaca dua kali",
+        "Stop at one of the two" to "Berhenti di salah satunya",
+        "May stop or go on" to "Boleh berhenti atau lanjut",
+        "Better to go on" to "Lebih baik lanjut",
+        "Better to stop" to "Lebih baik berhenti",
+        "Do not stop" to "Jangan berhenti",
+        "Must stop" to "Harus berhenti",
+        "in the middle" to "di tengah",
+        "at the start" to "di awal",
+        "at the end" to "di akhir",
+        "Throat" to "Tenggorokan",
+        "Tongue" to "Lidah",
+        "Lips" to "Bibir",
+    ).sortedByDescending { it.first.length }
+
+    /** [text] from a lesson as shown: in Indonesian when the app is, phrase by phrase ("Ba at the start", "Alif · Throat"). */
+    fun note(text: String) = if (appInIndonesian()) INDONESIAN.fold(text) { t, (en, id) -> t.replace(en, id) } else text
+
+    /**
+     * A lesson like lesson [n] of Iqro [book] with other syllables, for a quiz taken again so it can't be learnt by heart:
+     * books 1–4 are generated again with their seeds moved by [salt]; books 5–6 are written-out Quran words, so it draws
+     * on the book's lessons so far that teach the same rules.
+     */
+    fun fresh(book: Int, n: Int, salt: Int): Lesson = when (book) {
+        1 -> book1(salt).lessons[n - 1]
+        2 -> book2(salt).lessons[n - 1]
+        3 -> book3(salt).lessons[n - 1]
+        4 -> book4(salt).lessons[n - 1]
+        else -> BOOKS[book - 1].lessons.let { all ->
+            // A word can be in more than one lesson (reviews); each once, or a quiz could ask it twice.
+            Lesson(all.take(n).filter { it.rules == all[n - 1].rules }.flatMap { it.items }.distinctBy { it.ar }.distinctBy { it.read }, all[n - 1].rules)
+        }
+    }
+
+    /** [lesson] with its readings, notes and rules as shown (see [note]); each maps to one text, so answers still match. */
+    fun shown(lesson: Lesson) = Lesson(lesson.items.map(::shown), lesson.rules.map(::note))
+
+    fun shown(i: Item) = Item(i.ar, note(i.read), note(i.note), i.group, i.parts, i.sep)
 
     private val ALIF = Hijaiyah.LETTERS[0]
     // Hamzah has its own lessons in Iqro 1; the generated words don't use it.
@@ -105,10 +156,10 @@ object Iqro {
     }
 
     /** Iqro 1: the letters a few at a time with fathah (as in Bahan Ajar 1–8): the letters themselves, then runs of two or three. */
-    private fun book1(): Book {
+    private fun book1(salt: Int = 0): Book {
         val units = listOf("ا ب ت ث", "ج ح خ", "د ذ ر ز", "س ش ص", "ض ط ظ ع", "غ ف ق", "ك ل م ن", "و ه ء ي").map(::letters)
         val lessons = units.flatMapIndexed { i, unit ->
-            val r = Random(10 + i)
+            val r = Random(10 + i + salt)
             val seen = units.take(i + 1).flatten()
             fun runs(n: Int, size: IntRange) = distinct(n) {
                 val run = (listOf(unit.random(r)) + List(size.random(r) - 1) { seen.random(r) }).shuffled(r)
@@ -117,7 +168,7 @@ object Iqro {
             val singles = unit.map { l -> Hijaiyah.of(listOf(l to A), note = "${l.name} · ${l.makhraj}", group = l.group) }
             listOf(Lesson(singles + runs(4, 2..2)), Lesson(runs(6, 2..3)))
         }
-        val r = Random(19)
+        val r = Random(19 + salt)
         val review = Lesson(distinct(6) {
             val run = List(3) { Hijaiyah.LETTERS.random(r) }
             Hijaiyah.of(run.map { it to A }, " ")
@@ -126,16 +177,16 @@ object Iqro {
     }
 
     /** Iqro 2: connected letters, five groups, each as two- and three-letter words (Bahan Ajar 9–12); then mad asli with alif (13). */
-    private fun book2(): Book {
+    private fun book2(salt: Int = 0): Book {
         val groups = listOf("ب ت ث ن ي", "ج ح خ ع غ", "ف ق ك ل م", "س ش ص ض", "ط ظ ه").map(::letters)
         val connected = groups.flatMapIndexed { i, focus ->
-            val r = Random(20 + i)
+            val r = Random(20 + i + salt)
             listOf(
                 Lesson(distinct(6) { k -> withFocus(r, focus, 2, k % 2) }),
                 Lesson(distinct(6) { k -> withFocus(r, focus, 3, k % 3) }),
             )
         }
-        val r = Random(26)
+        val r = Random(26 + salt)
         val mad = listOf(
             Lesson(distinct(6) { gen(r, AA) }),
             Lesson(distinct(6) { k -> if (k % 2 == 0) gen(r, AA, A) else gen(r, A, AA) }),
@@ -149,8 +200,8 @@ object Iqro {
     }
 
     /** Iqro 3: kasrah (Bahan Ajar 14, with ـهٖ and ta marbuthah), then dhammah (16, with ـهٗ), long vowels, mixed. */
-    private fun book3(): Book {
-        val r = List(13) { Random(30 + it) }
+    private fun book3(salt: Int = 0): Book {
+        val r = List(13) { Random(30 + it + salt) }
         fun short(n: Int, last: Mark?, rnd: Random) = Array(n) { if (it == n - 1 && last != null) last else SHORT.random(rnd) }
         return Book(listOf(
             Lesson(distinct(6) { gen(r[0], I) }),
@@ -180,8 +231,8 @@ object Iqro {
     }
 
     /** Iqro 4: tanwin (Bahan Ajar 18–19), ay/aw (20), mim and nun sukun (21), alif + sukun (22–23), sukun, qalqalah, review. */
-    private fun book4(): Book {
-        val r = List(14) { Random(40 + it) }
+    private fun book4(salt: Int = 0): Book {
+        val r = List(14) { Random(40 + it + salt) }
         val qalqalah = letters("ق ط ب ج د")
         return Book(listOf(
             Lesson(distinct(6) { gen(r[0], AN) }),

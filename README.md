@@ -11,7 +11,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.7.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
+[![Version](https://img.shields.io/badge/version-0.8.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
@@ -24,7 +24,7 @@
 </div>
 
 > [!IMPORTANT]
-> Prayer times come from the public [EQuran.id](https://equran.id/apidev/shalat) API and cover regencies/cities in Indonesia only. Quran text, transliteration and the Indonesian translation (Kementerian Agama) come from [quran.com](https://quran.com), as do the surah names. This project is not affiliated with either.
+> Prayer times come from the public [EQuran.id](https://equran.id/apidev/shalat) API and cover regencies/cities in Indonesia only. Quran text, transliteration and the translations, Indonesian (Kementerian Agama) and English (Saheeh International), come from [quran.com](https://quran.com), as do the surah names. This project is not affiliated with either.
 
 ---
 
@@ -58,6 +58,7 @@
 - **Imsak reminder** with its own sound, only on Ramadan days.
 - **Hijri date** (Umm al-Qura) on Home, which you can shift by a day either way to match your local moon sighting.
 - **Imsakiyah.** The month's imsak, Fajr, Maghrib and Isha in one table, with today highlighted.
+- **Fasting record and qadha.** Record each day of Ramadan (fasted, or not fasted and whether it needs making up, with an optional reason), add days owed from earlier Ramadans, and tick off each fast made up; what is left is worked out per Ramadan, oldest first. A day with no answer is just "not recorded" and counts for nothing, and Ruju never decides what is owed. The Ramadan period can be corrected (29 or 30 days, a day earlier or later), the Imsakiyah table shows your record per day, and a recap after Ramadan lets you go through the days not yet decided. Gentle, optional reminders: each evening of Ramadan for days not recorded yet, and 30 and 7 days before the next Ramadan while days are left to make up. Notifications say nothing personal on the lock screen, and all of it stays on the phone.
 
 #### Adhan
 - **A reminder for each prayer you switch on,** right on time, like an alarm clock.
@@ -65,6 +66,7 @@
 
 #### Daily Prayer
 - **Tick off each prayer** on Home once its time has started, from the row of five times or the button on the main card.
+- **A reminder at every prayer,** apart from the adhan, with a **Prayed** button that ticks it. Until it's ticked it comes again, up to three times spread over the prayer's time (the last half an hour before it ends; Isha until midnight). Set how many in Settings.
 - **Prayer streak:** the days in a row with all five prayers ticked, kept apart from the learning streak.
 - **Qibla compass.** It opens with a figure-8 calibration that shows the compass accuracy live, while it finds where you are. Then it shows the bearing from north and buzzes once when you face the Kaaba. The location is used on the phone only and never stored.
 - **Important Islamic days** on a Home card and in a full list: the yearly days, the recurring sunnah fasts, Fridays and the last ten nights of Ramadan, each with a short note.
@@ -78,12 +80,14 @@
 
 #### Quran Reader
 - **All 114 surahs in the app,** with search, a "continue reading" card and a ✓ on every surah saved offline. Each is Arabic, transliteration and translation, with A−/A+ for the Arabic size and a bismillah header.
+- **Translation in Indonesian or English.** Kementerian Agama or Saheeh International, following the app's language unless you pick one in Settings. The same choice sets the meanings of surah names and of the prayer guide and dzikir.
+- **Murottal player.** Play the whole Quran, Juz Amma, a memorisation pack, a range of surahs or one surah (hold it for *Play next* / *Add to queue*). Verse by verse with the basmala before each surah, it keeps playing with the screen off, from the notification, the lock screen and headset buttons: tap ⏮/⏭ for a verse, hold for a surah; repeat, shuffle, a sleep timer. It uses the same downloaded verses as the reader and Juz Amma, fetching the next ones as it plays, and can download a whole queue (optionally over Wi-Fi only). A mini player sits above the tabs and picks up where you stopped.
 - **Pick up where you left off.** Your last verse is remembered, and tapping a Quran widget opens the app at that verse.
 
 #### Learn to Read
 - **The Iqro method, books 1–6.** Single letters with fathah, connected letters, kasrah and dhammah with long vowels, tanwin and sukun, tasydid and alif lam, and finally ikhfa, iqlab and idgham with waqaf signs and the opening letters of surahs.
-- **Read the sound, not the letter name,** the way Iqro is taught. Each lesson runs: swipe the cards → pick the letter → yes/no → drag & drop → a short quiz. Pass the quiz (4 of 5) to finish the lesson; lessons and books open one after another.
-- **Made for beginners.** Iqro 1–4 are generated syllables and words; Iqro 5–6 use real Quran words, hand-picked.
+- **Read the sound, not the letter name,** the way Iqro is taught. Each lesson runs: swipe the cards → pick the letter → yes/no → drag & drop → a short quiz. Pass the quiz (4 of 5) to finish the lesson; lessons and books open one after another. A quiz taken again asks new syllables of the same kind, so it can't be learnt by heart.
+- **Made for beginners.** Iqro 1–4 are generated syllables and words; Iqro 5–6 use real Quran words, hand-picked. Notes and waqaf signs read in Indonesian when the app does.
 - **A helper, not a teacher.** Learning to recite the Qur'an must be done with a teacher who listens to you and corrects you; the app is for review between lessons.
 
 #### Juz Amma (memorisation)
@@ -202,7 +206,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Widget layouts are generated from `tools/gen_widgets.py`; edit it and run `python3 tools/gen_widgets.py`.
-The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow). The surah list in `assets/surahs.json` comes from `tools/gen_surahs.py`, which reads quran.com's chapters response saved in `tools/quran_chapters.json`.
+The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow). The surah list in `assets/surahs.json` comes from `tools/gen_surahs.py`, which reads quran.com's chapters responses saved in `tools/quran_chapters.json` (English) and `tools/quran_chapters_id.json` (Indonesian meanings).
 Al-Fatihah and Juz Amma ship in `assets/juzamma/`, generated by `tools/gen_juzamma.py` (`python3 tools/gen_juzamma.py 1 112` regenerates just those surahs); the memorisation packs are `Hafalan.PACKS`.
 The Iqro lessons are in `Iqro.kt` (generators for books 1–4, written-out Quran words for 5–6) and their logic in `Hijaiyah.kt`.
 Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark); `values-v31` / `values-night-v31` take the accent from Material You.

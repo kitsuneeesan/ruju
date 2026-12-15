@@ -32,20 +32,23 @@ object Hafalan {
     )
     val SURAHS = PACKS.flatten()
 
-    fun parse(j: JSONObject): List<Ayah> {
+    fun parse(j: JSONObject, lang: Quran.Lang = Quran.Lang.ID): List<Ayah> {
         val a = j.getJSONArray("ayat")
         return List(a.length()) { i ->
             val v = a.getJSONObject(i)
             val w = v.getJSONArray("w")
-            Ayah(List(w.length()) { w.getJSONArray(it).getString(0) }, List(w.length()) { w.getJSONArray(it).getString(1) }.joinToString(" "), v.getString("id"))
+            Ayah(List(w.length()) { w.getJSONArray(it).getString(0) }, List(w.length()) { w.getJSONArray(it).getString(1) }.joinToString(" "), Quran.translation(v, lang))
         }
     }
 
-    private var cache: Map<Int, List<Ayah>>? = null
+    @Volatile private var cache: Pair<Quran.Lang, Map<Int, List<Ayah>>>? = null
 
-    /** Every Juz Amma surah, loaded once (about 200 KB of assets). */
-    fun all(c: Context): Map<Int, List<Ayah>> = cache ?: synchronized(this) {
-        cache ?: SURAHS.associateWith { parse(Quran.surah(c, it)) }.also { cache = it }
+    /** Every Juz Amma surah with the translation in use, loaded once per translation (about 300 KB of assets). */
+    fun all(c: Context): Map<Int, List<Ayah>> {
+        val lang = Quran.lang(c)
+        return cache?.takeIf { it.first == lang }?.second ?: synchronized(this) {
+            cache?.takeIf { it.first == lang }?.second ?: SURAHS.associateWith { parse(Quran.surah(c, it, lang), lang) }.also { cache = lang to it }
+        }
     }
 
     /** Verse index ranges practised one at a time: groups of [per] verses in order; a tail of fewer than 3 joins the group before it. */

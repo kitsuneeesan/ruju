@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:featuredWidget="medium"
+    app:featuredWidget="small|medium"
+    app:initialLayoutSmall="@layout/w_lock"
+    app:previewLayoutSmall="@layout/w_lock"
     app:initialLayoutMedium="@layout/w_lock"
     app:previewLayoutMedium="@layout/w_lock"
-    app:previewSize="medium"
-    app:targetConfigureSize="medium"
+    app:previewSize="small|medium"
+    app:targetConfigureSize="small|medium"
     app:targetHost="lock_and_aod|cover"
-    app:widgetSize="medium" />
+    app:widgetSize="small|medium" />

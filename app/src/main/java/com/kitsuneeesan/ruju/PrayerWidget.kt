@@ -85,6 +85,7 @@ abstract class BaseWidget : AppWidgetProvider() {
                     if (Shalat.location(context) != before) {
                         render(context)
                         Adhan.scheduleNext(context)
+                        Reminder.scheduleNext(context)
                     }
                 }
             } finally {

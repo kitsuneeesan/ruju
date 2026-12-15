@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 /**
  * Verse-of-the-day reader: walks the Quran from 1:1 to 114:6, one verse per day. Each verse is shown
- * line by line (each Arabic line with its transliteration right underneath) on pages, then its Indonesian translation.
+ * line by line (each Arabic line with its transliteration right underneath) on pages, then its translation.
  * Surahs are cached offline after their first download.
  */
 object Quran {
@@ -24,7 +24,26 @@ object Quran {
     val TOTAL = COUNTS.sum()
 
     private const val API = "https://api.quran.com/api/v4"
-    private const val TRANSLATION_ID = 33 // Indonesian, Kementerian Agama
+
+    /** A translation the verses come with: its key in a surah's verses and its quran.com id. */
+    enum class Lang(val key: String, val id: Int) { ID("id", 33), EN("en", 20) }  // Kementerian Agama; Saheeh International
+
+    /** The translation setting: follow the app's language (the default), or always Indonesian or English. */
+    enum class Tr { FOLLOW, ID, EN }
+
+    fun setting(c: Context) = Tr.entries.firstOrNull { it.name == prefs(c).getString("translation", null) } ?: Tr.FOLLOW
+
+    fun setSetting(c: Context, t: Tr) = prefs(c).edit().putString("translation", t.name).apply()
+
+    /** The translation in use; it also picks the language of prayer meanings, dzikir and surah name meanings. */
+    fun lang(c: Context) = when (setting(c)) {
+        Tr.ID -> Lang.ID
+        Tr.EN -> Lang.EN
+        Tr.FOLLOW -> if (appInIndonesian()) Lang.ID else Lang.EN
+    }
+
+    /** A verse's translation in [lang]; a surah saved before English was offered (or only kept in Indonesian) gives that. */
+    fun translation(v: JSONObject, lang: Lang) = v.optString(lang.key).ifEmpty { v.getString(Lang.ID.key) }
 
     /**
      * Pack items into groups, keeping their order; [fits] says whether a candidate group still fits.
@@ -124,32 +143,38 @@ object Quran {
     fun verse(c: Context, surah: Int, ayah: Int): Verse {
         val v = surah(c, surah).getJSONArray("ayat").getJSONObject(ayah - 1)
         val w = v.getJSONArray("w")
-        return Verse(List(w.length()) { w.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } }, v.getString("id"))
+        return Verse(List(w.length()) { w.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } }, translation(v, lang(c)))
     }
 
-    private fun file(c: Context, n: Int) = File(c.filesDir, "verses/$n.json")
+    /** The offline copy of surah [n]: Indonesian ones where they always were, English ones beside them in en/. */
+    private fun file(c: Context, n: Int, lang: Lang) = File(c.filesDir, if (lang == Lang.ID) "verses/$n.json" else "verses/${lang.key}/$n.json")
 
-    fun isSaved(c: Context, n: Int) = file(c, n).exists()
+    fun isSaved(c: Context, n: Int) = file(c, n, lang(c)).exists()
 
     /** Footnote markers (`<sup foot_note=…>1</sup>`) and any other markup in the translation. */
     private fun plain(html: String) = html.replace(Regex("<sup[^>]*>.*?</sup>"), "").replace(Regex("<[^>]+>"), "").trim()
 
     /**
-     * Surah [n] as {nomor, namaLatin, arti, ayat: [{w: [[arabic, latin], …], id}]}, from the offline copy
-     * or downloaded (and saved) on first use. Blocking.
+     * Surah [n] as {nomor, namaLatin, arti, ayat: [{w: [[arabic, latin], …], id or en}]} in [lang] (read a verse's text
+     * with [translation]), from the offline copy or downloaded (and saved) on first use. When English can't be had
+     * (offline, not saved yet), the Indonesian one stands in rather than nothing. Blocking.
      */
-    fun surah(c: Context, n: Int): JSONObject {
-        val f = file(c, n)
+    fun surah(c: Context, n: Int, lang: Lang = lang(c)): JSONObject {
+        val f = file(c, n, lang)
         if (f.exists()) return JSONObject(f.readText())
-        // Al-Fatihah and Juz Amma ship with the app (assets/juzamma), so they work offline from the start.
+        // Al-Fatihah and Juz Amma ship with the app (assets/juzamma) in both translations, so they work offline from the start.
         if (n in Hafalan.SURAHS) try { return JSONObject(c.assets.open("juzamma/$n.json").bufferedReader().use { it.readText() }) } catch (_: IOException) {}
-        val chapter = requestJson("$API/chapters/$n?language=id").getJSONObject("chapter")
+        return try { download(f, n, lang) } catch (e: IOException) { if (lang == Lang.ID) throw e else surah(c, n, Lang.ID) }
+    }
+
+    private fun download(f: File, n: Int, lang: Lang): JSONObject {
+        val chapter = requestJson("$API/chapters/$n?language=${lang.key}").getJSONObject("chapter")
         val ayat = JSONArray()
         var page: Int? = 1
         while (page != null) {
             val res = requestJson(
-                "$API/verses/by_chapter/$n?language=id&words=true&word_fields=text_uthmani" +
-                    "&translations=$TRANSLATION_ID&per_page=50&page=$page",
+                "$API/verses/by_chapter/$n?language=${lang.key}&words=true&word_fields=text_uthmani" +
+                    "&translations=${lang.id}&per_page=50&page=$page",
             )
             val verses = res.getJSONArray("verses")
             for (i in 0 until verses.length()) {
@@ -163,7 +188,7 @@ object Quran {
                     w.put(JSONArray().put(word.getString("text_uthmani")).put(if (latin == "null") "" else latin))
                 }
                 val tr = v.getJSONArray("translations").getJSONObject(0).getString("text")
-                ayat.put(JSONObject().put("w", w).put("id", plain(tr)))
+                ayat.put(JSONObject().put("w", w).put(lang.key, plain(tr)))
             }
             page = res.getJSONObject("pagination").optInt("next_page").takeIf { it > 0 }
         }

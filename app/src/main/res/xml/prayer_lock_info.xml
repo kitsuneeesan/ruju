@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Samsung One UI lock screen. Declared the way Samsung's own lock-screen widgets are (e.g. Voice Recorder):
-    a 2x1 "medium" widget whose targetHost includes lock_and_aod, plus samsung.appwidget.monotone.info.
+    a 2x1 widget whose targetHost includes lock_and_aod, plus samsung.appwidget.monotone.info. One UI 9 calls
+    the lock screen's 2x1 slot "small" (Calendar, Voice Recorder) and lists only widgets that offer it;
+    One UI 8 called it "medium", so both are declared.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:targetCellWidth="2" android:targetCellHeight="1"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/w_lock" android:previewLayout="@layout/w_lock"
+    app:initialLayoutSmall="@layout/w_lock" app:monotoneInitialLayoutSmall="@layout/w_lock"
+    app:previewLayoutSmall="@layout/w_lock" app:monotonePreviewLayoutSmall="@layout/w_lock"
     app:initialLayoutMedium="@layout/w_lock" app:monotoneInitialLayoutMedium="@layout/w_lock"
     app:previewLayoutMedium="@layout/w_lock" app:monotonePreviewLayoutMedium="@layout/w_lock"
     app:targetHost="lock_and_aod|cover"
-    app:widgetSize="medium"
+    app:widgetSize="small|medium"
     app:widgetStyle="monotone" />

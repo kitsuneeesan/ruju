@@ -17,6 +17,20 @@ object Hijri {
 
     fun isRamadan(d: LocalDate, offset: Int) = date(d, offset).get(ChronoField.MONTH_OF_YEAR) == 9
 
+    /** The days of Ramadan of Hijri [year], under the user's day [offset], first to last (29 or 30). */
+    fun ramadanDays(year: Int, offset: Int): List<LocalDate> {
+        val first = HijrahDate.of(year, 9, 1)
+        val start = LocalDate.from(first).minusDays(offset.toLong())
+        return List(first.lengthOfMonth()) { start.plusDays(it.toLong()) }
+    }
+
+    /** The latest Ramadan begun by [today] (this one while it runs): its Hijri year and days. */
+    fun lastRamadan(today: LocalDate, offset: Int): Pair<Int, List<LocalDate>> {
+        val year = date(today, offset).get(ChronoField.YEAR)
+        val days = ramadanDays(year, offset)
+        return if (today < days.first()) (year - 1) to ramadanDays(year - 1, offset) else year to days
+    }
+
     /** "8 Ramadan 1448", month names from R.array.hijri_months. */
     fun format(c: Context, d: LocalDate): String {
         val h = date(d, offset(c))

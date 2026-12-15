@@ -14,6 +14,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -65,35 +66,55 @@ object Audio {
         for (i in verses) {
             ensureActive()
             val f = file(c, n, i)
-            if (f.length() == 0L) try {
-                f.parentFile!!.mkdirs()
-                val part = File(f.path + ".part")
-                val http = URL(url(n, i)).openConnection() as HttpURLConnection
-                try {
-                    if (http.responseCode != 200) return@withContext false
-                    http.inputStream.use { inp -> part.outputStream().use { inp.copyTo(it) } }
-                } finally { http.disconnect() }
-                if (!part.renameTo(f)) return@withContext false
-            } catch (_: java.io.IOException) { return@withContext false }
+            if (f.length() == 0L && !fetch(url(n, i), f)) return@withContext false
             onProgress(i)
         }
         true
     }
 
-    fun delete(c: Context, n: Int) { File(c.filesDir, "audio/$RECITER/%03d".format(n)).deleteRecursively() }
+    /** Saves [url] to [f] through a .part file, so a broken download never passes for a saved one; false on any failure. Blocking. */
+    fun fetch(url: String, f: File): Boolean {
+        try {
+            f.parentFile!!.mkdirs()
+            val part = File(f.path + ".part")
+            val http = URL(url).openConnection() as HttpURLConnection
+            try {
+                if (http.responseCode != 200) return false
+                http.inputStream.use { inp -> part.outputStream().use { inp.copyTo(it) } }
+            } finally { http.disconnect() }
+            return part.renameTo(f)
+        } catch (_: java.io.IOException) {
+            return false
+        }
+    }
+
+    fun delete(c: Context, n: Int) {
+        File(c.filesDir, "audio/$RECITER/%03d".format(n)).deleteRecursively()
+        Murottal.onDeleted?.invoke(n)  // a queued surah shows ⇣ again; the one playing stops and says why
+    }
 
     private var player: MediaPlayer? = null
+    /** Told when the verse playing is cut off (by another verse, a screen closing, or the murottal starting). */
+    private var onStop: (() -> Unit)? = null
 
-    fun stop() { player?.release(); player = null }
+    fun stop() {
+        player?.release(); player = null
+        onStop?.also { onStop = null }?.invoke()
+    }
 
-    /** Plays [f] from the start (stopping anything playing); [onDone] runs when it finishes or can't be played. */
-    fun play(f: File, onDone: () -> Unit) {
+    /**
+     * Plays [f] from the start (stopping anything playing); [onDone] runs when it finishes or can't be played, [onStop]
+     * when it is cut off. One sound at a time in the whole app: the murottal pauses for it (and doesn't resume).
+     */
+    fun play(f: File, onDone: () -> Unit, onStop: () -> Unit = {}) {
         stop()
+        Murottal.onVerse?.invoke()
+        this.onStop = onStop
         try {
             player = MediaPlayer().apply {
                 setDataSource(f.path)
-                setOnCompletionListener { onDone() }
-                setOnErrorListener { _, _, _ -> onDone(); true }
+                setOnCompletionListener { this@Audio.onStop = null; onDone() }
+                setOnErrorListener { _, _, _ -> this@Audio.onStop = null; onDone(); true }
                 prepare(); start()
             }
         } catch (_: Exception) { stop(); onDone() }
@@ -117,7 +138,7 @@ class SurahAudio(private val c: Context, private val scope: CoroutineScope, priv
     /** Plays verse [i]; with [chain] it carries on through the following verses, up to verse index [end]. */
     fun play(i: Int, chain: Boolean, end: Int = count - 1) {
         playing = i
-        Audio.play(Audio.file(c, surah, i + 1)) { if (chain && i < end) play(i + 1, true, end) else playing = -1 }
+        Audio.play(Audio.file(c, surah, i + 1), { if (chain && i < end) play(i + 1, true, end) else playing = -1 }, { if (playing == i) playing = -1 })
     }
 
     fun stop() { Audio.stop(); playing = -1 }
@@ -139,40 +160,37 @@ fun rememberSurahAudio(surah: Int, count: Int): SurahAudio {
  * delete (asks first), a thin bar for download or verse progress, and the credit the audio's terms ask for.
  */
 @Composable
-fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier) {
+fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier, onBackground: (() -> Unit)? = null) {
     var confirm by remember { mutableStateOf(false) }
     val busy = a.progress >= 0
     val c = MaterialTheme.colorScheme
-    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = c.secondaryContainer)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledIconButton({ when { !a.ready -> a.download(); a.playing >= 0 -> a.stop(); else -> a.play(0, true) } },
-                    Modifier.size(52.dp), enabled = !busy) {
-                    if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
-                    else Icon(painterResource(when { !a.ready -> R.drawable.ic_download; a.playing >= 0 -> R.drawable.ic_stop; else -> R.drawable.ic_play }),
-                        stringResource(when { !a.ready -> R.string.audio_download; a.playing >= 0 -> R.string.audio_stop; else -> R.string.audio_play_all }))
-                }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(stringResource(if (a.ready) R.string.audio_recitation else R.string.audio_listen), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        when {
-                            a.failed -> stringResource(R.string.audio_failed)
-                            busy -> stringResource(R.string.audio_downloading, a.progress, a.count)
-                            !a.ready -> stringResource(R.string.audio_offline_hint, a.count)
-                            a.playing >= 0 -> stringResource(R.string.audio_playing, a.playing + 1, a.count)
-                            else -> stringResource(R.string.audio_ready, a.count)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (a.failed) c.error else c.onSecondaryContainer.copy(alpha = 0.75f),
-                    )
-                }
-                if (a.ready) IconButton({ confirm = true }) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.audio_delete)) }
+    // Flat and quiet: one row (play or download, a line of status, delete), a hairline of progress, and the credit.
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalIconButton({ when { !a.ready -> a.download(); a.playing >= 0 -> a.stop(); else -> a.play(0, true) } }, Modifier.size(40.dp), enabled = !busy) {
+                if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else Icon(painterResource(when { !a.ready -> R.drawable.ic_download; a.playing >= 0 -> R.drawable.ic_stop; else -> R.drawable.ic_play }),
+                    stringResource(when { !a.ready -> R.string.audio_download; a.playing >= 0 -> R.string.audio_stop; else -> R.string.audio_play_all }), Modifier.size(20.dp))
             }
-            val done = when { busy -> a.progress.toFloat() / a.count; a.playing >= 0 -> (a.playing + 1f) / a.count; else -> null }
-            if (done != null) LinearProgressIndicator({ done }, Modifier.fillMaxWidth().padding(top = 12.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
-                trackColor = c.onSecondaryContainer.copy(alpha = 0.15f), drawStopIndicator = {})
-            Text(Audio.CREDIT, style = MaterialTheme.typography.labelSmall, color = c.onSecondaryContainer.copy(alpha = 0.6f), modifier = Modifier.padding(top = 8.dp))
+            Text(
+                when {
+                    a.failed -> stringResource(R.string.audio_failed)
+                    busy -> stringResource(R.string.audio_downloading, a.progress, a.count)
+                    !a.ready -> stringResource(R.string.audio_offline_hint, a.count)
+                    a.playing >= 0 -> stringResource(R.string.audio_playing, a.playing + 1, a.count)
+                    else -> stringResource(R.string.audio_ready, a.count)
+                },
+                Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodySmall,
+                color = if (a.failed) c.error else c.onSurfaceVariant,
+            )
+            if (onBackground != null) TextButton(onBackground, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+                Text(stringResource(R.string.murottal_background), style = MaterialTheme.typography.labelMedium)
+            }
+            if (a.ready) IconButton({ confirm = true }, Modifier.size(40.dp)) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.audio_delete), Modifier.size(20.dp), tint = c.onSurfaceVariant) }
         }
+        val done = when { busy -> a.progress.toFloat() / a.count; a.playing >= 0 -> (a.playing + 1f) / a.count; else -> null }
+        if (done != null) LinearProgressIndicator({ done }, Modifier.fillMaxWidth().padding(top = 8.dp).height(2.dp), drawStopIndicator = {})
+        Text(Audio.CREDIT, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant.copy(alpha = 0.7f))
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -194,7 +212,7 @@ fun VerseRunSound(n: Int, from: Int, count: Int) {
     var ready by remember(n, from) { mutableStateOf(verses.all { Audio.file(c, n, it).length() > 0 }) }
     var busy by remember(n, from) { mutableStateOf(false) }
     var playing by remember(n, from) { mutableIntStateOf(-1) }
-    fun play(v: Int) { playing = v; Audio.play(Audio.file(c, n, v)) { if (v < verses.last) play(v + 1) else playing = -1 } }
+    fun play(v: Int) { playing = v; Audio.play(Audio.file(c, n, v), { if (v < verses.last) play(v + 1) else playing = -1 }, { if (playing == v) playing = -1 }) }
     LaunchedEffect(n, from) { if (ready) play(verses.first) }
     DisposableEffect(n, from) { onDispose { Audio.stop() } }
     when {

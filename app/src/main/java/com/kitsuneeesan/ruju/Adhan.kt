@@ -38,7 +38,7 @@ object Adhan {
     /** Imsak is a sixth, Ramadan-only reminder: a plain notification with a sound, never the adhan. */
     const val IMSAK = 5
     private const val IMSAK_CHANNEL = "imsak"
-    private val LABELS = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya, R.string.imsak)
+    val LABELS = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya, R.string.imsak)
 
     private fun prefs(c: Context) = c.getSharedPreferences("adhan", Context.MODE_PRIVATE)
 
@@ -116,6 +116,9 @@ object Adhan {
             .setContentText(c.getString(R.string.adhan_text, "%02d:%02d".format(time.hour, time.minute), Shalat.location(c).second))
             .setCategory(Notification.CATEGORY_ALARM)
             .setWhen(at).setShowWhen(true)
+        // A prayer not ticked yet can be ticked from here, as from its reminder.
+        val day = time.toLocalDate().toEpochDay()
+        if (prayer in 0..4 && !PrayerLog.has(PrayerLog.mask(c, day), prayer)) b.addAction(Reminder.prayedAction(c, prayer, day))
         if (playing) {
             val stop = PendingIntent.getService(
                 c, 1, Intent(c, AdhanService::class.java).setAction(AdhanService.STOP), PendingIntent.FLAG_IMMUTABLE,
@@ -156,6 +159,8 @@ object Adhan {
                         if (rang.isAfter(after)) after = rang
                     }
                     scheduleNext(context, after)
+                    // Boot, a new time or time zone, an update: the reminders' alarm has to be set again too.
+                    if (intent.action != FIRE) Reminder.scheduleNext(context)
                 } finally {
                     pending.finish()
                 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -88,7 +89,7 @@ private fun StepCard(number: Int, step: PrayStep) {
                 Text(step.arabic, fontSize = 24.sp, lineHeight = 44.sp, textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
             }
             if (step.read.isNotEmpty()) Text(step.read, fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 8.dp))
-            step.meaning?.let { Text(it.text, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
+            step.meaning?.let { Text(it.tr(LocalContext.current), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
             step.note?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp)) }
         }
     }

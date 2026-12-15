@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.BorderStroke
@@ -123,7 +124,14 @@ private fun SurahList(onPick: (Int) -> Unit) {
             item(key = "pack$p") {
                 val done = pack.count { Hafalan.done(context, it) }
                 Column(Modifier.padding(top = 12.dp)) {
-                    Text(stringResource(R.string.hafalan_pack, p, packs[p]), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    val title = stringResource(R.string.hafalan_pack, p, packs[p])
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        // The whole pack as a murottal queue.
+                        IconButton({ Murottal.play(context, pack, title) }, Modifier.size(40.dp)) {
+                            Icon(painterResource(R.drawable.ic_play), stringResource(R.string.murottal_play_pack), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                     if (notes[p].isNotEmpty()) Text(notes[p], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
                     LinearProgressIndicator({ done.toFloat() / pack.size }, Modifier.fillMaxWidth().padding(top = 10.dp).height(4.dp).clip(RoundedCornerShape(2.dp)), drawStopIndicator = {})
                     Text(stringResource(R.string.hafalan_pack_progress, done, pack.size), style = MaterialTheme.typography.labelMedium,

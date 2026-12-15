@@ -41,6 +41,10 @@ object PrayerLog {
         return m
     }
 
+    /** Tick [prayer] on [day] if it isn't yet (never un-ticks: for the notification's "Prayed" button); returns the mask. */
+    @Synchronized
+    fun mark(c: Context, prayer: Int, day: Long = today()): Int = mask(c, day).let { if (has(it, prayer)) it else toggle(c, prayer, day) }
+
     fun streak(c: Context): Int { val p = prefs(c); return streak(today()) { p.getInt("d$it", 0) } }
     fun best(c: Context) = prefs(c).getInt("best", 0)
 }

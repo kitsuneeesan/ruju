@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +82,10 @@ private class HomeData(
     val progress: Float?,
     /** The next (or running) annual Islamic day. */
     val nextDay: IslamicDays.Occ?,
+    /** Fasts still to make up, and whether anything is recorded yet (the tile says what to do first if not). */
+    val puasaRemaining: Int, val puasaStarted: Boolean,
+    /** The Ramadan whose recap is waiting, and the days to the next Ramadan while fasts are still owed and it is close. */
+    val recapYear: Int?, val beforeDays: Int?,
 )
 
 /** First day of the Ramadan this Hijri year (or the next one, once it has passed), under the user's day offset. */
@@ -114,6 +119,7 @@ private fun load(c: Context): HomeData? {
         else -> null
     }
     val (s, a) = Quran.current(c)
+    val puasa = Puasa.load(c)
     return HomeData(
         Shalat.location(c).second,
         date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) + " · " + Hijri.format(c, date),
@@ -126,17 +132,23 @@ private fun load(c: Context): HomeData? {
             (elapsed.toFloat() / (elapsed + left).coerceAtLeast(1)).coerceIn(0f, 1f)
         } else null,
         IslamicDays.upcoming(date, offset, 400).firstOrNull(),
+        puasa.balance.remaining, puasa.periods.isNotEmpty() || puasa.owed.isNotEmpty() || puasa.done.isNotEmpty(),
+        Puasa.pendingRecap(date, puasa.periods)?.year,
+        Puasa.daysUntilRamadan(date, puasa.periods, offset).takeIf { Puasa.beforeCard(it, puasa.balance.remaining) },
     )
 }
 
 @Composable
-fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: () -> Unit, onIslamicDays: () -> Unit) {
+fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: () -> Unit, onIslamicDays: () -> Unit, onPuasa: (recap: Boolean) -> Unit) {
     val context = LocalContext.current
     var data by remember { mutableStateOf<HomeData?>(null) }
     var failed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
+    // Back from Settings (place, translation) or from another app: load again rather than wait for the next minute.
+    var resumed by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose {} }
     // Refresh now and then on every minute change, so the countdowns stay in step with the clock.
-    LaunchedEffect(retry) {
+    LaunchedEffect(retry, resumed) {
         while (true) {
             val d = withContext(Dispatchers.IO) { runCatching { load(context) }.getOrNull() }
             if (d != null) data = d
@@ -147,9 +159,11 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: ()
     val c = MaterialTheme.colorScheme
     // The prayer checklist lives in prefs; read it here so a tap updates the row, the hero and the streak at once.
     var prayed by remember { mutableIntStateOf(PrayerLog.mask(context)) }
+    // A prayer may have been ticked from its notification in the meantime.
+    LifecycleResumeEffect(Unit) { prayed = PrayerLog.mask(context); onPauseOrDispose {} }
     val prayerStreak = remember(prayed) { PrayerLog.streak(context) }
     val prayerBest = remember(prayed) { PrayerLog.best(context) }
-    fun tick(i: Int) { prayed = PrayerLog.toggle(context, i) }
+    fun tick(i: Int) { prayed = PrayerLog.toggle(context, i); Reminder.changed(context, i) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -238,14 +252,34 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: ()
                 }
             }
         }
-        d.ramadanLine?.let {
-            Tile(Modifier.fillMaxWidth(), onImsakiyah, c.secondaryContainer) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(it, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
-                    Text(stringResource(R.string.home_imsakiyah) + " ›", color = c.primary)
-                }
+        // The review of a Ramadan that is over, and the reminder before the next one while fasts are still to make up.
+        d.recapYear?.let { y ->
+            Tile(Modifier.fillMaxWidth(), { onPuasa(true) }, c.tertiaryContainer) {
+                Text(stringResource(R.string.puasa_recap_card, y), style = MaterialTheme.typography.titleMedium, color = c.onTertiaryContainer)
+                Text(stringResource(R.string.puasa_recap_card_hint) + " ›", style = MaterialTheme.typography.bodySmall, color = c.onTertiaryContainer)
             }
         }
+        d.beforeDays?.let { days ->
+            Tile(Modifier.fillMaxWidth(), { onPuasa(false) }, c.secondaryContainer) {
+                Text(stringResource(R.string.puasa_before_card, days, d.puasaRemaining), style = MaterialTheme.typography.bodyMedium, color = c.onSecondaryContainer)
+            }
+        }
+        // Imsakiyah (in Sha'ban and Ramadan) and the fasting record, side by side; the record alone otherwise.
+        val puasaTile: @Composable (Modifier) -> Unit = { m ->
+            Tile(m, { onPuasa(false) }, c.surfaceContainer) {
+                Text(stringResource(R.string.puasa_title), style = MaterialTheme.typography.titleMedium)
+                Text(when { d.puasaRemaining > 0 -> pluralStringResource(R.plurals.puasa_tile_remaining, d.puasaRemaining, d.puasaRemaining); d.puasaStarted -> stringResource(R.string.puasa_tile_clear); else -> stringResource(R.string.puasa_tile_start) } + " ›",
+                    style = MaterialTheme.typography.bodySmall, color = c.primary)
+            }
+        }
+        val ramadan = d.ramadanLine
+        if (ramadan != null) Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(Modifier.weight(1f).fillMaxHeight(), onImsakiyah, c.secondaryContainer) {
+                Text(ramadan, style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
+                Text(stringResource(R.string.home_imsakiyah) + " ›", style = MaterialTheme.typography.bodySmall, color = c.primary)
+            }
+            puasaTile(Modifier.weight(1f).fillMaxHeight())
+        } else puasaTile(Modifier.fillMaxWidth())
         // Two quiet tiles side by side: Qibla and the streak.
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tile(Modifier.weight(1f).fillMaxHeight(), onQibla) {

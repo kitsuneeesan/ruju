@@ -210,7 +210,7 @@ open class QuranWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.q_dots, "")
                 return v
             }
-            v.setTextViewText(R.id.q_name, "${surah.getString("namaLatin")} · ${surah.getString("arti")}")
+            v.setTextViewText(R.id.q_name, "${surah.getString("namaLatin")} · ${Surahs.all(c)[s - 1].meaning}")
             // Verse area: what's left of the widget around it (padding, header and dots / buttons and meta line).
             // ponytail: 4dp of slack for rounding; tune if a page ever clips.
             // One UI lays its colourful (blurred) widgets out at their real size, so a 4x1 is only ~72dp tall: there the

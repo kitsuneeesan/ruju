@@ -290,6 +290,19 @@ class HafalanTest {
         }
     }
 
+    @Test fun everyBundledVerseHasBothTranslations() {
+        val dir = File("src/main/assets/juzamma")
+        for (n in Hafalan.SURAHS) {
+            val text = File(dir, "$n.json").readText()
+            assertEquals("surah $n id", Quran.COUNTS[n - 1], Regex("\"id\":\"[^\"]").findAll(text).count())
+            assertEquals("surah $n en", Quran.COUNTS[n - 1], Regex("\"en\":\"[^\"]").findAll(text).count())
+        }
+        // And every surah name has its meaning in both languages.
+        val names = File("src/main/assets/surahs.json").readText()
+        assertEquals(114, Regex("\"en\":\"[^\"]").findAll(names).count())
+        assertEquals(114, Regex("\"id\":\"[^\"]").findAll(names).count())
+    }
+
     @Test fun quizQuestionsKnowTheirVerse() {
         val a = listOf(
             Ayah(listOf("alif", "ba", "ta"), "a b t", "one"),

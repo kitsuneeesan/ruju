@@ -8,6 +8,30 @@ class HijaiyahTest {
     private fun l(g: String) = Hijaiyah.LETTERS.first { it.ar == g }
     private val harakat = Regex("[\\sً-ٰٟۖ-ۭ]")
 
+    @Test fun lessonsReadInIndonesianWithoutEnglishLeft() {
+        val english = Regex("\\b(stop|read|reads|the|Throat|Lips|Tongue|Better|Must|Do not|May|twice|start|middle|end|go on|hold|press|counts|echo|dropped)\\b")
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("id"))
+            for ((b, book) in Iqro.BOOKS.withIndex()) for ((n, lesson) in book.lessons.withIndex()) {
+                val shown = Iqro.shown(lesson)
+                for (t in shown.items.flatMap { listOf(it.read, it.note) } + shown.rules)
+                    assertFalse("Iqro ${b + 1} lesson ${n + 1}: $t", english.containsMatchIn(t))
+                // Different texts stay different, so an answer still matches only itself.
+                assertEquals(lesson.items.map { it.read }.toSet().size, shown.items.map { it.read }.toSet().size)
+                assertEquals(lesson.rules.toSet().size, shown.rules.toSet().size)
+                for (i in shown.items) if (shown.rules.isNotEmpty()) assertTrue(i.note in shown.rules)
+            }
+            java.util.Locale.setDefault(java.util.Locale.ENGLISH)
+            assertEquals("Must stop", Iqro.note("Must stop"))  // English stays English
+            // And the check above has something to find: in English, plenty of lesson texts match.
+            val texts = Iqro.BOOKS.flatMap { it.lessons }.map(Iqro::shown).flatMap { l -> l.items.flatMap { listOf(it.read, it.note) } + l.rules }
+            assertTrue(texts.count { english.containsMatchIn(it) } > 50)
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
+
     @Test fun lettersHaveUniqueNamesGlyphsAndSounds() {
         val letters = Hijaiyah.LETTERS
         assertEquals(letters.size, letters.map { it.name }.toSet().size)
@@ -45,6 +69,34 @@ class HijaiyahTest {
                 assertTrue(where, lesson.items.all { it.note in lesson.rules })
             }
         }
+    }
+
+    @Test fun freshLessonsKeepTheirKindWithOtherSyllables() {
+        // Salt 0 is the book itself.
+        for (b in 1..4) Iqro.BOOKS[b - 1].lessons.forEachIndexed { k, lesson ->
+            assertEquals(lesson.items.map { it.ar }, Iqro.fresh(b, k + 1, 0).items.map { it.ar })
+        }
+        var changed = 0
+        var total = 0
+        for (b in 1..6) Iqro.BOOKS[b - 1].lessons.forEachIndexed { k, lesson ->
+            for (salt in listOf(1, 77, -5000)) {
+                val f = Iqro.fresh(b, k + 1, salt)
+                val where = "Iqro $b lesson ${k + 1} salt $salt"
+                assertTrue(where, f.items.size >= 4)
+                assertEquals(where, f.items.size, f.items.map { it.ar }.toSet().size)
+                assertEquals(where, f.items.size, f.items.map { it.read }.toSet().size)
+                assertEquals(where, lesson.rules, f.rules)
+                if (f.rules.isNotEmpty()) assertTrue(where, f.items.all { it.note in f.rules })
+                // Only what the book teaches: Iqro 1–2 fathah only, Iqro 3 no tanwin.
+                val signs = f.items.joinToString("") { it.ar }
+                if (b <= 2) assertTrue(where, signs.none { it in "ًٌٍِْ" + "ُ" })
+                if (b == 3) assertTrue(where, signs.none { it in "ًٌٍ" })
+                if (b <= 4) { total++; if (f.items.map { it.ar }.toSet() != lesson.items.map { it.ar }.toSet()) changed++ }
+                // The quiz over it is sound too.
+                for (q in Hijaiyah.questions(f, Random(salt))) assertTrue(where, q.answer in q.options && q.options.toSet().size == q.options.size)
+            }
+        }
+        assertTrue("$changed of $total generated lessons changed", changed >= total * 9 / 10)
     }
 
     @Test fun booksOnlyUseWhatTheyTeach() {
