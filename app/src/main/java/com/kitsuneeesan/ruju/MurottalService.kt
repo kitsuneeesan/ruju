@@ -62,6 +62,8 @@ class MurottalService : MediaSessionService() {
     /** The verse it waits to download before going on, and whether to play it then. */
     private var waiting: Pos? = null
     private var waitingPlay = false
+    private var waitingFraction = 0f
+    private var pendingSeekFraction: Float? = null
     private var focus: AudioFocusRequest? = null
     private var fading = false
 
@@ -95,10 +97,10 @@ class MurottalService : MediaSessionService() {
     private fun posOf(item: MediaItem?) = item?.mediaId?.split(":")?.takeIf { it.size == 3 }?.let { Pos(it[0].toInt(), it[2].toInt()) }
 
     /** Plays (or with [play] false, cues up) from [p]: the verses there are go to the player, the rest are fetched. */
-    fun go(p: Pos, play: Boolean) {
+    fun go(p: Pos, play: Boolean, fraction: Float = 0f) {
         if (Murottal.queue.isEmpty()) return
         if (play) Audio.stop()
-        Murottal.pos = p; Murottal.message = null
+        Murottal.pos = p; Murottal.audioProgress = fraction.coerceIn(0f, 1f); Murottal.message = null
         Murottal.save(this)
         val next = upcoming(p)
         wanted.clear()
@@ -106,11 +108,12 @@ class MurottalService : MediaSessionService() {
         val ready = next.takeWhile(::ready)
         if (ready.isEmpty()) {
             exo.stop(); exo.clearMediaItems()
-            waiting = p; waitingPlay = play
+            waiting = p; waitingPlay = play; waitingFraction = fraction.coerceIn(0f, 1f)
             Murottal.loading = play; Murottal.playing = play
             return
         }
         waiting = null
+        pendingSeekFraction = fraction.coerceIn(0f, 1f).takeIf { it > 0f }
         Murottal.loading = false
         exo.setMediaItems(ready.map(::item))
         exo.prepare()
@@ -142,7 +145,7 @@ class MurottalService : MediaSessionService() {
     fun prev() {
         val played = if (exo.mediaItemCount > 0) exo.currentPosition else 0
         val p = MurottalQueue.back(Murottal.queue, Murottal.pos, played, basmala(), ::count, ::playable)
-        if (p == Murottal.pos && exo.mediaItemCount > 0) exo.seekTo(0) else go(p, exoPlaying())
+        if (p == Murottal.pos && exo.mediaItemCount > 0) { Murottal.audioProgress = 0f; exo.seekTo(0) } else go(p, exoPlaying())
     }
 
     fun nextSurah() {
@@ -184,7 +187,7 @@ class MurottalService : MediaSessionService() {
     private fun fetched(k: Pair<Int, Int>, ok: Boolean) {
         val w = waiting
         if (w != null && Murottal.queue.isNotEmpty() && key(w) == k) {
-            if (ok) go(w, waitingPlay)
+            if (ok) go(w, waitingPlay, waitingFraction)
             else if (waitingPlay) {
                 waiting = null; Murottal.loading = false; Murottal.playing = false
                 Murottal.message = blocked()
@@ -264,10 +267,14 @@ class MurottalService : MediaSessionService() {
     private val ticker = object : Runnable {
         override fun run() {
             if (!exo.isPlaying) return
+            val duration = exo.duration
+            Murottal.audioProgress = if (duration > 0 && duration != C.TIME_UNSET) {
+                (exo.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
+            } else 0f
             if (Murottal.timerSurahEnd && Murottal.surah > 0 && Murottal.pos.ayah == count(Murottal.surah) &&
                 exo.duration != C.TIME_UNSET && exo.duration - exo.currentPosition < FADE_MS
             ) fade()
-            main.postDelayed(this, 500)
+            main.postDelayed(this, 100)
         }
     }
 
@@ -298,6 +305,7 @@ class MurottalService : MediaSessionService() {
             val p = posOf(mediaItem) ?: return
             val before = Murottal.pos
             Murottal.pos = p
+            Murottal.audioProgress = 0f
             Murottal.save(this@MurottalService)
             // Sleep timer at the end of the surah: the surah just ended, so stop here (at the next one's start).
             if (Murottal.timerSurahEnd && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && Murottal.queue.getOrNull(before.index)?.let { before.ayah == count(it) } == true) {
@@ -311,6 +319,15 @@ class MurottalService : MediaSessionService() {
         }
 
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_READY) {
+                pendingSeekFraction?.let { fraction ->
+                    val duration = exo.duration
+                    if (duration > 0 && duration != C.TIME_UNSET) {
+                        pendingSeekFraction = null
+                        exo.seekTo(0, (duration * fraction).toLong().coerceIn(0L, duration))
+                    }
+                }
+            }
             if (state != Player.STATE_ENDED) return
             // The player ran out: the next verse isn't on the phone yet (wait for it), or the queue is done.
             nextOf(Murottal.pos)?.let { go(it, true) } ?: exo.pause()

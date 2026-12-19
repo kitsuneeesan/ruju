@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ruju · Kiblat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070F}
+a{color:#F2D9A6}a:hover{color:#FFF1D6}
+@keyframes settle{0%{transform:rotate(-38deg)}60%{transform:rotate(6deg)}80%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
+.needle{transform-origin:150px 150px;animation:settle 1.8s cubic-bezier(.3,.7,.3,1) .3s backwards}
+@keyframes breathe{0%,100%{opacity:.14}50%{opacity:.32}}
+.breathe{animation:breathe 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.needle,.breathe{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #05070F; color: #E9ECF5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif">
+
+<svg aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0" fill="#FFFFFF">
+<circle cx="40" cy="160" r="0.8" opacity="0.5"/><circle cx="350" cy="120" r="1" opacity="0.6"/><circle cx="370" cy="560" r="0.7" opacity="0.4"/><circle cx="24" cy="600" r="0.9" opacity="0.35"/><circle cx="200" cy="790" r="0.8" opacity="0.3"/><circle cx="90" cy="70" r="0.7" opacity="0.4"/>
+</svg>
+
+<div style="position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 16px 24px 28px; box-sizing: border-box">
+
+<div style="width: 100%; display: flex; align-items: center; gap: 4px">
+<a href="Main.dc.html" aria-label="Kembali" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #AEB6CC"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<span style="font-size: 16px; font-weight: 500">Kiblat</span>
+</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; margin-top: 28px">
+<span style="font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #8C95AD">Arah kiblat</span>
+<span style="font-size: 56px; font-weight: 300; letter-spacing: -0.02em; margin-top: 2px">295°</span>
+<span style="font-size: 13px; color: #AEB6CC">Kota Jakarta · ±7.900 km ke Makkah</span>
+</div>
+
+<svg role="img" aria-label="Kompas: arah kiblat 15 derajat ke kanan dari arah ponsel" width="300" height="300" viewBox="0 0 300 300" style="margin-top: 30px; overflow: visible" font-family="Plus Jakarta Sans, system-ui, sans-serif">
+<circle cx="150" cy="150" r="140" fill="none" stroke="rgba(255,255,255,0.05)"/>
+<circle cx="150" cy="150" r="130" fill="rgba(255,255,255,0.015)" stroke="rgba(255,255,255,0.08)"/>
+<path d="M278.0 127.4L262.3 130.2 M279.5 138.7L271.5 139.4 M280.0 150.0L272.0 150.0 M279.5 161.3L271.5 160.6 M278.0 172.6L270.1 171.2 M275.6 183.6L267.8 181.6 M272.2 194.5L257.1 189.0 M267.8 204.9L260.6 201.6 M262.6 215.0L255.7 211.0 M256.5 224.6L249.9 220.0 M249.6 233.6L243.5 228.4 M241.9 241.9L236.3 236.3 M233.6 249.6L223.3 237.3 M224.6 256.5L220.0 249.9 M215.0 262.6L211.0 255.7 M204.9 267.8L201.6 260.6 M194.5 272.2L191.7 264.6 M183.6 275.6L181.6 267.8 M172.6 278.0L169.8 262.3 M161.3 279.5L160.6 271.5 M150.0 280.0L150.0 272.0 M138.7 279.5L139.4 271.5 M127.4 278.0L128.8 270.1 M116.4 275.6L118.4 267.8 M105.5 272.2L111.0 257.1 M95.1 267.8L98.4 260.6 M85.0 262.6L89.0 255.7 M75.4 256.5L80.0 249.9 M66.4 249.6L71.6 243.5 M58.1 241.9L63.7 236.3 M50.4 233.6L62.7 223.3 M43.5 224.6L50.1 220.0 M37.4 215.0L44.3 211.0 M32.2 204.9L39.4 201.6 M27.8 194.5L35.4 191.7 M24.4 183.6L32.2 181.6 M22.0 172.6L37.7 169.8 M20.5 161.3L28.5 160.6 M20.0 150.0L28.0 150.0 M20.5 138.7L28.5 139.4 M22.0 127.4L29.9 128.8 M24.4 116.4L32.2 118.4 M27.8 105.5L42.9 111.0 M32.2 95.1L39.4 98.4 M37.4 85.0L44.3 89.0 M43.5 75.4L50.1 80.0 M50.4 66.4L56.5 71.6 M58.1 58.1L63.7 63.7 M66.4 50.4L76.7 62.7 M75.4 43.5L80.0 50.1 M85.0 37.4L89.0 44.3 M95.1 32.2L98.4 39.4 M105.5 27.8L108.3 35.4 M116.4 24.4L118.4 32.2 M127.4 22.0L130.2 37.7 M138.7 20.5L139.4 28.5 M150.0 20.0L150.0 28.0 M161.3 20.5L160.6 28.5 M172.6 22.0L171.2 29.9 M183.6 24.4L181.6 32.2 M194.5 27.8L189.0 42.9 M204.9 32.2L201.6 39.4 M215.0 37.4L211.0 44.3 M224.6 43.5L220.0 50.1 M233.6 50.4L228.4 56.5 M241.9 58.1L236.3 63.7 M249.6 66.4L237.3 76.7 M256.5 75.4L249.9 80.0 M262.6 85.0L255.7 89.0 M267.8 95.1L260.6 98.4 M272.2 105.5L264.6 108.3 M275.6 116.4L267.8 118.4" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+<g font-size="13" fill="#8C95AD" text-anchor="middle"><text x="248.5" y="136.6" fill="#E9ECF5" font-weight="600">U</text><text x="167.4" y="252.5">T</text><text x="51.5" y="171.4">S</text><text x="132.6" y="55.5">B</text></g>
+<line x1="150" y1="150" x2="150" y2="34" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="2 4"/>
+<path d="M150 6 l-5 9 h10 z" fill="#AEB6CC"/>
+<g class="needle">
+<line x1="150" y1="150" x2="183.1" y2="26.4" stroke="{{accent}}" stroke-width="1.5"/>
+<circle class="breathe" cx="186.8" cy="12.8" r="12" fill="{{accent}}" opacity="0.14"/>
+<rect x="181.8" y="7.8" width="10" height="10" rx="1.5" fill="{{accent}}" transform="rotate(15 186.8 12.8)"/>
+<path d="M150 150 L150 60 A90 90 0 0 1 173.3 63.1 Z" fill="{{accent}}" opacity="0.1"/>
+</g>
+<circle cx="150" cy="150" r="5" fill="#05070F" stroke="{{accent}}" stroke-width="1.5"/>
+</svg>
+
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 30px; height: 40px; padding: 0 18px; border-radius: 20px; background: rgba(242,217,166,0.07); border: 1px solid rgba(242,217,166,0.2)">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.5" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg>
+<span style="font-size: 13px">Putar 15° ke kanan</span>
+</div>
+
+<div style="flex: 1"></div>
+
+<div style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; box-sizing: border-box; border-radius: 18px; border: 1px solid rgba(255,255,255,0.06)">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px">Akurasi kompas baik</span><span style="font-size: 11px; color: #8C95AD">Jauhkan dari magnet dan logam</span></div>
+<button style="height: 44px; padding: 0 4px; border: none; background: transparent; font-family: inherit; font-size: 12px; color: {{accent}}; cursor: pointer">Kalibrasi</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F2D9A6","options":["#F2D9A6","#A9C3F0","#B8E3D0"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#F2D9A6' };
+}
+}
+</script>
+</body>
+</html>

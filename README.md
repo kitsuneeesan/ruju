@@ -11,7 +11,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.8.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
+[![Version](https://img.shields.io/badge/version-0.9.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
@@ -81,7 +81,7 @@
 #### Quran Reader
 - **All 114 surahs in the app,** with search, a "continue reading" card and a ✓ on every surah saved offline. Each is Arabic, transliteration and translation, with A−/A+ for the Arabic size and a bismillah header.
 - **Translation in Indonesian or English.** Kementerian Agama or Saheeh International, following the app's language unless you pick one in Settings. The same choice sets the meanings of surah names and of the prayer guide and dzikir.
-- **Murottal player.** Play the whole Quran, Juz Amma, a memorisation pack, a range of surahs or one surah (hold it for *Play next* / *Add to queue*). Verse by verse with the basmala before each surah, it keeps playing with the screen off, from the notification, the lock screen and headset buttons: tap ⏮/⏭ for a verse, hold for a surah; repeat, shuffle, a sleep timer. It uses the same downloaded verses as the reader and Juz Amma, fetching the next ones as it plays, and can download a whole queue (optionally over Wi-Fi only). A mini player sits above the tabs and picks up where you stopped.
+- **Murottal player.** Play the whole Quran, Juz Amma, a memorisation pack, a range of surahs or one surah (hold it for *Play next* / *Add to queue*). Verse by verse with the basmala before each surah, it keeps playing with the screen off, from the notification, the lock screen and headset buttons: tap ⏮/⏭ for a verse, hold for a surah; repeat, shuffle, a sleep timer. It uses the same downloaded verses as the reader and Juz Amma, fetching the next ones as it plays (optionally over Wi-Fi only). The sleep timer sits at the top of the player. A mini player sits above the tabs and picks up where you stopped.
 - **Pick up where you left off.** Your last verse is remembered, and tapping a Quran widget opens the app at that verse.
 
 #### Learn to Read
@@ -89,6 +89,12 @@
 - **Read the sound, not the letter name,** the way Iqro is taught. Each lesson runs: swipe the cards → pick the letter → yes/no → drag & drop → a short quiz. Pass the quiz (4 of 5) to finish the lesson; lessons and books open one after another. A quiz taken again asks new syllables of the same kind, so it can't be learnt by heart.
 - **Made for beginners.** Iqro 1–4 are generated syllables and words; Iqro 5–6 use real Quran words, hand-picked. Notes and waqaf signs read in Indonesian when the app does.
 - **A helper, not a teacher.** Learning to recite the Qur'an must be done with a teacher who listens to you and corrects you; the app is for review between lessons.
+
+#### Quran Reading Target
+- **Pick what to read and by when:** the whole Quran (khatam), a range of surahs or one juz, and a number of days from 1 to 365 (presets for a week, a month, three months and a year). Ruju works out how many surahs a day that comes to.
+- **A card on Home** with the range, days left, a progress bar, the pace you need and the surah to read next. Tap it to mark a surah as read or to change the target.
+- **A widget in five looks,** not one layout squeezed: a 2x1 percentage, a 4x1 row, a 2x2 stack, a 4x2 card and a large 4x3 panel with three figures (read, per day, days left).
+- Juz are matched to whole surahs, not to the exact verse.
 
 #### Juz Amma (memorisation)
 - **Al-Fatihah and all 37 surahs of Juz Amma, in five packs** in the suggested order: Al-Fatihah first (it is recited in every rak'ah), then very short, short, medium and long surahs. Every pack is open and shows how many of its surahs you've memorised.
@@ -111,8 +117,10 @@
 - **Works offline.** Each surah is saved on the phone after its first download. You can save all 114 at once from the widget settings.
 
 #### Look & Feel
+- **A calm night sky.** The app is a quiet dark-blue night palette with pale blue and gold accents and a few twinkling stars behind each screen. Home draws the day's sun path from Fajr to Isha and shows the moon's phase for the Hijri date; Learn turns the Juz Amma pack you are memorising into a constellation. Animations play once as a screen opens and are skipped when the phone's animations are turned off. With the phone in light mode it turns to a soft dawn palette instead. The colours are fixed, not taken from your wallpaper.
+- **A floating dock** with Home, Quran and Learn, and a mini player above it while the murottal plays. It hides on full-screen pages such as the reader, the compass and the fasting record.
 - **Frosted glass, the One UI way.** On Samsung One UI 7+, the launcher blurs the wallpaper behind the widgets, just like its own. Four opacity levels, from see-through to solid. On other launchers it's a tinted glass panel.
-- **Your colours.** Light or dark with the system theme; on Android 12+ the accent follows your wallpaper palette (Material You).
+- **Light or dark with the system theme.** The widgets follow it too; on Android 12+ their accent follows your wallpaper palette (Material You).
 - **Speaks your language.** English, or Indonesian when the phone is set to Indonesian.
 - **Settings where you expect them.** Long-press a widget → Settings, or Home → Widget settings in the app.
 - **Automatic location** from the phone, matched to the API's regency/city list. A manual picker is available too.
@@ -174,6 +182,7 @@ Sideloading requires enabling "Install unknown apps" for whichever app you open 
    | Quran Verse | 4x2 | Today's verse |
    | Quran Verse · Row | 4x1 | Today's verse, one line at a time |
    | Random Verse | 4x2 | A verse picked at random, new every 3 hours |
+   | Quran Reading Target | 4x2 | Your target's progress, days left and the next surah; from 2x1 up to 4x3, each size with its own look |
 
    Resize a prayer widget to 3x2 for the analog clock, or to 2x3 for the tall list.
 3. In the settings screen that opens, allow location (or turn off *Automatic location* and pick your province/city), then tap **Done**. The Quran widgets open a background picker instead.
@@ -209,7 +218,7 @@ Widget layouts are generated from `tools/gen_widgets.py`; edit it and run `pytho
 The Quran widget's preset pictures come from `tools/gen_backgrounds.py` (needs Pillow). The surah list in `assets/surahs.json` comes from `tools/gen_surahs.py`, which reads quran.com's chapters responses saved in `tools/quran_chapters.json` (English) and `tools/quran_chapters_id.json` (Indonesian meanings).
 Al-Fatihah and Juz Amma ship in `assets/juzamma/`, generated by `tools/gen_juzamma.py` (`python3 tools/gen_juzamma.py 1 112` regenerates just those surahs); the memorisation packs are `Hafalan.PACKS`.
 The Iqro lessons are in `Iqro.kt` (generators for books 1–4, written-out Quran words for 5–6) and their logic in `Hijaiyah.kt`.
-Colours live in `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark); `values-v31` / `values-night-v31` take the accent from Material You.
+The app's colours and type live in `Theme.kt` (`RujuColors`, the night and dawn schemes, the starfield). The widgets take theirs from `res/values/colors.xml` (light) and `res/values-night/colors.xml` (dark); `values-v31` / `values-night-v31` take the accent from Material You. The design brief and mock-ups are in `docs/design/`. The reading-target widget's layouts are the `w_baca*.xml` files, picked by size in `BacaWidget.kt`.
 
 **Adhan recordings** are not in the repository. For a personal build, put `adhan.mp3` and `adhan_fajr.mp3` in `app/src/main/res/raw/` (gitignored). Without them the adhan is a plain notification.
 

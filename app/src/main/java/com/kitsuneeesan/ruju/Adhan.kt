@@ -39,6 +39,10 @@ object Adhan {
     const val IMSAK = 5
     private const val IMSAK_CHANNEL = "imsak"
     val LABELS = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya, R.string.imsak)
+    private val ICONS = intArrayOf(R.drawable.ic_subuh, R.drawable.ic_dzuhur, R.drawable.ic_ashar, R.drawable.ic_maghrib, R.drawable.ic_isya)
+
+    /** Imsak uses the dawn icon. */
+    fun notificationIcon(prayer: Int) = ICONS.getOrNull(prayer) ?: R.drawable.ic_subuh
 
     private fun prefs(c: Context) = c.getSharedPreferences("adhan", Context.MODE_PRIVATE)
 
@@ -110,7 +114,7 @@ object Adhan {
         ensureChannel(c)
         val time = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
         val b = Notification.Builder(c, if (prayer == IMSAK) IMSAK_CHANNEL else CHANNEL)
-            .setSmallIcon(R.drawable.ic_mosque)
+            .setSmallIcon(notificationIcon(prayer))
             .setContentTitle(if (prayer == IMSAK) c.getString(R.string.imsak_title, "%02d:%02d".format(time.hour, time.minute))
                 else c.getString(R.string.adhan_title, c.getString(LABELS[prayer])))
             .setContentText(c.getString(R.string.adhan_text, "%02d:%02d".format(time.hour, time.minute), Shalat.location(c).second))

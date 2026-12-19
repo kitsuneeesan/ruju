@@ -16,7 +16,7 @@ class Bi(val en: String, val id: String) {
 private fun bi(en: String, id: String) = Bi(en, id)
 
 /** The stick figure drawn beside a step. */
-enum class Pose { STAND, RAISE, HEART, DROP, RUKU, ITIDAL, SUJUD, SIT, SIT_FINGER, SALAM }
+enum class Pose { STAND, RAISE, HEART, DROP, RUKU, ITIDAL, DUA, SUJUD, SIT, SIT_FINGER, SALAM, W_HANDS, W_MOUTH, W_FACE, W_ARMS, W_HEAD, W_FEET, W_ORDER }
 
 /** One step of a guide: what to do ([title], [note]) and what to say ([arabic], [read], [meaning]). */
 class PrayStep(val pose: Pose, val title: Bi, val arabic: String = "", val read: String = "", val meaning: Bi? = null, val note: Bi? = null)
@@ -63,26 +63,26 @@ object Prayer {
                 bi("I intend to perform wudhu to remove minor impurity, as an obligation for Allah Ta'ala.", "Aku berniat berwudhu untuk menghilangkan hadas kecil, fardhu karena Allah Ta'ala."),
                 bi("The intention is in the heart; saying it aloud helps. It is an obligation (fard) at the moment you first wash the face.",
                     "Niat ada di dalam hati; melafalkannya membantu. Niat wajib (fardhu) saat pertama membasuh wajah.")),
-            PrayStep(Pose.DROP, bi("Begin with Bismillah", "Mulai dengan Bismillah"), "بِسْمِ اللّٰهِ", "bismillaah", bi("In the name of Allah.", "Dengan nama Allah."), bi("Sunnah.", "Sunnah.")),
-            PrayStep(Pose.DROP, bi("Wash both hands", "Basuh kedua telapak tangan"),
+            PrayStep(Pose.HEART, bi("Begin with Bismillah", "Mulai dengan Bismillah"), "بِسْمِ اللّٰهِ", "bismillaah", bi("In the name of Allah.", "Dengan nama Allah."), bi("Sunnah.", "Sunnah.")),
+            PrayStep(Pose.W_HANDS, bi("Wash both hands", "Basuh kedua telapak tangan"),
                 note = bi("Up to the wrists, three times (sunnah).", "Sampai pergelangan, tiga kali (sunnah).")),
-            PrayStep(Pose.DROP, bi("Rinse mouth and nose", "Berkumur dan membersihkan hidung"),
+            PrayStep(Pose.W_MOUTH, bi("Rinse mouth and nose", "Berkumur dan membersihkan hidung"),
                 note = bi("Rinse the mouth three times, then sniff water into the nose and blow it out, three times (sunnah).",
                     "Berkumur tiga kali, lalu menghirup air ke hidung dan mengeluarkannya, tiga kali (sunnah).")),
-            PrayStep(Pose.DROP, bi("Wash the face", "Basuh wajah"),
+            PrayStep(Pose.W_FACE, bi("Wash the face", "Basuh wajah"),
                 note = bi("From the hairline to the chin and from ear to ear, three times. Make the intention in your heart with the first wash (fard).",
                     "Dari batas rambut sampai dagu dan dari telinga ke telinga, tiga kali. Berniat di hati pada basuhan pertama (fardhu).")),
-            PrayStep(Pose.DROP, bi("Wash the arms", "Basuh kedua tangan"),
+            PrayStep(Pose.W_ARMS, bi("Wash the arms", "Basuh kedua tangan"),
                 note = bi("Right, then left, up to and including the elbows, three times (fard).", "Kanan lalu kiri, sampai siku (termasuk siku), tiga kali (fardhu).")),
-            PrayStep(Pose.DROP, bi("Wipe the head", "Usap kepala"),
+            PrayStep(Pose.W_HEAD, bi("Wipe the head", "Usap kepala"),
                 note = bi("Wipe at least part of the head with wet hands (fard). The sunnah is to wipe the whole head, once, then the ears.",
                     "Usap sebagian kepala dengan tangan basah (fardhu). Sunnahnya mengusap seluruh kepala, sekali, lalu kedua telinga.")),
-            PrayStep(Pose.DROP, bi("Wash the feet", "Basuh kedua kaki"),
+            PrayStep(Pose.W_FEET, bi("Wash the feet", "Basuh kedua kaki"),
                 note = bi("Right, then left, up to and including the ankles, three times; rub between the toes (fard).",
                     "Kanan lalu kiri, sampai mata kaki (termasuk mata kaki), tiga kali; sela-sela jari digosok (fardhu).")),
-            PrayStep(Pose.DROP, bi("In order", "Berurutan (tertib)"),
+            PrayStep(Pose.W_ORDER, bi("In order", "Berurutan (tertib)"),
                 note = bi("Do the steps in the order above, one after another without a long pause (fard).", "Lakukan langkah-langkah di atas berurutan tanpa jeda lama (fardhu).")),
-            PrayStep(Pose.RAISE, bi("Du'a after wudhu", "Doa setelah wudhu"),
+            PrayStep(Pose.DUA, bi("Du'a after wudhu", "Doa setelah wudhu"),
                 "أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ. اَللّٰهُمَّ اجْعَلْنِيْ مِنَ التَّوَّابِيْنَ وَاجْعَلْنِيْ مِنَ الْمُتَطَهِّرِيْنَ",
                 "asyhadu al laa ilaaha illallaahu wahdahu laa syariika lah, wa asyhadu anna muhammadan 'abduhu wa rasuuluh. Allaahummaj'alnii minat tawwaabiina waj'alnii minal mutathahhiriin",
                 bi("I bear witness that there is no god but Allah alone, with no partner, and I bear witness that Muhammad is His servant and Messenger. O Allah, make me among those who repent and among those who purify themselves.",
@@ -107,14 +107,14 @@ object Prayer {
         else -> bi("Recite quietly.", "Dibaca pelan (sirr).")
     }
 
-    private fun fatihah(prayer: Int, rakah: Int) = PrayStep(Pose.STAND, bi("Al-Fatihah", "Al-Fatihah"), FATIHAH.joinToString("\n"),
+    private fun fatihah(prayer: Int, rakah: Int) = PrayStep(Pose.HEART, bi("Al-Fatihah", "Al-Fatihah"), FATIHAH.joinToString("\n"),
         "bismillaahir rahmaanir rahiim\nalhamdu lillaahi rabbil 'aalamiin\nar rahmaanir rahiim\nmaaliki yaumid diin\niyyaaka na'budu wa iyyaaka nasta'iin\nihdinash shiraathal mustaqiim\n" +
             "shiraathal ladziina an'amta 'alaihim ghairil maghdhuubi 'alaihim wa lad dhaalliin",
         bi("In the name of Allah, the Most Gracious, the Most Merciful.\nAll praise is for Allah, Lord of the worlds,\nthe Most Gracious, the Most Merciful,\nMaster of the Day of Judgment.\nYou alone we worship and You alone we ask for help.\nGuide us to the straight path,\nthe path of those You have blessed, not of those who earned anger nor of those who went astray.",
             "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.\nSegala puji bagi Allah, Tuhan semesta alam,\nYang Maha Pengasih, Maha Penyayang,\nPemilik hari pembalasan.\nHanya kepada-Mu kami menyembah dan hanya kepada-Mu kami memohon pertolongan.\nTunjukilah kami jalan yang lurus,\n(yaitu) jalan orang-orang yang telah Engkau beri nikmat, bukan (jalan) mereka yang dimurkai, dan bukan (pula jalan) mereka yang sesat."),
         bi("Obligatory in every rak'ah, with the Bismillah as its first verse (Shafi'i). ", "Wajib di setiap rakaat, dengan Bismillah sebagai ayat pertama (mazhab Syafi'i). ").let { Bi(it.en + recitation(prayer, rakah).en, it.id + recitation(prayer, rakah).id) })
 
-    private fun surah(prayer: Int) = PrayStep(Pose.STAND, bi("A short surah", "Surah pendek"), IKHLAS.joinToString("\n"),
+    private fun surah(prayer: Int) = PrayStep(Pose.HEART, bi("A short surah", "Surah pendek"), IKHLAS.joinToString("\n"),
         "qul huwallaahu ahad\nallaahush shamad\nlam yalid wa lam yuulad\nwa lam yakul lahuu kufuwan ahad",
         bi("Say: He is Allah, the One.\nAllah, the Eternal Refuge.\nHe neither begets nor is born,\nnor is there anyone equal to Him.",
             "Katakanlah (Muhammad), Dialah Allah, Yang Maha Esa.\nAllah tempat meminta segala sesuatu.\n(Allah) tidak beranak dan tidak pula diperanakkan,\ndan tidak ada sesuatu yang setara dengan Dia."),
@@ -134,7 +134,7 @@ object Prayer {
         bi("Rise saying the first line, hands raised to the shoulders. Stand upright and still, then say the second line.",
             "Bangun sambil membaca kalimat pertama, kedua tangan diangkat setinggi bahu. Berdiri tegak dan tenang, lalu baca kalimat kedua."))
 
-    private val QUNUT = PrayStep(Pose.ITIDAL, bi("Qunut (Fajr only)", "Qunut (khusus Subuh)"),
+    private val QUNUT = PrayStep(Pose.DUA, bi("Qunut (Fajr only)", "Qunut (khusus Subuh)"),
         "اَللّٰهُمَّ اهْدِنِيْ فِيْمَنْ هَدَيْتَ، وَعَافِنِيْ فِيْمَنْ عَافَيْتَ، وَتَوَلَّنِيْ فِيْمَنْ تَوَلَّيْتَ، وَبَارِكْ لِيْ فِيْمَا أَعْطَيْتَ، وَقِنِيْ شَرَّ مَا قَضَيْتَ، " +
             "فَإِنَّكَ تَقْضِيْ وَلَا يُقْضٰى عَلَيْكَ، وَإِنَّهُ لَا يَذِلُّ مَنْ وَالَيْتَ، تَبَارَكْتَ رَبَّنَا وَتَعَالَيْتَ، فَلَكَ الْحَمْدُ عَلٰى مَا قَضَيْتَ، " +
             "أَسْتَغْفِرُكَ وَأَتُوْبُ إِلَيْكَ، وَصَلَّى اللّٰهُ عَلٰى سَيِّدِنَا مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلٰى آلِهِ وَصَحْبِهِ وَسَلَّمَ",
@@ -194,7 +194,7 @@ object Prayer {
         bi("I seek forgiveness from Allah.\nGlory be to Allah.\nAll praise is for Allah.\nAllah is the Greatest.", "Aku memohon ampun kepada Allah.\nMaha Suci Allah.\nSegala puji bagi Allah.\nAllah Maha Besar."),
         bi("Optional (sunnah): remembrance and a du'a of your own. The full sequence is in \"Dzikir after prayer\".", "Opsional (sunnah): berzikir dan berdoa. Urutan lengkapnya ada di \"Dzikir setelah sholat\"."))
 
-    private fun stand(rakah: Int, raise: Boolean) = PrayStep(if (raise) Pose.RAISE else Pose.STAND,
+    private fun stand(rakah: Int, raise: Boolean) = PrayStep(if (raise) Pose.RAISE else Pose.HEART,
         bi(if (raise) "Stand up for rak'ah $rakah" else "Stand up for rak'ah $rakah", "Berdiri untuk rakaat ke-$rakah"),
         "اَللّٰهُ أَكْبَرُ", "Allaahu akbar", bi("Allah is the Greatest.", "Allah Maha Besar."),
         bi(if (raise) "Say it while standing, hands raised to the shoulders, then fold the hands on the chest as before." else "Say it while standing up, then fold the hands on the chest as before.",
@@ -292,19 +292,19 @@ object Prayer {
             PrayStep(Pose.RAISE, bi("Takbiratul ihram", "Takbiratul ihram"), "اَللّٰهُ أَكْبَرُ", "Allaahu akbar", bi("Allah is the Greatest.", "Allah Maha Besar."),
                 bi("Raise both hands until the thumbs are level with the earlobes, palms facing the qiblah. Then place the right hand over the left, below the chest and above the navel. Look at the place of prostration.",
                     "Angkat kedua tangan sampai ibu jari sejajar daun telinga, telapak menghadap kiblat. Lalu letakkan tangan kanan di atas tangan kiri, di bawah dada dan di atas pusar. Pandangan ke tempat sujud.")),
-            PrayStep(Pose.STAND, bi("Du'a iftitah", "Doa iftitah"),
+            PrayStep(Pose.HEART, bi("Du'a iftitah", "Doa iftitah"),
                 "اللهُ اَكْبَرُ كَبِرًا وَالْحَمْدُ لِلهِ كَثِيْرًا وَسُبْحَانَ اللهِ بُكْرَةً وَاَصِيْلًا\nاِنِّى وَجَّهْتُ وَجْهِيَ لِلَّذِيْ فَطَرَ السَّمَاوَاتِ وَالْاَرْضَ حَنِيْفًا مُسْلِمًا وَمَا اَنَا مِنَ الْمُشْرِكِيْنَ\nاِنَّ صَلَاتِيْ وَنُسُكِيْ وَمَحْيَايَ وَمَمَاتِيْ لِلهِ رَبِّ الْعَالَمِيْنَ\nلَا شَرِيْكَ لَهُ وَبِذٰلِكَ اُمِرْتُ وَاَنَا مِنَ الْمُسْلِمِيْنَ",
                 "Allaahu akbar kabiiraa walhamdu lillaahi katsiiraa, wa subhaanallaahi bukratan wa ashiilaa.\nInnii wajjahtu wajhiya lilladzii fatharas samaawaati wal ardha haniifan musliman wa maa ana minal musyrikiin.\nInna shalaatii wa nusukii wa mahyaaya wa mamaatii lillaahi rabbil 'aalamiin.\nLaa syariika lahu wa bidzaalika umirtu wa ana minal muslimiin",
                 bi("Allah is the Greatest, greatly so; all praise is for Allah, abundantly; glory be to Allah morning and evening.\nI have turned my face to Him who created the heavens and the earth, upright and submitting, and I am not of the polytheists.\nIndeed my prayer, my sacrifice, my life and my death are for Allah, Lord of the worlds.\nHe has no partner. This I have been commanded, and I am among the Muslims.",
                     "Allah Maha Besar dengan sebesar-besarnya, segala puji bagi Allah dengan pujian yang banyak, dan Maha Suci Allah pagi dan petang.\nSesungguhnya aku hadapkan wajahku kepada Zat yang menciptakan langit dan bumi dengan lurus dan berserah diri, dan aku bukan termasuk orang musyrik.\nSesungguhnya sholatku, ibadahku, hidupku dan matiku hanya untuk Allah, Tuhan semesta alam.\nTidak ada sekutu bagi-Nya. Demikianlah aku diperintahkan, dan aku termasuk orang-orang muslim."),
                 bi("Sunnah, in the first rak'ah only. Recite it quietly.", "Sunnah, hanya di rakaat pertama. Dibaca pelan.")),
-            PrayStep(Pose.STAND, bi("Ta'awwudh", "Ta'awudz"), "أَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيْمِ", "a'uudzu billaahi minasy syaithaanir rajiim",
+            PrayStep(Pose.HEART, bi("Ta'awwudh", "Ta'awudz"), "أَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيْمِ", "a'uudzu billaahi minasy syaithaanir rajiim",
                 bi("I seek refuge in Allah from the accursed Satan.", "Aku berlindung kepada Allah dari setan yang terkutuk."), bi("Sunnah. Recite it quietly.", "Sunnah. Dibaca pelan.")),
             fatihah(prayer, 1), surah(prayer), RUKU, ITIDAL, SUJUD, SIT_BETWEEN, SUJUD_AGAIN,
         )
         val second = listOf(
             stand(2, raise = false),
-            PrayStep(Pose.STAND, bi("Recite as before", "Baca seperti sebelumnya"),
+            PrayStep(Pose.HEART, bi("Recite as before", "Baca seperti sebelumnya"),
                 note = bi("Al-Fatihah and a short surah as in rak'ah 1; skip the du'a iftitah.", "Al-Fatihah dan surah pendek seperti rakaat 1; tanpa doa iftitah.")),
             PrayStep(Pose.RUKU, bi("Ruku' and i'tidal", "Rukuk dan i'tidal"), note = bi("As in rak'ah 1.", "Seperti rakaat 1.")),
         ) + (if (prayer == 0) listOf(QUNUT) else emptyList()) + listOf(
@@ -321,10 +321,10 @@ object Prayer {
             sections += Section(bi("First sitting", "Duduk pertama"), listOf(sit(awal = true)))
             val rest = (3..n).map { r ->
                 Section(bi("Rak'ah $r", "Rakaat $r"), if (r == 3) listOf(
-                    stand(3, raise = true), PrayStep(Pose.STAND, bi("Al-Fatihah only", "Hanya Al-Fatihah"), note = bi("Recite Al-Fatihah quietly, with no surah after it.", "Baca Al-Fatihah dengan pelan, tanpa surah sesudahnya.")),
+                    stand(3, raise = true), PrayStep(Pose.HEART, bi("Al-Fatihah only", "Hanya Al-Fatihah"), note = bi("Recite Al-Fatihah quietly, with no surah after it.", "Baca Al-Fatihah dengan pelan, tanpa surah sesudahnya.")),
                     PrayStep(Pose.RUKU, bi("Ruku', i'tidal, two sujud", "Rukuk, i'tidal, dua sujud"), note = bi("As in rak'ah 1.", "Seperti rakaat 1."))
                 ) else listOf(
-                    stand(4, raise = false), PrayStep(Pose.STAND, bi("As in rak'ah 3", "Seperti rakaat 3"), note = bi("Al-Fatihah only, then ruku', i'tidal and two sujud.", "Hanya Al-Fatihah, lalu rukuk, i'tidal dan dua sujud.")),
+                    stand(4, raise = false), PrayStep(Pose.HEART, bi("As in rak'ah 3", "Seperti rakaat 3"), note = bi("Al-Fatihah only, then ruku', i'tidal and two sujud.", "Hanya Al-Fatihah, lalu rukuk, i'tidal dan dua sujud.")),
                 ))
             }
             sections += rest

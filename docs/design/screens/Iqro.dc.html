@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ruju · Iqro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Amiri:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070F}
+a{color:#A9C3F0}a:hover{color:#D6E2F8}
+button{font-family:inherit;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.rise{animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.rows>button{animation:rise .6s cubic-bezier(.2,.7,.2,1) backwards}
+.rows>button:nth-child(1){animation-delay:.15s}.rows>button:nth-child(2){animation-delay:.22s}.rows>button:nth-child(3){animation-delay:.29s}.rows>button:nth-child(4){animation-delay:.36s}.rows>button:nth-child(5){animation-delay:.43s}.rows>button:nth-child(6){animation-delay:.5s}
+@keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.eq rect{transform-box:fill-box;transform-origin:bottom;animation:eq .9s ease-in-out infinite}
+.eq rect:nth-child(2){animation-delay:.2s}.eq rect:nth-child(3){animation-delay:.4s}
+@keyframes recring{from{transform:scale(1);opacity:.6}to{transform:scale(1.6);opacity:0}}
+.recring{animation:recring 1.4s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.rise,.rows>button,.eq rect,.recring{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #05070F; color: #E9ECF5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif">
+
+<svg aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0" fill="#FFFFFF">
+<circle cx="36" cy="140" r="0.8" opacity="0.45"/><circle cx="352" cy="96" r="1" opacity="0.55"/><circle cx="370" cy="470" r="0.7" opacity="0.35"/><circle cx="18" cy="560" r="0.9" opacity="0.3"/><circle cx="220" cy="810" r="0.8" opacity="0.25"/>
+</svg>
+
+<div style="position: relative; height: 100%; display: flex; flex-direction: column; padding: 16px 24px 24px; box-sizing: border-box">
+
+<div style="display: flex; align-items: center; gap: 8px">
+<a href="Belajar.dc.html" aria-label="Kembali" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #AEB6CC; margin-left: -10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<div style="display: flex; flex-direction: column; flex: 1">
+<span style="font-size: 16px; font-weight: 500">Iqro 3 · Pelajaran 1</span>
+<span style="font-size: 12px; color: #8C95AD">Kasrah</span>
+</div>
+<span style="font-size: 12px; color: #8C95AD">{{doneCount}} / 6</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: rgba(169,195,240,0.06); border: 1px solid rgba(169,195,240,0.18)">
+<span lang="ar" style="font-family: 'Amiri', serif; font-size: 34px; line-height: 1; color: {{accent}}; width: 40px; text-align: center">بِ</span>
+<span style="font-size: 13px; line-height: 1.5; color: #C9CFDF">Garis di bawah huruf dibaca <b style="font-weight: 600; color: #E9ECF5">i</b>. Baca langsung tanpa mengeja.</span>
+</div>
+
+<div class="rows" style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+<button onClick="{{it.pick}}" style="height: 66px; padding: 0 18px; border-radius: 18px; border: {{it.border}}; background: {{it.bg}}; color: #F4F1EA; display: flex; align-items: center; justify-content: space-between">
+<span style="display: flex; align-items: center; gap: 10px; min-width: 96px">
+<span style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{accent}}">
+<sc-if value="{{it.done}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if>
+<sc-if value="{{it.active}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" class="eq" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="3" height="11" rx="1.5"/><rect x="6.5" y="3" width="3" height="11" rx="1.5"/><rect x="11" y="3" width="3" height="11" rx="1.5"/></svg></sc-if>
+</span>
+<span style="font-size: 13px; color: {{it.latinColor}}">{{it.read}}</span>
+</span>
+<span lang="ar" dir="rtl" style="font-family: 'Amiri', serif; font-size: 34px; line-height: 1.2; letter-spacing: 0.04em">{{it.ar}}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="flex: 1"></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 8px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button aria-label="Dengar contoh" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #E9ECF5; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6"/></svg></button>
+<span style="font-size: 11px; color: #8C95AD">Dengar</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="position: relative; width: 68px; height: 68px">
+<sc-if value="{{recording}}" hint-placeholder-val="{{ false }}"><span class="recring" style="position: absolute; inset: 0; border-radius: 34px; border: 2px solid #F2A7A7"></span></sc-if>
+<button onClick="{{toggleRec}}" aria-label="{{recLabel}}" style="position: relative; width: 68px; height: 68px; border-radius: 34px; border: none; background: {{recBg}}; color: #05070F; display: flex; align-items: center; justify-content: center; padding: 0">
+<sc-if value="{{notRecording}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></sc-if>
+<sc-if value="{{recording}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></sc-if>
+</button>
+</div>
+<span style="font-size: 11px; color: {{recTextColor}}">{{recText}}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button aria-label="Putar rekamanku" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #E9ECF5; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg></button>
+<span style="font-size: 11px; color: #8C95AD">Rekamanku</span>
+</div>
+</div>
+
+<a href="Kuis.dc.html" style="margin-top: 18px; text-decoration: none; height: 52px; border-radius: 26px; border: 1px solid rgba(255,255,255,0.12); color: #E9ECF5; font-size: 14px; display: flex; align-items: center; justify-content: center">Lanjut ke latihan</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#A9C3F0","options":["#F2D9A6","#A9C3F0","#B8E3D0"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { active: 2, rec: false }; }
+renderVals() {
+const accent = this.props.accent ?? '#A9C3F0';
+const active = this.state.active;
+const raw = [
+{ ar: 'بِ تِ ثِ', read: 'bi ti tsi' },
+{ ar: 'جِ حِ خِ', read: 'ji ḥi khi' },
+{ ar: 'دِ ذِ رِ', read: 'di dzi ri' },
+{ ar: 'زِ سِ شِ', read: 'zi si syi' },
+{ ar: 'صِ ضِ طِ', read: 'shi dhi thi' },
+{ ar: 'ظِ عِ غِ', read: "zhi 'i ghi" },
+];
+const items = raw.map((r, i) => ({
+...r,
+done: i < active,
+active: i === active,
+border: i === active ? '1.5px solid ' + accent : '1px solid rgba(255,255,255,0.07)',
+bg: i === active ? 'rgba(169,195,240,0.07)' : 'rgba(255,255,255,0.02)',
+latinColor: i === active ? '#E9ECF5' : '#8C95AD',
+pick: () => this.setState({ active: i }),
+}));
+const rec = this.state.rec;
+return {
+accent, items, doneCount: active,
+recording: rec, notRecording: !rec,
+recLabel: rec ? 'Berhenti merekam' : 'Rekam bacaanku',
+recBg: rec ? '#F2A7A7' : accent,
+recText: rec ? 'Merekam…' : 'Tirukan',
+recTextColor: rec ? '#F2A7A7' : '#C9CFDF',
+toggleRec: () => this.setState({ rec: !rec }),
+};
+}
+}
+</script>
+</body>
+</html>

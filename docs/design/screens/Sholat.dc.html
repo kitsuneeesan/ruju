@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ruju · Tata cara sholat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Amiri:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070F}
+a{color:#A9C3F0}a:hover{color:#D6E2F8}
+button{font-family:inherit;cursor:pointer}
+@keyframes posein{from{opacity:0;transform:scale(.85)}}
+.pose{transform-box:fill-box;transform-origin:center;animation:posein .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.orbit{transform-origin:110px 110px;animation:orbit 24s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.swap{animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion: reduce){.pose,.orbit,.swap{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #05070F; color: #E9ECF5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif">
+
+<svg aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0" fill="#FFFFFF">
+<circle cx="40" cy="120" r="0.8" opacity="0.45"/><circle cx="348" cy="160" r="1" opacity="0.55"/><circle cx="364" cy="500" r="0.7" opacity="0.35"/><circle cx="22" cy="430" r="0.9" opacity="0.3"/><circle cx="180" cy="800" r="0.8" opacity="0.25"/>
+</svg>
+
+<div style="position: relative; height: 100%; display: flex; flex-direction: column; padding: 16px 24px 24px; box-sizing: border-box">
+
+<div style="display: flex; align-items: center; gap: 8px">
+<a href="Belajar.dc.html" aria-label="Kembali" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #AEB6CC; margin-left: -10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<div style="display: flex; flex-direction: column; flex: 1">
+<span style="font-size: 16px; font-weight: 500">Tata cara sholat</span>
+<span style="font-size: 12px; color: #8C95AD">Rakaat 1</span>
+</div>
+<span style="font-size: 12px; color: #8C95AD">{{stepNo}} / 10</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-top: 14px">
+<sc-for list="{{track}}" as="t" hint-placeholder-count="10"><span style="height: 3px; border-radius: 2px; background: {{t.color}}"></span></sc-for>
+</div>
+
+<div style="display: flex; justify-content: center; margin-top: 24px">
+<svg role="img" aria-label="{{poseLabel}}" width="220" height="220" viewBox="0 0 220 220">
+<circle cx="110" cy="110" r="104" fill="none" stroke="rgba(255,255,255,0.05)"/>
+<circle cx="110" cy="110" r="80" fill="rgba(169,195,240,0.03)" stroke="rgba(255,255,255,0.07)"/>
+<g class="orbit"><circle cx="110" cy="6" r="3" fill="{{accent}}"/><circle cx="110" cy="6" r="8" fill="{{accent}}" opacity="0.15"/></g>
+<g transform="translate(50 46)" fill="none" stroke="{{accent}}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<line x1="4" y1="112" x2="116" y2="112" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+<sc-if value="{{isTakbir}}" hint-placeholder-val="{{ false }}"><g class="pose"><circle cx="60" cy="18" r="8" fill="{{accent}}" stroke="none"/><path d="M60 34v34M60 68l-5 38M60 68l5 38M60 38l-12 4-2-16M60 38l12 4 2-16"/></g></sc-if>
+<sc-if value="{{isRukuk}}" hint-placeholder-val="{{ true }}"><g class="pose"><circle cx="92" cy="46" r="8" fill="{{accent}}" stroke="none"/><path d="M80 52L42 54M42 54l2 52M42 54l7 52M76 57L52 82"/></g></sc-if>
+<sc-if value="{{isItidal}}" hint-placeholder-val="{{ false }}"><g class="pose"><circle cx="60" cy="18" r="8" fill="{{accent}}" stroke="none"/><path d="M60 34v34M60 68l-5 38M60 68l5 38M60 38l-7 28M60 38l7 28"/></g></sc-if>
+<sc-if value="{{isSujud}}" hint-placeholder-val="{{ false }}"><g class="pose"><circle cx="96" cy="102" r="8" fill="{{accent}}" stroke="none"/><path d="M42 70L84 92M42 70l10 36M52 106H22M82 94l6 12h10"/></g></sc-if>
+</g>
+</svg>
+</div>
+
+<div style="display: flex; flex-direction: column; align-items: center; margin-top: 10px">
+<span style="font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #8C95AD">Gerakan</span>
+<span style="font-size: 28px; font-weight: 500; margin-top: 4px">{{name}}</span>
+<span style="font-size: 13px; color: #AEB6CC; margin-top: 4px; text-align: center; max-width: 300px; line-height: 1.5">{{how}}</span>
+</div>
+
+<div style="margin-top: 18px; padding: 18px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; align-items: center; gap: 6px">
+<div style="width: 100%; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8C95AD">Bacaan</span><span style="font-size: 11px; color: {{accent}}">{{times}}</span></div>
+<p lang="ar" dir="rtl" style="margin: 4px 0 0; font-family: 'Amiri', serif; font-size: 26px; line-height: 1.7; color: #F4F1EA; text-align: center">{{ar}}</p>
+<span style="font-size: 13px; font-style: italic; color: #C9CFDF; text-align: center">{{latin}}</span>
+<span style="font-size: 12px; color: #8C95AD; text-align: center; line-height: 1.5">{{meaning}}</span>
+</div>
+
+<div style="flex: 1"></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center">
+<button onClick="{{prev}}" aria-label="Gerakan sebelumnya" style="width: 52px; height: 52px; border-radius: 26px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #E9ECF5; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button aria-label="Dengarkan bacaan" style="height: 52px; padding: 0 26px; border-radius: 26px; border: none; background: {{accent}}; color: #05070F; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>Dengarkan</button>
+<button onClick="{{next}}" aria-label="Gerakan berikutnya" style="width: 52px; height: 52px; border-radius: 26px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #E9ECF5; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
+<span style="font-size: 12px; color: #8C95AD; text-align: center; margin-top: 14px">Mode praktik: bacaan berganti mengikuti gerakanmu</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#A9C3F0","options":["#F2D9A6","#A9C3F0","#B8E3D0"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { i: 1 }; }
+renderVals() {
+const accent = this.props.accent ?? '#A9C3F0';
+const steps = [
+{ key: 'takbir', no: 2, name: 'Takbiratul ihram', how: 'Angkat kedua tangan sejajar telinga atau bahu, lalu bersedekap.', ar: 'اَللّٰهُ اَكْبَرُ', latin: 'allaahu akbar', meaning: 'Allah Maha Besar', times: '1×', pose: 'Berdiri, kedua tangan terangkat' },
+{ key: 'rukuk', no: 4, name: 'Rukuk', how: 'Bungkukkan badan hingga punggung rata, telapak tangan di lutut.', ar: 'سُبْحَانَ رَبِّيَ الْعَظِيْمِ وَبِحَمْدِهِ', latin: "subhaana rabbiyal 'azhiimi wa bihamdih", meaning: 'Maha Suci Tuhanku Yang Maha Agung dan dengan memuji-Nya', times: '3×', pose: 'Rukuk, punggung rata' },
+{ key: 'itidal', no: 5, name: "I'tidal", how: 'Bangkit dari rukuk sambil mengangkat tangan, lalu berdiri tegak.', ar: 'سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ', latin: "sami'allaahu liman hamidah", meaning: 'Allah mendengar orang yang memuji-Nya', times: '1×', pose: 'Berdiri tegak, tangan lurus' },
+{ key: 'sujud', no: 6, name: 'Sujud', how: 'Dahi, hidung, kedua telapak tangan, lutut, dan ujung kaki menyentuh lantai.', ar: 'سُبْحَانَ رَبِّيَ الْاَعْلٰى وَبِحَمْدِهِ', latin: "subhaana rabbiyal a'laa wa bihamdih", meaning: 'Maha Suci Tuhanku Yang Maha Tinggi dan dengan memuji-Nya', times: '3×', pose: 'Sujud, dahi di lantai' },
+];
+const i = this.state.i;
+const s = steps[i];
+const track = Array.from({ length: 10 }, (_, k) => ({ color: k + 1 < s.no ? accent : k + 1 === s.no ? '#E9ECF5' : 'rgba(255,255,255,0.1)' }));
+return {
+accent, track, stepNo: s.no, name: s.name, how: s.how, ar: s.ar, latin: s.latin, meaning: s.meaning, times: s.times, poseLabel: s.pose,
+isTakbir: s.key === 'takbir', isRukuk: s.key === 'rukuk', isItidal: s.key === 'itidal', isSujud: s.key === 'sujud',
+prev: () => this.setState({ i: Math.max(0, i - 1) }),
+next: () => this.setState({ i: Math.min(steps.length - 1, i + 1) }),
+};
+}
+}
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ package com.kitsuneeesan.ruju
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -107,6 +108,8 @@ object Murottal {
     var repeat by mutableStateOf(Repeat.OFF); internal set
     var shuffle by mutableStateOf(false); internal set
     var playing by mutableStateOf(false); internal set
+    /** Playback position within the current verse, from 0 to 1. */
+    var audioProgress by mutableFloatStateOf(0f); internal set
     /** Waiting for the next verse to download. */
     var loading by mutableStateOf(false); internal set
     /** Why it stopped (a verse not on the phone, no Wi-Fi), shown until it plays again. */
@@ -259,6 +262,7 @@ object Murottal {
     fun nextSurah(c: Context) = service(c) { nextSurah() }
     fun prevSurah(c: Context) = service(c) { prevSurah() }
     fun seekAyah(c: Context, ayah: Int) = service(c) { go(pos.copy(ayah = ayah), exoPlaying() || loading) }
+    fun seekPosition(c: Context, ayah: Int, fraction: Float) = service(c) { go(pos.copy(ayah = ayah), exoPlaying() || loading, fraction) }
     /** Sleep timer: [minutes] from now, -1 for the end of this surah, 0 off. */
     fun timer(c: Context, minutes: Int) = service(c) { setTimer(minutes) }
     fun downloadQueue(c: Context) = service(c) { downloadQueue() }
@@ -270,6 +274,6 @@ object Murottal {
 
     internal fun clear() {
         queue = emptyList(); original = null; name = ""; pos = Pos(0, 1); shuffle = false
-        playing = false; loading = false; message = null; timerEnd = 0; timerSurahEnd = false; queueDownload = null
+        playing = false; audioProgress = 0f; loading = false; message = null; timerEnd = 0; timerSurahEnd = false; queueDownload = null
     }
 }

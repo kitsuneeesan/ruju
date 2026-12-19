@@ -8,33 +8,58 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.location.Geocoder
+import android.location.Location
 import android.view.HapticFeedbackConstants
 import android.view.Surface
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.em
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import kotlin.math.PI
 import kotlin.math.atan2
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,7 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -61,6 +86,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -80,14 +107,13 @@ private fun locate(c: Context): Place? {
 }
 
 /**
- * A compass that turns with the phone and shows where the Qibla is; it buzzes once when you face it. Every visit starts
- * with a figure-8 calibration, while the location is asked for and found.
+ * A compass that turns with the phone and shows where the Qibla is; calibration can be opened from the accuracy card.
  */
 @Composable
 fun QiblaScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    var calibrated by rememberSaveable { mutableStateOf(false) }
+    var calibrated by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var askedPermission by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askedPermission = true; attempt++ }
@@ -145,40 +171,66 @@ fun QiblaScreen(onBack: () -> Unit) {
     val aligned = calibrated && turn != null && abs(turn) <= 3
     LaunchedEffect(aligned) { if (aligned) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
     val city = remember { Shalat.location(context).second }
+    val c = MaterialTheme.colorScheme
+    val accent = if (aligned) c.tertiary else c.secondary
 
-    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onBack) { Text("‹") }
-            Text(stringResource(R.string.qibla_title), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.headlineSmall)
+            HeaderIcon(R.drawable.ic_chevron_left, stringResource(R.string.hafalan_back), onBack)
+            Text(stringResource(R.string.qibla_title), Modifier.padding(start = 4.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
         when {
-            !calibrated && hasSensor -> Calibrate(compass, locating, here, city) { calibrated = true }
+            !calibrated && hasSensor -> Calibrate(compass, locating, here, city, askedPermission,
+                onLocation = { if (here == null) permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) else attempt++ },
+                onDone = { calibrated = true })
             here == null -> Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text(stringResource(if (askedPermission || Shalat.hasLocation(context)) R.string.qibla_no_location else R.string.qibla_locating), textAlign = TextAlign.Center)
                 if (!Shalat.hasLocation(context)) Button({ permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.qibla_allow)) }
                 else OutlinedButton({ attempt++ }, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
             }
             else -> {
-                val q = bearing!!.toInt()
-                Text(stringResource(R.string.qibla_bearing, q), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    when {
-                        !hasSensor -> stringResource(R.string.qibla_no_sensor)
-                        turn == null -> ""
-                        aligned -> stringResource(R.string.qibla_aligned)
-                        turn < 0 -> stringResource(R.string.qibla_turn_left, (-turn).toInt())
-                        else -> stringResource(R.string.qibla_turn_right, turn.toInt())
-                    },
-                    Modifier.padding(top = 4.dp), color = if (aligned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (!here!!.precise) Text(stringResource(R.string.qibla_loc_city, city), Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (hasSensor) Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 24.dp), Alignment.Center) {
-                    Dial(trueHeading ?: 0.0, bearing, aligned)
+                val q = bearing!!.roundToInt()
+                val distanceKm = remember(here) {
+                    val result = FloatArray(1)
+                    Location.distanceBetween(here!!.lat, here!!.lon, 21.4225, 39.8262, result)
+                    (result[0] / 1000).roundToInt()
                 }
-                Text(stringResource(if (hasSensor && compass < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) R.string.qibla_calibrate else R.string.qibla_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                if (hasSensor) TextButton({ calibrated = false }) { Text(stringResource(R.string.qibla_recalibrate)) }
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Overline(stringResource(R.string.qibla_direction_label), Modifier.padding(top = 28.dp), spacing = .18f)
+                    Text("$q°", Modifier.padding(top = 2.dp), fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-.02).em)
+                    Text(stringResource(R.string.qibla_city_distance, city, distanceKm), fontSize = 13.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center)
+                    if (hasSensor) {
+                        Dial(trueHeading ?: 0.0, bearing, accent, Modifier.padding(top = 30.dp).widthIn(max = 300.dp).fillMaxWidth())
+                        val turnText = when {
+                            turn == null -> stringResource(R.string.qibla_no_sensor)
+                            aligned -> stringResource(R.string.qibla_aligned)
+                            turn < 0 -> stringResource(R.string.qibla_turn_left, (-turn).roundToInt())
+                            else -> stringResource(R.string.qibla_turn_right, turn.roundToInt())
+                        }
+                        Row(Modifier.padding(top = 30.dp).height(40.dp).flat(accent.copy(alpha = .07f), accent.copy(alpha = .2f), 20.dp).padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // The arrow turns the way to turn; none once facing the Qibla.
+                            if (!aligned) Icon(painterResource(R.drawable.ic_rotate), null, Modifier.size(16.dp).graphicsLayer { scaleX = if ((turn ?: 0.0) < 0) -1f else 1f }, tint = accent)
+                            Text(turnText, fontSize = 13.sp)
+                        }
+                    } else {
+                        Text(stringResource(R.string.qibla_no_sensor), Modifier.padding(top = 22.dp), color = c.onSurfaceVariant, textAlign = TextAlign.Center)
+                    }
+                }
+                val level = when (compass) {
+                    SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> R.string.qibla_acc_high
+                    SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> R.string.qibla_acc_medium
+                    else -> R.string.qibla_acc_low
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp).border(1.dp, c.onSurface.copy(alpha = .06f), RoundedCornerShape(18.dp))
+                    .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.qibla_cal_accuracy, stringResource(level)), fontSize = 13.sp)
+                        Text(stringResource(if (compass < SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM) R.string.qibla_calibrate else R.string.qibla_hint),
+                            fontSize = 11.sp, lineHeight = 15.sp, color = c.onSurfaceVariant)
+                    }
+                    if (hasSensor) TextButton({ calibrated = false }, Modifier.heightIn(min = 44.dp)) { Text(stringResource(R.string.qibla_recalibrate), fontSize = 12.sp, color = accent) }
+                }
             }
         }
     }
@@ -186,12 +238,16 @@ fun QiblaScreen(onBack: () -> Unit) {
 
 /** First step: wave the phone in a figure 8 (shown by an animation) while the location is found; the compass's calibration is shown live. */
 @Composable
-private fun ColumnScope.Calibrate(compass: Int, locating: Boolean, here: Place?, city: String, onDone: () -> Unit) {
+private fun ColumnScope.Calibrate(compass: Int, locating: Boolean, here: Place?, city: String, askedPermission: Boolean,
+                                  onLocation: () -> Unit, onDone: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
         FigureEight(Modifier.fillMaxWidth(0.85f).aspectRatio(1.6f))
         Text(stringResource(R.string.qibla_cal_title), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.qibla_cal_hint), Modifier.padding(top = 8.dp), color = c.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (here == null && !locating) OutlinedButton(onLocation, Modifier.padding(top = 10.dp)) {
+            Text(stringResource(if (askedPermission) R.string.retry else R.string.qibla_allow))
+        }
         val level = when (compass) {
             SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> R.string.qibla_acc_high
             SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> R.string.qibla_acc_medium
@@ -209,16 +265,17 @@ private fun ColumnScope.Calibrate(compass: Int, locating: Boolean, here: Place?,
             Modifier.padding(top = 6.dp), color = if (here?.precise == true) c.primary else c.onSurfaceVariant, style = MaterialTheme.typography.titleSmall,
         )
     }
-    Button(onDone, Modifier.fillMaxWidth(), enabled = !locating) { Text(stringResource(R.string.qibla_cal_done)) }
+    Button(onDone, Modifier.fillMaxWidth(), enabled = !locating && here != null) { Text(stringResource(R.string.qibla_cal_done)) }
 }
 
 /** A phone sweeping along a figure 8, the motion that calibrates a compass. */
 @Composable
 private fun FigureEight(modifier: Modifier) {
-    val t by rememberInfiniteTransition(label = "eight")
+    val sweep = if (reduceMotion()) null else rememberInfiniteTransition(label = "eight")
         .animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "t")
     val c = MaterialTheme.colorScheme
-    Canvas(modifier) {
+    Canvas(modifier.clearAndSetSemantics {}) {
+        val t = sweep?.value ?: (PI / 4).toFloat()
         val a = size.width / 2 - 28.dp.toPx()
         fun at(s: Float) = Offset(center.x + a * sin(s), center.y + a * sin(s) * cos(s))
         val track = Path().apply {
@@ -236,35 +293,61 @@ private fun FigureEight(modifier: Modifier) {
     }
 }
 
-/** A dial that rotates against the phone's [heading]; the Kaaba sits at its [qibla] bearing and the fixed pointer is the phone's top. */
+/** The dial's timeline: the needle swings in and settles, −38° → 6° → −2° → 0, over 1.8 s after 0.3 s. */
+private val SettleEasing = CubicBezierEasing(.3f, .7f, .3f, 1f)
+
+/**
+ * The compass (Kiblat mockup, in a 300 dp frame): a ticked card turning with the phone under a fixed dashed heading
+ * line, and the Qibla needle with its marker on the outer ring, a wedge filling the turn still to make. The heading
+ * follows the sensor on a spring, the short way round past north. Decorative; the pill under it says the same.
+ */
 @Composable
-private fun Dial(heading: Double, qibla: Double, aligned: Boolean) {
+private fun Dial(heading: Double, qibla: Double, accent: Color, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    val ring = c.outline; val accent = if (aligned) c.primary else c.onSurface
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
-        val r = size.minDimension / 2 - 12.dp.toPx()
-        val centre = Offset(size.width / 2, size.height / 2)
-        rotate(-heading.toFloat(), centre) {
-            drawCircle(ring, r, centre, style = Stroke(2.dp.toPx()))
-            for (deg in 0 until 360 step 30) {
-                val a = Math.toRadians(deg.toDouble())
-                val len = if (deg % 90 == 0) 18.dp.toPx() else 9.dp.toPx()
-                drawLine(ring, Offset(centre.x + (r - len) * sin(a).toFloat(), centre.y - (r - len) * cos(a).toFloat()),
-                    Offset(centre.x + r * sin(a).toFloat(), centre.y - r * cos(a).toFloat()), 2.dp.toPx())
-            }
-            // North: a small red triangle just inside the ring.
-            val north = Path().apply { moveTo(centre.x, centre.y - r + 26.dp.toPx()); lineTo(centre.x - 7.dp.toPx(), centre.y - r + 44.dp.toPx()); lineTo(centre.x + 7.dp.toPx(), centre.y - r + 44.dp.toPx()); close() }
-            drawPath(north, Color(0xFFD64541))
-            // The Kaaba: a dark cube with a gold band, on the ring at the Qibla bearing.
-            rotate(qibla.toFloat(), centre) {
-                val top = centre.y - r
-                drawLine(c.primary.copy(alpha = if (aligned) 1f else 0.5f), centre, Offset(centre.x, top + 22.dp.toPx()), 4.dp.toPx())
-                drawRect(Color(0xFF1B1B1B), Offset(centre.x - 15.dp.toPx(), top - 12.dp.toPx()), androidx.compose.ui.geometry.Size(30.dp.toPx(), 30.dp.toPx()))
-                drawRect(Color(0xFFE0B94A), Offset(centre.x - 15.dp.toPx(), top - 4.dp.toPx()), androidx.compose.ui.geometry.Size(30.dp.toPx(), 5.dp.toPx()))
-            }
+    val still = reduceMotion()
+    val spin = remember { Animatable(heading.toFloat()) }
+    LaunchedEffect(heading) {
+        val to = spin.targetValue + Qibla.turn(spin.targetValue.toDouble(), heading).toFloat()
+        if (still) spin.snapTo(to) else spin.animateTo(to, spring(stiffness = Spring.StiffnessLow))
+    }
+    val settle = remember { Animatable(if (still) 0f else -38f) }
+    LaunchedEffect(Unit) {
+        if (!still) { delay(300); settle.animateTo(0f, keyframes { durationMillis = 1800; -38f at 0 using SettleEasing; 6f at 1080 using SettleEasing; -2f at 1440 using SettleEasing }) }
+    }
+    val halo = if (still) null else rememberInfiniteTransition(label = "qibla-halo")
+        .animateFloat(.14f, .32f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "halo")
+    val points = stringArrayResource(R.array.qibla_points)
+    BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+        val unit = maxWidth / 300f
+        Canvas(Modifier.fillMaxSize()) {
+            val u = unit.toPx()
+            val o = center
+            fun at(deg: Float, r: Float) = Math.toRadians(deg.toDouble()).let { Offset(o.x + r * u * sin(it).toFloat(), o.y - r * u * cos(it).toFloat()) }
+            val line = 1.dp.toPx()
+            drawCircle(c.onSurface.copy(alpha = .05f), 140 * u, o, style = Stroke(line))
+            drawCircle(c.onSurface.copy(alpha = .015f), 130 * u, o)
+            drawCircle(c.onSurface.copy(alpha = .08f), 130 * u, o, style = Stroke(line))
+            val card = -spin.value
+            for (deg in 0 until 360 step 5) drawLine(c.onSurface.copy(alpha = .28f), at(card + deg, 130f), at(card + deg, if (deg % 30 == 0) 114f else 122f), line)
+            // Fixed: where the phone points.
+            drawLine(c.onSurface.copy(alpha = .35f), o, at(0f, 116f), line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * u, 4 * u)))
+            drawPath(Path().apply { val t = at(0f, 144f); moveTo(t.x, t.y); lineTo(t.x - 5 * u, t.y + 9 * u); lineTo(t.x + 5 * u, t.y + 9 * u); close() }, c.onSurfaceVariant)
+            val needle = Qibla.turn(spin.value.toDouble(), qibla).toFloat() + settle.value
+            drawArc(accent.copy(alpha = .1f), -90f, needle, true, Offset(o.x - 90 * u, o.y - 90 * u), Size(180 * u, 180 * u))
+            drawLine(accent, o, at(needle, 128f), 1.5.dp.toPx())
+            val mark = at(needle, 142f)
+            drawCircle(accent.copy(alpha = halo?.value ?: .2f), 12 * u, mark)
+            rotate(needle, mark) { drawRoundRect(accent, mark - Offset(5 * u, 5 * u), Size(10 * u, 10 * u), CornerRadius(1.5f * u)) }
+            drawCircle(c.background, 5 * u, o)
+            drawCircle(accent, 5 * u, o, style = Stroke(1.5.dp.toPx()))
         }
-        // The phone's top: a fixed pointer above the dial.
-        val tip = Path().apply { moveTo(centre.x, centre.y - r - 8.dp.toPx()); lineTo(centre.x - 8.dp.toPx(), centre.y - r - 26.dp.toPx()); lineTo(centre.x + 8.dp.toPx(), centre.y - r - 26.dp.toPx()); close() }
-        drawPath(tip, accent)
+        // Upright letters riding the card.
+        points.forEachIndexed { i, label ->
+            Text(label, Modifier.offset {
+                val a = Math.toRadians((i * 90 - spin.value).toDouble())
+                val r = 100 * unit.toPx()
+                IntOffset((r * sin(a)).roundToInt(), (-r * cos(a)).roundToInt())
+            }, fontSize = 13.sp, fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal, color = if (i == 0) c.onSurface else c.onSurfaceVariant)
+        }
     }
 }

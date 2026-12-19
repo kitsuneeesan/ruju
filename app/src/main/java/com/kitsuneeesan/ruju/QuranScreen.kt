@@ -87,8 +87,13 @@ fun QuranScreen(onOpen: (Int, Int) -> Unit, onPlayer: () -> Unit) {
         query.isBlank() || it.latin.contains(query, true) || it.meaning.contains(query, true) || it.ar.contains(query) || it.n.toString() == query.trim()
     }
     if (jump) JumpDialog(surahs, onOpen = { s, a -> jump = false; onOpen(s, a) }, onDismiss = { jump = false })
-    if (sources) { MurottalLibrary(onBack = { sources = false }, onPlaying = { sources = false; onPlayer() }); return }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (sources) {
+        Box(Modifier.fillMaxSize().padding(bottom = LocalDockPadding.current)) {
+            MurottalLibrary(onBack = { sources = false }, onPlaying = { sources = false; onPlayer() })
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp + LocalDockPadding.current), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.nav_quran), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)

@@ -81,6 +81,13 @@
     </string-array>
     <string name="learn_title">Learn to read</string>
     <string name="learn_intro">The Iqro method: read each sound straight away, without spelling out the letters. Finish every lesson of a book to open the next one.</string>
+    <string name="hijaiyah_chart_title">Hijaiyah chart</string>
+    <string name="hijaiyah_chart_subtitle">28 letters with their short vowels</string>
+    <string name="hijaiyah_col_letter">Letter</string>
+    <string name="hijaiyah_col_name">Name</string>
+    <string name="hijaiyah_col_a">— (a)</string>
+    <string name="hijaiyah_col_i">— (i)</string>
+    <string name="hijaiyah_col_u">— (u)</string>
     <string name="learn_quiz">Quiz %1$d / %2$d</string>
     <string name="learn_quiz_retry">Get %1$d of %2$d right to finish the lesson. Try again!</string>
     <string name="learn_book">Iqro %1$d</string>
@@ -96,7 +103,6 @@
     </string-array>
     <string name="learn_lessons">Lessons</string>
     <string name="learn_locked">Locked</string>
-    <string name="learn_swipe">Swipe to continue</string>
     <string name="learn_yes">Yes</string>
     <string name="learn_no">No</string>
     <string name="learn_next">Next</string>
@@ -110,6 +116,7 @@
     <string name="nav_learn">Learn</string>
     <string name="retry">Retry</string>
     <string name="home_settings">Widget settings</string>
+    <string name="more_options">More options</string>
     <string name="home_offline">Couldn\'t load today\'s schedule. Check your connection.</string>
     <string name="home_verse">Verse of the day</string>
     <string name="home_ramadan_day">Ramadan · day %1$d</string>
@@ -139,6 +146,7 @@
     <string name="reminder_text">Have you prayed?</string>
     <string name="reminder_last">%1$s time ends in %2$d minutes. Have you prayed?</string>
     <string name="reminder_prayed">Prayed</string>
+    <string name="reminder_not_praying">Not praying today</string>
     <string name="reminder_section">Prayer reminders</string>
     <string name="reminder_switch">Remind me at every prayer</string>
     <string name="reminder_switch_hint">A notification, not the adhan</string>
@@ -405,10 +413,36 @@
     <string name="about_section">About</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="learn_hub_intro">Pray, read and memorise, one step at a time</string>
+    <string name="learn_ring_iqro">Iqro</string>
+    <string name="learn_ring_pray">Prayer</string>
+    <string name="learn_ring_book">Book %1$d of %2$d</string>
+    <string name="learn_ring_surahs">%1$d of %2$d surahs</string>
+    <string name="learn_ring_guides">%1$d of %2$d guides</string>
+    <string name="learn_review_due">%1$d verses from %2$s</string>
+    <string name="learn_review_start">Start</string>
+    <string name="learn_star_active">%1$s · memorising</string>
+    <string name="learn_hub_cosmic_intro">Everything you learn becomes a star on your map.</string>
+    <string name="learn_practice">Continue to practice</string>
+    <string name="learn_quiz_exit">Leave the quiz</string>
+    <string name="learn_pick">Pick one answer</string>
+    <string name="learn_right">Right</string>
+    <string name="learn_wrong">Not quite</string>
+    <string name="learn_latin_chip">Latin: %1$s</string>
+    <string name="learn_score">%1$d of %2$d answers right</string>
+    <string name="learn_new_star">A new star on your map</string>
+    <string name="learn_memorised">%1$s memorised</string>
+    <string name="learn_murajaah_plan">First review tomorrow, then after 3, 7, 14 and 30 days.</string>
+    <string name="pray_movement">Movement</string>
+    <string name="pray_reading">Recitation</string>
+    <string name="pray_step_count">%1$d / %2$d</string>
+    <string name="pray_previous_step">Previous step</string>
+    <string name="pray_next_step">Next step</string>
     <string name="learn_hub_lessons">%1$d of %2$d lessons done</string>
     <string name="hafalan_hub_progress">%1$d of %2$d surahs memorised</string>
     <string name="hafalan_pack">Pack %1$d · %2$s</string>
     <string name="hafalan_pack_progress">%1$d of %2$d memorised</string>
+    <string name="hafalan_roadmap_title">Juz Amma roadmap</string>
+    <string name="hafalan_all_surahs">All surahs</string>
     <string-array name="hafalan_packs">
         <item>Foundation for prayer</item>
         <item>Very short</item>
@@ -446,6 +480,9 @@
     <string name="qibla_no_location">Couldn\'t find where you are. Allow location, or set your city in Settings, then try again.</string>
     <string name="qibla_allow">Allow location</string>
     <string name="qibla_bearing">Qibla: %1$d° from north</string>
+    <string-array name="qibla_points"><item>N</item><item>E</item><item>S</item><item>W</item></string-array>
+    <string name="qibla_direction_label">Qibla direction</string>
+    <string name="qibla_city_distance">%1$s · %2$d km to Makkah</string>
     <string name="qibla_aligned">You are facing the Qibla</string>
     <string name="qibla_turn_left">Turn %1$d° to the left</string>
     <string name="qibla_turn_right">Turn %1$d° to the right</string>
@@ -490,5 +527,45 @@
     <string name="kind_day">Special day</string>
     <string name="kind_fast">Fast</string>
     <string name="kind_night">Nights</string>
+    <string name="widget_baca">Quran Reading Target</string>
+    <string name="baca_widget_no_target">Set a reading target in the app</string>
+
+    <!-- Baca Quran target -->
+    <string name="baca_title">Quran reading target</string>
+    <string name="baca_quick">Quran target</string>
+    <string name="baca_tile_none">Set a reading target</string>
+    <string name="baca_tile_none_hint">Track how far you read the Quran ›</string>
+    <string name="baca_type_label">What do you want to read?</string>
+    <string name="baca_type_khatam">Khatam</string>
+    <string name="baca_type_range">Range</string>
+    <string name="baca_type_juz">Juz</string>
+    <string name="baca_pace_short">≈ %1$.1f per day</string>
+    <string name="baca_stat_read">read</string>
+    <string name="baca_stat_pace">per day</string>
+    <string name="baca_stat_left">days left</string>
+    <string name="baca_preset_week">1 week</string>
+    <string name="baca_preset_month">1 month</string>
+    <string name="baca_preset_3months">3 months</string>
+    <string name="baca_preset_year">1 year</string>
+    <string name="baca_summary_slow">%1$d surahs in %2$d days: one surah every %3$d days</string>
+    <string name="baca_summary">%1$d surahs in %2$d days: about %3$.1f surahs a day</string>
+    <string name="baca_from">From surah</string>
+    <string name="baca_to">To surah</string>
+    <string name="baca_juz_label">Juz</string>
+    <string name="baca_days_label">Finish in how many days?</string>
+    <string name="baca_days_value">%1$d days</string>
+    <string name="baca_set">Set target</string>
+    <string name="baca_cancel">Cancel</string>
+    <string name="baca_reset">Reset</string>
+    <string name="baca_done_surah">Mark surah as read</string>
+    <string name="baca_progress">%1$d of %2$d surahs</string>
+    <string name="baca_days_left">%1$d days left</string>
+    <string name="baca_pace">%1$.1f surahs/day to finish on time</string>
+    <string name="baca_finished">Target done! 🎉</string>
+    <string name="baca_tile_hint">%1$d of %2$d surahs · %3$d days left ›</string>
+    <string name="baca_khatam_label">1 Al-Fatihah → 114 An-Nas</string>
+    <string name="baca_juz_name">Juz %1$d</string>
+    <string name="baca_next_up">Next: %1$s</string>
+
     <string name="learn_teacher">Never learn to recite the Qur\'an without a teacher. Your recitation must be heard and corrected in person by a qualified teacher (ustadz or ustadzah). This app does not replace a teacher; it is only a reminder to review between your lessons.</string>
 </resources>

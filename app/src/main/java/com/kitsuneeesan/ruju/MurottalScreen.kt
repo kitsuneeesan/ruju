@@ -3,6 +3,10 @@ package com.kitsuneeesan.ruju
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -24,10 +28,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Switch
@@ -59,6 +64,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -79,6 +87,12 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -103,10 +117,41 @@ private fun Skip(icon: Int, label: Int, box: Dp, size: Dp, onTap: () -> Unit, on
 @Composable
 private fun PlayPause(box: Dp, size: Dp) {
     val c = LocalContext.current
-    FilledTonalIconButton({ Murottal.toggle(c) }, Modifier.size(box)) {
+    androidx.compose.material3.FilledIconButton({ Murottal.toggle(c) }, Modifier.size(box), shape = CircleShape) {
         if (Murottal.loading) CircularProgressIndicator(Modifier.size(size), strokeWidth = 2.dp)
         else Icon(painterResource(if (Murottal.playing) R.drawable.ic_pause else R.drawable.ic_play),
-            stringResource(if (Murottal.playing) R.string.murottal_pause else R.string.murottal_play), Modifier.size(size))
+            stringResource(if (Murottal.playing) R.string.murottal_pause else R.string.murottal_play), Modifier.size(size), tint = MaterialTheme.colorScheme.onPrimary)
+    }
+}
+
+/** Three quiet orbits with two bodies going round (40 s and 90 s), and at the centre a wedge for how far into the surah ([progress]). */
+@Composable
+private fun OrbitArt(diameter: Dp, progress: Float) {
+    val accent = MaterialTheme.colorScheme.primary
+    val gold = MaterialTheme.colorScheme.secondary
+    val border = MaterialTheme.colorScheme.onSurface
+    val still = reduceMotion()
+    val orbit = rememberInfiniteTransition(label = "murottal-orbits")
+    val outerAngle by orbit.animateFloat(0f, if (still) 0f else 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "outer-dot")
+    val innerAngle by orbit.animateFloat(360f, if (still) 360f else 0f, infiniteRepeatable(tween(90_000, easing = LinearEasing)), label = "inner-dot")
+    Canvas(Modifier.size(diameter).clearAndSetSemantics {}) {
+        val r = size.minDimension / 2f
+        listOf(.94f, .72f, .49f).forEachIndexed { i, f ->
+            drawCircle(border.copy(alpha = when (i) { 0 -> .06f; 1 -> .09f; else -> .05f }), r * f, style = Stroke(1.dp.toPx()))
+        }
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(gold.copy(alpha = .05f), r * .31f, center)
+        drawCircle(gold.copy(alpha = .25f), r * .31f, center, style = Stroke(1.dp.toPx()))
+        if (progress > 0f) drawArc(accent.copy(alpha = .18f), -90f, 360f * progress.coerceIn(0f, 1f), true,
+            Offset(center.x - r * .31f, center.y - r * .31f), androidx.compose.ui.geometry.Size(r * .62f, r * .62f))
+        rotate(outerAngle, center) {
+            val point = Offset(center.x + r * .72f, center.y)
+            drawCircle(accent.copy(alpha = .12f), 10.dp.toPx(), point)
+            drawCircle(accent, 4.dp.toPx(), point)
+        }
+        rotate(innerAngle, center) {
+            drawCircle(accent, 2.dp.toPx(), Offset(center.x, center.y - r * .94f))
+        }
     }
 }
 
@@ -124,10 +169,12 @@ fun MiniPlayer(onOpen: () -> Unit) {
     val count = Quran.COUNTS[s - 1]
     var drag by remember { mutableFloatStateOf(0f) }
     Surface(
-        Modifier.fillMaxWidth().pointerInput(Unit) {
+        Modifier.padding(horizontal = 20.dp).fillMaxWidth().pointerInput(Unit) {
             detectVerticalDragGestures(onDragEnd = { if (drag > 80f && !Murottal.playing) Murottal.close(c); drag = 0f }) { _, dy -> drag += dy }
         },
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(28.dp),
+        shadowElevation = 6.dp,
     ) {
         Column {
             Row(Modifier.height(56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -158,10 +205,11 @@ private fun timerLabel(): String {
 }
 
 /**
- * The full player: the surah's names with room around them, the verse being recited (small, optional), a slider over
- * its verses, shuffle · previous · play/pause · next · repeat, the sleep timer and "download queue", and the audio
+ * The full player (Murottal mockup): the sleep timer and the queue up top, the orbits and the surah's names, the verse
+ * being recited (optional), a thin line over its verses, shuffle · previous · play/pause · next · repeat, and the audio
  * credit. Swipe sideways over the names to change surah.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun MurottalScreen(onClose: () -> Unit, onQueue: () -> Unit) {
     BackHandler(onBack = onClose)
@@ -177,74 +225,100 @@ fun MurottalScreen(onClose: () -> Unit, onQueue: () -> Unit) {
     var timerDialog by remember { mutableStateOf(false) }
     var drag by remember(s) { mutableStateOf<Float?>(null) }
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth()) {
-            IconButton(onClose) { Icon(painterResource(R.drawable.ic_expand_more), stringResource(R.string.murottal_collapse), Modifier.size(24.dp)) }
-            Spacer(Modifier.weight(1f))
-            IconButton(onQueue) { Icon(painterResource(R.drawable.ic_queue), stringResource(R.string.murottal_queue), Modifier.size(24.dp)) }
+    val diameter = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 740) 172.dp else 220.dp
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClose) { Icon(painterResource(R.drawable.ic_expand_more), stringResource(R.string.murottal_collapse), Modifier.size(22.dp), tint = cs.onSurfaceVariant) }
+            Text("${stringResource(R.string.murottal_queue)} · ${Murottal.name}", Modifier.weight(1f), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // The sleep timer: an icon, with the time left beside it while it runs.
+            val timing = Murottal.timerEnd > 0 || Murottal.timerSurahEnd
+            Row(Modifier.height(44.dp).clip(CircleShape).clickable(role = Role.Button) { timerDialog = true }.padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_timer), stringResource(R.string.murottal_timer), Modifier.size(20.dp), tint = if (timing) cs.primary else cs.onSurfaceVariant)
+                if (timing) Text(timerLabel(), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium, color = cs.primary)
+            }
+            IconButton(onQueue) { Icon(painterResource(R.drawable.ic_queue), stringResource(R.string.murottal_queue), Modifier.size(22.dp), tint = cs.onSurfaceVariant) }
         }
-        Column(
-            Modifier.weight(1f).fillMaxWidth().pointerInput(s) {
+        Column(Modifier.weight(1f).fillMaxWidth().pointerInput(s) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragEnd = { if (dx < -120f) Murottal.nextSurah(c) else if (dx > 120f) Murottal.prevSurah(c); dx = 0f }) { _, d -> dx += d }
             },
-            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(info.ar, style = MaterialTheme.typography.headlineMedium)
-            Text(info.latin, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
-            Text("${info.meaning} · " + stringResource(R.string.hafalan_verses, count), Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            OrbitArt(diameter, if (count > 0) Murottal.pos.ayah.toFloat() / count else 0f)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(info.ar, Modifier.padding(top = 8.dp), fontSize = 34.sp, lineHeight = 46.sp, color = cs.onSurface, textAlign = TextAlign.Center)
+            }
+            Text(info.latin, Modifier.padding(top = 1.dp), fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+            Text("${info.meaning} · " + stringResource(R.string.hafalan_verses, count), Modifier.padding(top = 3.dp),
+                style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val ayah = Murottal.pos.ayah
-            val text = if (ayah == 0) BISMILLAH else verses?.optJSONArray("ayat")?.optJSONObject(ayah - 1)?.optJSONArray("w")?.let { w ->
+            val verse = if (ayah > 0) verses?.optJSONArray("ayat")?.optJSONObject(ayah - 1) else null
+            val text = if (ayah == 0) BISMILLAH else verse?.optJSONArray("w")?.let { w ->
                 List(w.length()) { w.getJSONArray(it).getString(0) }.joinToString(" ")
             }
+            val translation = verse?.let { Quran.translation(it, Quran.lang(c)) }
             if (Murottal.showText && text != null) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(text, Modifier.fillMaxWidth().padding(top = 28.dp, start = 12.dp, end = 12.dp), fontSize = 20.sp, lineHeight = 34.sp,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = cs.onSurfaceVariant)
+                Surface(Modifier.fillMaxWidth().padding(top = 14.dp).border(1.dp, cs.outline, RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp), color = cs.surfaceVariant.copy(alpha = .55f)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(text, fontSize = 19.sp, lineHeight = 34.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center, color = cs.onSurface)
+                        }
+                        Text(where(ayah) + (translation?.let { " · $it" } ?: ""), Modifier.padding(top = 6.dp), fontSize = 12.sp, lineHeight = 18.sp,
+                            maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = cs.onSurfaceVariant)
+                    }
                 }
             }
-            Text(where(ayah), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge, color = cs.primary)
         }
-        // Over the verses of the surah (one file per verse), not seconds: slide to a verse.
-        Slider(drag ?: Murottal.pos.ayah.toFloat(), { drag = it }, Modifier.fillMaxWidth(), enabled = count > first,
-            valueRange = first.toFloat()..count.toFloat(), steps = (count - first - 1).coerceAtLeast(0),
-            onValueChangeFinished = { drag?.let { Murottal.seekAyah(c, it.roundToInt()) }; drag = null })
-        Row(Modifier.fillMaxWidth()) {
-            Text("${drag?.roundToInt() ?: Murottal.pos.ayah} / $count", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+        // One uninterrupted timeline for the surah: the current verse's audio fills its interval.
+        val verseSlots = (count - first + 1).coerceAtLeast(1)
+        val position = (Murottal.pos.ayah - first + Murottal.audioProgress).coerceIn(0f, verseSlots.toFloat())
+        // A thin 2 dp line with a 12 dp dot, as in the mockup; it still drags and seeks like a slider.
+        Slider(drag ?: position, { drag = it }, Modifier.fillMaxWidth().padding(top = 16.dp).height(24.dp), enabled = count >= first,
+            valueRange = 0f..verseSlots.toFloat(), steps = 0,
+            onValueChangeFinished = {
+                drag?.let { value ->
+                    val bounded = value.coerceIn(0f, verseSlots.toFloat())
+                    val offset = bounded.toInt().coerceAtMost(verseSlots - 1)
+                    val fraction = if (bounded >= verseSlots) 1f else bounded - offset
+                    Murottal.seekPosition(c, first + offset, fraction)
+                }
+                drag = null
+            },
+            thumb = { Box(Modifier.size(12.dp).clip(CircleShape).background(cs.primary)) },
+            track = { state ->
+                val f = ((state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start).coerceAtLeast(.001f)).coerceIn(0f, 1f)
+                Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                    val y = size.height / 2f
+                    drawLine(cs.onSurface.copy(alpha = .1f), Offset(0f, y), Offset(size.width, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(cs.primary, Offset(0f, y), Offset(size.width * f, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            })
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            val shown = drag?.let { (first + it.toInt()).coerceAtMost(count) } ?: Murottal.pos.ayah
+            Text(where(shown), fontSize = 11.sp, color = cs.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.murottal_queue_of, Murottal.name), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("$count", fontSize = 11.sp, color = cs.onSurfaceVariant)
         }
         Murottal.message?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = cs.error, textAlign = TextAlign.Center) }
-        Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ Murottal.toggleShuffle(c) }) {
-                Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.murottal_shuffle), Modifier.size(24.dp),
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ Murottal.toggleShuffle(c) }, Modifier.size(44.dp)) {
+                Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.murottal_shuffle), Modifier.size(20.dp),
                     tint = if (Murottal.shuffle) cs.primary else cs.onSurfaceVariant)
             }
             Skip(R.drawable.ic_skip_previous, R.string.murottal_prev, 48.dp, 24.dp, { Murottal.prev(c) }, { Murottal.prevSurah(c) })
-            PlayPause(48.dp, 24.dp)
+            PlayPause(64.dp, 22.dp)
             Skip(R.drawable.ic_skip_next, R.string.murottal_next, 48.dp, 24.dp, { Murottal.next(c) }, { Murottal.nextSurah(c) })
-            IconButton({ Murottal.cycleRepeat(c) }) {
+            IconButton({ Murottal.cycleRepeat(c) }, Modifier.size(44.dp)) {
                 val r = Murottal.repeat
                 Icon(painterResource(if (r == Repeat.SURAH) R.drawable.ic_repeat_one else R.drawable.ic_repeat),
                     stringResource(when (r) { Repeat.OFF -> R.string.murottal_repeat_off; Repeat.QUEUE -> R.string.murottal_repeat_queue; Repeat.SURAH -> R.string.murottal_repeat_surah }),
-                    Modifier.size(24.dp), tint = if (r == Repeat.OFF) cs.onSurfaceVariant else cs.primary)
+                    Modifier.size(20.dp), tint = if (r == Repeat.OFF) cs.onSurfaceVariant else cs.primary)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton({ timerDialog = true }) {
-                Icon(painterResource(R.drawable.ic_timer), null, Modifier.size(18.dp))
-                Text(timerLabel(), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
-            }
-            val dl = Murottal.queueDownload
-            TextButton({ Murottal.downloadQueue(c) }, enabled = dl == null) {
-                Icon(painterResource(R.drawable.ic_download), null, Modifier.size(18.dp))
-                Text(if (dl != null) stringResource(R.string.murottal_downloading, dl.first * 100 / dl.second.coerceAtLeast(1)) else stringResource(R.string.murottal_download_queue),
-                    Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
-            }
-        }
-        Text(Audio.CREDIT, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        Text(Audio.CREDIT, Modifier.padding(top = 24.dp, bottom = 8.dp), fontSize = 10.sp, letterSpacing = 0.sp, color = cs.onSurfaceVariant)
     }
     if (timerDialog) {
         val options = listOf(0, 15, 30, 45, 60, -1)

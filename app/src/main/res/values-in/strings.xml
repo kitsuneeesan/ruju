@@ -81,6 +81,13 @@
     </string-array>
     <string name="learn_title">Belajar membaca</string>
     <string name="learn_intro">Metode Iqro: langsung baca bunyinya tanpa mengeja huruf. Selesaikan semua pelajaran sebuah jilid untuk membuka jilid berikutnya.</string>
+    <string name="hijaiyah_chart_title">Tabel hijaiyah</string>
+    <string name="hijaiyah_chart_subtitle">28 huruf beserta harakat pendeknya</string>
+    <string name="hijaiyah_col_letter">Huruf</string>
+    <string name="hijaiyah_col_name">Nama</string>
+    <string name="hijaiyah_col_a">— (a)</string>
+    <string name="hijaiyah_col_i">— (i)</string>
+    <string name="hijaiyah_col_u">— (u)</string>
     <string name="learn_quiz">Kuis %1$d / %2$d</string>
     <string name="learn_quiz_retry">Jawab benar %1$d dari %2$d soal untuk menyelesaikan pelajaran. Coba lagi!</string>
     <string name="learn_book">Iqro %1$d</string>
@@ -96,7 +103,6 @@
     </string-array>
     <string name="learn_lessons">Pelajaran</string>
     <string name="learn_locked">Terkunci</string>
-    <string name="learn_swipe">Geser untuk melanjutkan</string>
     <string name="learn_yes">Ya</string>
     <string name="learn_no">Bukan</string>
     <string name="learn_next">Lanjut</string>
@@ -110,6 +116,7 @@
     <string name="nav_learn">Belajar</string>
     <string name="retry">Coba lagi</string>
     <string name="home_settings">Pengaturan widget</string>
+    <string name="more_options">Opsi lainnya</string>
     <string name="home_offline">Jadwal hari ini gagal dimuat. Periksa koneksimu.</string>
     <string name="home_verse">Ayat hari ini</string>
     <string name="home_ramadan_day">Ramadan · hari ke-%1$d</string>
@@ -139,6 +146,7 @@
     <string name="reminder_text">Sudah sholat?</string>
     <string name="reminder_last">Waktu %1$s tinggal %2$d menit. Sudah sholat?</string>
     <string name="reminder_prayed">Sudah sholat</string>
+    <string name="reminder_not_praying">Lagi tidak sholat</string>
     <string name="reminder_section">Pengingat sholat</string>
     <string name="reminder_switch">Ingatkan di tiap waktu sholat</string>
     <string name="reminder_switch_hint">Notifikasi saja, bukan adzan</string>
@@ -398,10 +406,36 @@
     <string name="about_section">Tentang</string>
     <string name="privacy_policy">Kebijakan privasi</string>
     <string name="learn_hub_intro">Sholat, membaca dan menghafal, selangkah demi selangkah</string>
+    <string name="learn_ring_iqro">Iqro</string>
+    <string name="learn_ring_pray">Sholat</string>
+    <string name="learn_ring_book">Jilid %1$d dari %2$d</string>
+    <string name="learn_ring_surahs">%1$d dari %2$d surat</string>
+    <string name="learn_ring_guides">%1$d dari %2$d panduan</string>
+    <string name="learn_review_due">%1$d ayat dari %2$s</string>
+    <string name="learn_review_start">Mulai</string>
+    <string name="learn_star_active">%1$s · sedang dihafal</string>
+    <string name="learn_hub_cosmic_intro">Setiap yang kamu pelajari jadi bintang di petamu.</string>
+    <string name="learn_practice">Lanjut ke latihan</string>
+    <string name="learn_quiz_exit">Keluar dari kuis</string>
+    <string name="learn_pick">Pilih satu jawaban</string>
+    <string name="learn_right">Benar</string>
+    <string name="learn_wrong">Belum tepat</string>
+    <string name="learn_latin_chip">Latin: %1$s</string>
+    <string name="learn_score">%1$d dari %2$d jawaban benar</string>
+    <string name="learn_new_star">Bintang baru di petamu</string>
+    <string name="learn_memorised">%1$s sudah dihafal</string>
+    <string name="learn_murajaah_plan">Murajaah pertama besok, lalu 3, 7, 14, dan 30 hari lagi.</string>
+    <string name="pray_movement">Gerakan</string>
+    <string name="pray_reading">Bacaan</string>
+    <string name="pray_step_count">%1$d / %2$d</string>
+    <string name="pray_previous_step">Gerakan sebelumnya</string>
+    <string name="pray_next_step">Gerakan berikutnya</string>
     <string name="learn_hub_lessons">%1$d dari %2$d pelajaran selesai</string>
     <string name="hafalan_hub_progress">%1$d dari %2$d surah dihafal</string>
     <string name="hafalan_pack">Paket %1$d · %2$s</string>
     <string name="hafalan_pack_progress">%1$d dari %2$d dihafal</string>
+    <string name="hafalan_roadmap_title">Peta hafalan Juz Amma</string>
+    <string name="hafalan_all_surahs">Semua surah</string>
     <string-array name="hafalan_packs">
         <item>Fondasi sholat</item>
         <item>Sangat pendek</item>
@@ -438,6 +472,9 @@
     <string name="qibla_no_location">Lokasimu tidak ditemukan. Izinkan lokasi, atau atur kotamu di Pengaturan, lalu coba lagi.</string>
     <string name="qibla_allow">Izinkan lokasi</string>
     <string name="qibla_bearing">Kiblat: %1$d° dari utara</string>
+    <string-array name="qibla_points"><item>U</item><item>T</item><item>S</item><item>B</item></string-array>
+    <string name="qibla_direction_label">Arah kiblat</string>
+    <string name="qibla_city_distance">%1$s · %2$d km ke Makkah</string>
     <string name="qibla_aligned">Kamu menghadap kiblat</string>
     <string name="qibla_turn_left">Putar %1$d° ke kiri</string>
     <string name="qibla_turn_right">Putar %1$d° ke kanan</string>
@@ -480,5 +517,45 @@
     <string name="kind_day">Hari istimewa</string>
     <string name="kind_fast">Puasa</string>
     <string name="kind_night">Malam</string>
+    <string name="widget_baca">Target Baca Quran</string>
+    <string name="baca_widget_no_target">Pasang target baca di aplikasi dulu</string>
+
+    <!-- Target baca Quran -->
+    <string name="baca_title">Target baca Quran</string>
+    <string name="baca_quick">Target Quran</string>
+    <string name="baca_tile_none">Pasang target baca</string>
+    <string name="baca_tile_none_hint">Pantau seberapa jauh kamu baca Quran ›</string>
+    <string name="baca_type_label">Mau baca apa?</string>
+    <string name="baca_type_khatam">Khatam</string>
+    <string name="baca_type_range">Rentang</string>
+    <string name="baca_type_juz">Juz</string>
+    <string name="baca_pace_short">≈ %1$.1f per hari</string>
+    <string name="baca_stat_read">dibaca</string>
+    <string name="baca_stat_pace">per hari</string>
+    <string name="baca_stat_left">hari lagi</string>
+    <string name="baca_preset_week">1 minggu</string>
+    <string name="baca_preset_month">1 bulan</string>
+    <string name="baca_preset_3months">3 bulan</string>
+    <string name="baca_preset_year">1 tahun</string>
+    <string name="baca_summary_slow">%1$d surat dalam %2$d hari: satu surat tiap %3$d hari</string>
+    <string name="baca_summary">%1$d surat dalam %2$d hari: sekitar %3$.1f surat per hari</string>
+    <string name="baca_from">Dari surat</string>
+    <string name="baca_to">Sampai surat</string>
+    <string name="baca_juz_label">Juz</string>
+    <string name="baca_days_label">Selesai dalam berapa hari?</string>
+    <string name="baca_days_value">%1$d hari</string>
+    <string name="baca_set">Pasang target</string>
+    <string name="baca_cancel">Batal</string>
+    <string name="baca_reset">Hapus target</string>
+    <string name="baca_done_surah">Tandai surat sudah dibaca</string>
+    <string name="baca_progress">%1$d dari %2$d surat</string>
+    <string name="baca_days_left">%1$d hari lagi</string>
+    <string name="baca_pace">%1$.1f surat/hari agar selesai tepat waktu</string>
+    <string name="baca_finished">Target selesai! 🎉</string>
+    <string name="baca_tile_hint">%1$d dari %2$d surat · %3$d hari lagi ›</string>
+    <string name="baca_khatam_label">1 Al-Fatihah → 114 An-Nas</string>
+    <string name="baca_juz_name">Juz %1$d</string>
+    <string name="baca_next_up">Lanjut: %1$s</string>
+
     <string name="learn_teacher">Jangan belajar membaca Al-Qur\'an tanpa guru. Bacaanmu harus disimak dan dibetulkan langsung oleh guru yang berilmu (ustadz atau ustadzah). Aplikasi ini bukan pengganti guru, hanya pengingat untuk mengulang di antara pertemuan belajarmu.</string>
 </resources>

@@ -17,15 +17,17 @@ import java.time.ZoneId
 import kotlin.concurrent.thread
 
 /**
- * A notification at each prayer time, apart from the adhan, with a "Prayed" button that ticks the checklist. While the
- * prayer isn't ticked and its time is still running it comes again, up to [count] times spread evenly over the time,
- * the last half an hour before the time is up; Isha counts until midnight, so nobody is woken in the night. One alarm
- * at a time, for the next of those moments, like the adhan's.
+ * A notification at each prayer time, apart from the adhan, with a "Prayed" button that ticks the checklist and a
+ * "Not praying today" button that silences all remaining reminders for that day (automatically resets the next day).
+ * While the prayer isn't ticked and its time is still running it comes again, up to [count] times spread evenly over
+ * the time, the last half an hour before the time is up; Isha counts until midnight, so nobody is woken in the night.
+ * One alarm at a time, for the next of those moments, like the adhan's.
  */
 object Reminder {
     private const val CHANNEL = "prayer_reminder"
     private const val FIRE = "com.kitsuneeesan.ruju.REMIND"
     private const val PRAYED = "com.kitsuneeesan.ruju.PRAYED"
+    private const val SKIP_DAY = "com.kitsuneeesan.ruju.SKIP_DAY"
     const val MAX = 3
     /** The last reminder comes this long before the prayer's time is up. */
     const val LAST_MINUTES = 30L
@@ -39,6 +41,14 @@ object Reminder {
     fun count(c: Context) = prefs(c).getInt("count", MAX).coerceIn(1, MAX)
 
     fun setCount(c: Context, n: Int) = prefs(c).edit().putInt("count", n.coerceIn(1, MAX)).apply()
+
+    /** Whether the user tapped "Not praying today" on [day] (epoch day); resets automatically the next day. */
+    fun isSkipped(c: Context, day: Long = LocalDate.now().toEpochDay()) =
+        prefs(c).getLong("skip_day", -1L) == day
+
+    /** Record a "Not praying today" tap: silence all remaining reminders for [day]. */
+    fun skipDay(c: Context, day: Long = LocalDate.now().toEpochDay()) =
+        prefs(c).edit().putLong("skip_day", day).apply()
 
     /** Each prayer's time on [date] as (start, end): Fajr until sunrise, Dhuhr to Maghrib until the next one, Isha until midnight. */
     fun windows(date: LocalDate, times: List<LocalTime>, sunrise: LocalTime): List<Pair<LocalDateTime, LocalDateTime>> =
@@ -66,16 +76,17 @@ object Reminder {
 
     /**
      * The next reminder strictly after [now] over [days], skipping prayers already ticked ([ticked]: a day's checklist
-     * mask) and, for prayers whose adhan is on ([adhan]), the first one: the adhan is there at that moment.
+     * mask), days where the user tapped "Not praying today" ([skipped]: epoch days), and, for prayers whose adhan is
+     * on ([adhan]), the first one: the adhan is there at that moment.
      */
-    fun next(days: List<Day>, count: Int, adhan: Set<Int>, ticked: (LocalDate) -> Int, now: LocalDateTime): Slot? =
+    fun next(days: List<Day>, count: Int, adhan: Set<Int>, ticked: (LocalDate) -> Int, skipped: (Long) -> Boolean, now: LocalDateTime): Slot? =
         days.flatMap { d ->
             windows(d.date, d.times, d.sunrise).flatMapIndexed { p, (start, end) ->
                 val s = slots(start, end, count)
                 s.mapIndexed { i, at -> Slot(p, d.date, i, s.size, at, start, end) }
             }
         }
-            .filter { it.at.isAfter(now) && !(it.index == 0 && it.prayer in adhan) && !PrayerLog.has(ticked(it.date), it.prayer) }
+            .filter { it.at.isAfter(now) && !(it.index == 0 && it.prayer in adhan) && !PrayerLog.has(ticked(it.date), it.prayer) && !skipped(it.date.toEpochDay()) }
             .minByOrNull { it.at }
 
     private fun millis(t: LocalDateTime) = t.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -98,7 +109,7 @@ object Reminder {
             Shalat.day(c, d)?.let { Day(d, Shalat.times(it), LocalTime.parse(it.getString("terbit"))) }
         }
         val adhan = (0..4).filter { Adhan.isOn(c, it) }.toSet()
-        val s = next(days, count(c), adhan, { PrayerLog.mask(c, it.toEpochDay()) }, after) ?: return am.cancel(alarm(c))
+        val s = next(days, count(c), adhan, { PrayerLog.mask(c, it.toEpochDay()) }, { isSkipped(c, it) }, after) ?: return am.cancel(alarm(c))
         val at = millis(s.at)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(c, s))
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(c, s))
@@ -119,6 +130,15 @@ object Reminder {
         ),
     ).build()
 
+    /** "Not praying today": silences all remaining reminders for [day] and dismisses all prayer notifications. */
+    fun skipDayAction(c: Context, day: Long): Notification.Action = Notification.Action.Builder(
+        null, c.getString(R.string.reminder_not_praying),
+        PendingIntent.getBroadcast(
+            c, 310, Intent(c, Receiver::class.java).setAction(SKIP_DAY).putExtra("day", day),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        ),
+    ).build()
+
     /** "Asr time · 15:16 — Have you prayed?"; the last one says the time is nearly up. One card per prayer, alerting again. */
     fun show(c: Context, prayer: Int, day: Long, last: Boolean, start: LocalDateTime) {
         if (!Adhan.canNotify(c)) return
@@ -126,12 +146,13 @@ object Reminder {
         val name = c.getString(Adhan.LABELS[prayer])
         val open = PendingIntent.getActivity(c, 0, Intent(c, AppActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, CHANNEL)
-            .setSmallIcon(R.drawable.ic_mosque)
+            .setSmallIcon(Adhan.notificationIcon(prayer))
             .setContentTitle(c.getString(R.string.reminder_title, name, "%02d:%02d".format(start.hour, start.minute)))
             .setContentText(if (last) c.getString(R.string.reminder_last, name, Reminder.LAST_MINUTES) else c.getString(R.string.reminder_text))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open).setAutoCancel(true)
             .addAction(prayedAction(c, prayer, day))
+            .addAction(skipDayAction(c, day))
             .build()
         c.getSystemService(NotificationManager::class.java).notify(200 + prayer, n)
     }
@@ -154,7 +175,7 @@ object Reminder {
         show(c, p, now.toLocalDate().toEpochDay(), false, w[p].first)
     }
 
-    /** The reminder alarm, and the "Prayed" button. */
+    /** The reminder alarm, and the "Prayed" / "Not praying today" buttons. */
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val pending = goAsync()
@@ -165,9 +186,10 @@ object Reminder {
                     val day = intent.getLongExtra("day", 0)
                     when (intent.action) {
                         FIRE -> {
-                            // Only while the prayer is still unticked and its time still running (the phone may have been off).
+                            // Only while the prayer is still unticked, its time still running, and the day isn't skipped.
                             if (prayer in 0..4 && isOn(context) && !PrayerLog.has(PrayerLog.mask(context, day), prayer) &&
-                                System.currentTimeMillis() < intent.getLongExtra("end", 0)
+                                System.currentTimeMillis() < intent.getLongExtra("end", 0) &&
+                                !isSkipped(context, day)
                             ) show(context, prayer, day, intent.getIntExtra("index", 0) == intent.getIntExtra("of", 1) - 1 && intent.getIntExtra("of", 1) > 1,
                                 time(intent.getLongExtra("start", 0)))
                             // Never hand back the reminder that just rang, even if it went off a moment early.
@@ -175,6 +197,11 @@ object Reminder {
                             if (rang.isAfter(after)) after = rang
                         }
                         PRAYED -> if (prayer in 0..4) { PrayerLog.mark(context, prayer, day); dismiss(context, prayer) }
+                        SKIP_DAY -> {
+                            // Silence all remaining notifications for today and cancel the next alarm for the same day.
+                            skipDay(context, day)
+                            (0..4).forEach { dismiss(context, it) }
+                        }
                     }
                     scheduleNext(context, after)
                 } finally {

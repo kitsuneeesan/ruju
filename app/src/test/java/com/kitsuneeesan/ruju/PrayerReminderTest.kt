@@ -43,21 +43,27 @@ class PrayerReminderTest {
 
     @Test fun nextSkipsWhatIsTickedAndTheAdhansOwnMoment() {
         val none = { _: LocalDate -> 0 }
+        val notSkipped = { _: Long -> false }
         // Mid-afternoon: Asr's first reminder, at its time.
-        val s = Reminder.next(days, 3, emptySet(), none, at("15:00"))!!
+        val s = Reminder.next(days, 3, emptySet(), none, notSkipped, at("15:00"))!!
         assertEquals(2, s.prayer); assertEquals(0, s.index); assertEquals(3, s.of); assertEquals(at("15:16"), s.at)
         // At 14:00 Dhuhr's last reminder (14:46) still comes first.
-        assertEquals(at("14:46"), Reminder.next(days, 3, setOf(2), none, at("14:00"))!!.at)
-        assertEquals(1, Reminder.next(days, 3, setOf(2), none, at("14:00"))!!.prayer)
+        assertEquals(at("14:46"), Reminder.next(days, 3, setOf(2), none, notSkipped, at("14:00"))!!.at)
+        assertEquals(1, Reminder.next(days, 3, setOf(2), none, notSkipped, at("14:00"))!!.prayer)
         // With Dhuhr ticked, it is Asr; and with Asr's adhan on, the second reminder of Asr.
         val dhuhrTicked = { d: LocalDate -> if (d == date) 1 shl 1 else 0 }
-        val asr = Reminder.next(days, 3, setOf(2), dhuhrTicked, at("14:00"))!!
+        val asr = Reminder.next(days, 3, setOf(2), dhuhrTicked, notSkipped, at("14:00"))!!
         assertEquals(2, asr.prayer); assertEquals(1, asr.index)
         // Everything today ticked: tomorrow's Fajr.
         val allToday = { d: LocalDate -> if (d == date) PrayerLog.ALL else 0 }
-        val fajr = Reminder.next(days, 3, emptySet(), allToday, at("12:00"))!!
+        val fajr = Reminder.next(days, 3, emptySet(), allToday, notSkipped, at("12:00"))!!
         assertEquals(0, fajr.prayer); assertEquals(date.plusDays(1), fajr.date)
         // After Isha's last (23:30) and nothing for tomorrow known: none.
-        assertNull(Reminder.next(days.take(1), 3, emptySet(), none, at("23:31")))
+        assertNull(Reminder.next(days.take(1), 3, emptySet(), none, notSkipped, at("23:31")))
+        // Day is skipped: nothing today, jumps to tomorrow.
+        val todayEpoch = date.toEpochDay()
+        val skippedToday = { d: Long -> d == todayEpoch }
+        val tomorrow = Reminder.next(days, 3, emptySet(), none, skippedToday, at("06:00"))!!
+        assertEquals(date.plusDays(1), tomorrow.date)
     }
 }

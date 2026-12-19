@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ruju · Belajar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#05070F}
+a{color:#F2D9A6}a:hover{color:#FFF1D6}
+button{font-family:inherit;cursor:pointer}
+@keyframes pulse{from{r:9;opacity:.5}to{r:15;opacity:0}}
+.pulse{animation:pulse 2.4s ease-out infinite}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.rise{animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes draw{from{stroke-dashoffset:620}}
+.draw{animation:draw 2.2s ease-in-out .5s backwards}
+@keyframes pop{from{opacity:0;transform:scale(.2)}}
+.stars circle{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards}
+.stars circle:nth-child(-n+2){animation-delay:.5s}.stars circle:nth-child(n+3):nth-child(-n+4){animation-delay:.8s}.stars circle:nth-child(n+5):nth-child(-n+6){animation-delay:1.1s}.stars circle:nth-child(n+7):nth-child(-n+8){animation-delay:1.4s}.stars circle:nth-child(n+9):nth-child(-n+10){animation-delay:1.7s}.stars circle:nth-child(n+11):nth-child(-n+12){animation-delay:2s}.stars circle:nth-child(n+13){animation-delay:2.3s}
+@keyframes ring{from{stroke-dasharray:0 119.4}}
+.ring{animation:ring 1.4s cubic-bezier(.2,.7,.2,1) .3s backwards}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
+.tw{animation:tw 3.5s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.pulse,.rise,.draw,.stars circle,.ring,.tw{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #05070F; color: #E9ECF5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif">
+
+<svg aria-hidden="true" width="390" height="844" style="position: absolute; inset: 0" fill="#FFFFFF">
+<circle cx="40" cy="70" r="0.8" opacity="0.5"/><circle cx="300" cy="44" r="1" opacity="0.6"/><circle cx="360" cy="150" r="0.7" opacity="0.4"/><circle cx="18" cy="330" r="0.9" opacity="0.35"/><circle cx="372" cy="520" r="0.8" opacity="0.35"/><circle cx="30" cy="690" r="0.7" opacity="0.3"/><circle cx="210" cy="760" r="0.8" opacity="0.25"/>
+</svg>
+
+<div style="position: relative; height: 100%; display: flex; flex-direction: column; padding: 20px 24px 0; box-sizing: border-box">
+
+<div class="rise" style="display: flex; flex-direction: column; gap: 2px; margin-top: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -0.01em">Belajar</h1>
+<span style="font-size: 13px; color: #AEB6CC">Setiap yang kamu pelajari jadi bintang di petamu.</span>
+</div>
+
+<div class="rise" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 20px; animation-delay: .1s">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06)">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2"/><circle cx="22" cy="22" r="19" fill="none" stroke="#A9C3F0" stroke-width="2" stroke-linecap="round" stroke-dasharray="59.7 119.4" class="ring" transform="rotate(-90 22 22)"/></svg>
+<span style="font-size: 12px; font-weight: 500">Iqro</span><span style="font-size: 11px; color: #8C95AD">Jilid 3 dari 6</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; border-radius: 18px; background: rgba(242,217,166,0.06); border: 1px solid rgba(242,217,166,0.2)">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2"/><circle cx="22" cy="22" r="19" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-dasharray="22 119.4" class="ring" transform="rotate(-90 22 22)"/></svg>
+<span style="font-size: 12px; font-weight: 500">Juz Amma</span><span style="font-size: 11px; color: #8C95AD">7 dari 38 surat</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06)">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2"/><circle cx="22" cy="22" r="19" fill="none" stroke="#B8E3D0" stroke-width="2" stroke-linecap="round" stroke-dasharray="80 119.4" class="ring" transform="rotate(-90 22 22)"/></svg>
+<span style="font-size: 12px; font-weight: 500">Sholat</span><span style="font-size: 11px; color: #8C95AD">Hampir selesai</span></div>
+</div>
+
+<div class="rise" style="animation-delay: .2s; display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 14px 14px 14px 18px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06)">
+<div style="display: flex; flex-direction: column; flex: 1; gap: 2px"><span style="font-size: 14px; font-weight: 500">Murajaah hari ini</span><span style="font-size: 12px; color: #8C95AD">6 ayat dari Al-Ikhlas, An-Nas, Al-'Asr</span></div>
+<button style="height: 40px; padding: 0 18px; border-radius: 20px; border: none; background: {{accent}}; color: #05070F; font-size: 13px; font-weight: 600">Mulai</button>
+</div>
+
+<div style="margin-top: 18px; display: flex; justify-content: space-between; align-items: baseline">
+<span style="font-size: 15px; font-weight: 500">Paket 1 · Sangat pendek</span>
+<span style="font-size: 12px; color: #8C95AD">7 / 10</span>
+</div>
+
+<svg role="img" aria-label="Rasi bintang paket 1: tujuh surat sudah dihafal, Al-Fil sedang dipelajari, dua belum" width="342" height="340" viewBox="0 0 342 340" style="margin-top: 6px; overflow: visible" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="11">
+<g stroke="{{accent}}" stroke-width="1" opacity="0.55" fill="none">
+<path class="draw" stroke-dasharray="620" d="M40 312 L110 272 L70 215 L150 180 L236 210 L290 150 L215 104 L130 80"/>
+</g>
+<path d="M130 80 L60 38 L180 22" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" fill="none"/>
+<g fill="{{accent}}" class="stars">
+<circle cx="40" cy="312" r="10" opacity="0.1"/><circle cx="40" cy="312" r="4"/>
+<circle cx="110" cy="272" r="10" opacity="0.1"/><circle cx="110" cy="272" r="4"/>
+<circle cx="70" cy="215" r="10" opacity="0.1"/><circle cx="70" cy="215" r="4"/>
+<circle cx="150" cy="180" r="10" opacity="0.1"/><circle cx="150" cy="180" r="4"/>
+<circle cx="236" cy="210" r="10" opacity="0.1"/><circle cx="236" cy="210" r="4"/>
+<circle cx="290" cy="150" r="10" opacity="0.1"/><circle cx="290" cy="150" r="4"/>
+<circle cx="215" cy="104" r="10" opacity="0.1"/><circle cx="215" cy="104" r="4"/>
+</g>
+<circle cx="130" cy="80" r="9" fill="none" stroke="{{accent}}" stroke-width="1" class="pulse"/>
+<circle cx="130" cy="80" r="6" fill="none" stroke="{{accent}}" stroke-width="1.5"/>
+<circle cx="60" cy="38" r="3" fill="#3A4258" class="tw"/><circle cx="180" cy="22" r="3" fill="#3A4258" class="tw" style="animation-delay: 1.6s"/>
+<g fill="#C9CFDF">
+<text x="52" y="330">Al-Kautsar</text><text x="122" y="290">Al-'Asr</text><text x="18" y="238">Al-Ikhlas</text><text x="132" y="204">An-Nas</text><text x="248" y="232">Al-Falaq</text><text x="300" y="154">An-Nasr</text><text x="228" y="100">Quraisy</text>
+</g>
+<text x="146" y="74" fill="{{accent}}" font-weight="600">Al-Fil · sedang dihafal</text>
+<g fill="#5D6680"><text x="14" y="62">Al-Lahab</text><text x="192" y="20">Al-Kafirun</text></g>
+</svg>
+
+<a href="Belajar.dc.html" style="text-decoration: none; color: #E9ECF5; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; height: 48px; padding: 0 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.06)">
+<span style="font-size: 13px">Paket 2 · Pendek <span style="color: #8C95AD">· 0 / 10</span></span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8C95AD" stroke-width="1.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+
+<div style="flex: 1"></div>
+
+<nav style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 58px; margin-top: 6px">
+<a href="Main.dc.html" style="text-decoration: none; color: #8C95AD; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><span style="font-size: 11px">Beranda</span></a>
+<div style="color: #8C95AD; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5"/></svg><span style="font-size: 11px">Qur'an</span></div>
+<a href="Belajar.dc.html" style="text-decoration: none; color: {{accent}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="18" cy="14" r="1.6"/><path d="M7.2 15.8l3.8-7.4M13.3 8l3.6 4.9"/></svg><span style="font-size: 11px">Belajar</span></a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#A9C3F0&quot;,&quot;options&quot;:[&quot;#F2D9A6&quot;,&quot;#A9C3F0&quot;,&quot;#B8E3D0&quot;]},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#F2D9A6' };
+}
+}
+</script>
+</body>
+</html>
