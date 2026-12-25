@@ -11,7 +11,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-0.9.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
+[![Version](https://img.shields.io/badge/version-0.10.0-A8E6B4?style=for-the-badge&labelColor=0d1117)](https://github.com/kitsuneeesan/ruju/raw/main/release/ruju.apk)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117)](#download)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117)](#build)
 [![Prayer times](https://img.shields.io/badge/prayer%20times-EQuran.id-F2A65A?style=for-the-badge&labelColor=0d1117)](https://equran.id/apidev/shalat)
@@ -75,7 +75,7 @@
 
 #### Adhan
 - **A reminder for each prayer you switch on,** right on time, like an alarm clock.
-- **The full adhan at alarm volume** with a Stop button on the notification; Fajr has its own recording. The recordings are not included in this repository or the APK (they're not ours to redistribute), so the release build shows the notification only. See [Build](#build) to add your own.
+- **The full adhan at alarm volume** with a Stop button on the notification; Fajr has its own recording. The APK includes the recordings; this repository's source does not, so a build of your own shows the notification only until you add them. See [Build](#build) to add your own.
 
 #### Daily Prayer
 - **Tick off each prayer** on Home once its time has started, from the row of five times or the button on the main card.
