@@ -30,7 +30,7 @@
 
 <div align="center">
 
-<img src="docs/app.png" alt="Ruju: Home, the surah list, the mushaf view and a verse being made into a picture to share" width="100%" /><br/>
+<img src="docs/home.png" alt="Ruju: Home, the surah list, the mushaf view and a verse being made into a picture to share" width="100%" /><br/>
 <sub>Home · Quran · Mushaf view · Share a verse</sub>
 
 <br/>
@@ -48,7 +48,7 @@
 <br/>
 <br/>
 
-<img src="docs/banner.png" alt="Prayer times widgets (4x2, 4x1, 2x3, 2x2, 2x1) in dark and light mode" width="100%" />
+<img src="docs/widgets.png" alt="Prayer times widgets (4x2, 4x1, 2x3, 2x2, 2x1) in dark and light mode" width="100%" />
 
 <h1><a id="features"></a>Features</h1>
 
@@ -154,7 +154,7 @@
   </tr>
 </table>
 
-<img src="docs/clock-3x2.png" alt="Analog clock widget, 3x2, in dark and light mode" width="100%" /><br/>
+<img src="docs/widget-clock.png" alt="Analog clock widget, 3x2, in dark and light mode" width="100%" /><br/>
 <sub>Prayer Times · Analog clock · 3x2</sub>
 
 <br/>
@@ -169,11 +169,11 @@
 <table>
   <tr>
     <td width="50%" align="center" valign="middle">
-      <img src="docs/quran-4x2.png" alt="Quran verse widget, 4x2" width="100%" /><br/>
+      <img src="docs/widget-quran-4x2.png" alt="Quran verse widget, 4x2" width="100%" /><br/>
       <sub>Quran Verse · 4x2</sub>
     </td>
     <td width="50%" align="center" valign="middle">
-      <img src="docs/quran-4x1.png" alt="Quran verse widget, 4x1" width="100%" /><br/>
+      <img src="docs/widget-quran-4x1.png" alt="Quran verse widget, 4x1" width="100%" /><br/>
       <sub>Quran Verse · Row · 4x1</sub>
     </td>
   </tr>
