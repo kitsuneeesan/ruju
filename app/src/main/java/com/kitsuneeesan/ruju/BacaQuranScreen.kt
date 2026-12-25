@@ -1,37 +1,37 @@
 package com.kitsuneeesan.ruju
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,9 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 /** Tile background color for a reading target: highlighted when finished, surfaceContainerHigh otherwise. */
@@ -211,225 +211,169 @@ internal fun BacaQuranCardBody(target: BacaTarget?, size: CardSize) {
     }
 }
 
-/**
- * Card shown on the home screen for the reading target. When no target is set it invites the user to
- * add one; when a target is active it shows progress, days left and the pace needed to finish on time.
- * Tapping the card opens [BacaSetupDialog].
- */
+private fun date(day: Long) = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(LocalDate.ofEpochDay(day))
+
+/** The reading target, in the Zakat and Fasting screens' look: how far along it is, or, without one (or when changing it), what to read and by when. */
 @Composable
-fun BacaQuranTile(modifier: Modifier = Modifier, showDialog: Boolean, onShowDialog: (Boolean) -> Unit) {
+fun BacaScreen(onBack: () -> Unit, onRead: (surah: Int, ayah: Int) -> Unit) {
     val context = LocalContext.current
     var target by remember { mutableStateOf(BacaQuran.load(context)) }
-
-    Tile(modifier, onClick = { onShowDialog(true) }, color = bacaTileColor(target)) {
-        BacaQuranCardBody(target, CardSize.LARGE)
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (editing && target != null) editing = false else onBack() }
+    BackHandler(onBack = leave)
+    fun save(t: BacaTarget) { BacaQuran.save(context, t); target = t }
+    // The same ending as a lesson's, once; after that a finished target is just a full bar.
+    var star by rememberSaveable { mutableStateOf(BacaQuran.celebrate(context)) }
+    val done = target
+    if (star && done != null) {
+        val surahs = remember { Surahs.all(context) }
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Done("${surahs[done.fromSurah - 1].latin} → ${surahs[done.toSurah - 1].latin}", onBack, R.string.learn_finish, overline = stringResource(R.string.baca_title),
+                title = stringResource(R.string.baca_finished), next = stringResource(R.string.baca_new), onNext = { star = false; editing = true })
+        }
+        return
     }
-
-    if (showDialog) {
-        BacaSetupDialog(
-            current = target,
-            onDismiss = { onShowDialog(false) },
-            onSave = { t2 -> BacaQuran.save(context, t2); target = BacaQuran.load(context); onShowDialog(false) },
-            onClear = { BacaQuran.clear(context); target = null; onShowDialog(false) },
-        )
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderIcon(R.drawable.ic_chevron_left, stringResource(R.string.hafalan_back), leave)
+            Text(stringResource(R.string.baca_title), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val t = target
+            if (t == null || editing) Setup(t, fresh = t?.finished != false) { save(it); editing = false }
+            else Progress(t, onRead, onChange = { editing = true }) { BacaQuran.clear(context); target = null }
+        }
     }
 }
 
-/**
- * Compact dialog to create or edit a reading target: scope (Khatam, Surah range, or Juz), duration with presets,
- * and an inline live pace indicator.
- */
+@Composable
+private fun Progress(t: BacaTarget, onRead: (Int, Int) -> Unit, onChange: () -> Unit, onClear: () -> Unit) {
+    val context = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    val surahs = remember { Surahs.all(context) }
+    var asking by remember { mutableStateOf(false) }
+    val range = "${surahs[t.fromSurah - 1].latin} → ${surahs[t.toSurah - 1].latin}"
+    Hero(stringResource(R.string.baca_progress, t.doneSurahs, t.totalSurahs), range, stringResource(if (t.finished) R.string.baca_finished else R.string.baca_read_label)) {
+        LinearProgressIndicator({ t.progress() }, Modifier.fillMaxWidth().padding(top = 8.dp).height(5.dp).clip(RoundedCornerShape(3.dp)),
+            color = if (t.finished) cs.tertiary else cs.secondary, trackColor = cs.onSurface.copy(alpha = .1f), drawStopIndicator = {})
+    }
+    FlatCard {
+        InfoRow(stringResource(R.string.baca_last), t.lastRead?.let { (s, a) -> stringResource(R.string.baca_verse, surahs[s - 1].latin, a) } ?: stringResource(R.string.baca_not_started))
+        CardLine()
+        if (!t.finished) {
+            InfoRow(stringResource(R.string.baca_pace_label), pace(t.toSurah - t.lastDone, t.daysLeft.coerceAtLeast(1)))
+            CardLine()
+        }
+        InfoRow(stringResource(R.string.baca_deadline), date(t.deadlineDay) + if (t.finished) "" else " · " + stringResource(R.string.baca_days_left, t.daysLeft))
+    }
+    if (t.finished) PillButton(stringResource(R.string.baca_new), onChange)
+    else {
+        val next = surahs[t.lastDone]
+        PillButton(stringResource(R.string.baca_verse, next.latin, t.ayah + 1), { onRead(next.n, t.ayah + 1) }, label = stringResource(if (t.lastRead == null) R.string.baca_open else R.string.baca_continue))
+        Text(stringResource(R.string.baca_step_hint), Modifier.fillMaxWidth(), fontSize = 12.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+    FlatCard {
+        if (!t.finished) {
+            InfoRow(stringResource(R.string.baca_change), "›", onClick = onChange)
+            CardLine()
+        }
+        InfoRow(stringResource(R.string.baca_remove), "", cs.error) { asking = true }
+    }
+    if (asking) AlertDialog({ asking = false },
+        confirmButton = { TextButton({ asking = false; onClear() }) { Text(stringResource(R.string.baca_remove), color = cs.error) } },
+        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.baca_cancel)) } },
+        title = { Text(stringResource(R.string.baca_remove)) }, text = { Text(stringResource(R.string.baca_remove_hint)) })
+}
+
+/** "About 4 surahs a day", or for a slow pace "1 surah every 3 days". */
+@Composable
+private fun pace(surahs: Int, days: Int) =
+    if (surahs <= days && surahs * 2 > days) stringResource(R.string.baca_pace_one)
+    else if (surahs > days) stringResource(R.string.baca_pace_day, (surahs.toFloat() / days).let { if (it >= 10 || it % 1 == 0f) "${it.roundToInt()}" else "%.1f".format(it) })
+    else stringResource(R.string.baca_pace_slow, days / surahs)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BacaSetupDialog(
-    current: BacaTarget?,
-    onDismiss: () -> Unit,
-    onSave: (BacaTarget) -> Unit,
-    onClear: () -> Unit,
-) {
+private fun Setup(current: BacaTarget?, fresh: Boolean, onSave: (BacaTarget) -> Unit) {
     val context = LocalContext.current
+    val cs = MaterialTheme.colorScheme
     val surahs = remember { Surahs.all(context) }
-
-    var type by remember { mutableStateOf(current?.type ?: BacaType.KHATAM) }
-    var fromSurah by remember { mutableIntStateOf(current?.fromSurah ?: 1) }
-    var toSurah by remember { mutableIntStateOf(current?.toSurah ?: 10) }
-    var juz by remember {
-        mutableIntStateOf(current?.takeIf { it.type == BacaType.JUZ }?.let { t -> (1..30).firstOrNull { BacaQuran.juzRange(it) == (t.fromSurah to t.toSurah) } } ?: 1)
-    }
-    var days by remember { mutableFloatStateOf((current?.days ?: 30).toFloat()) }
-    var fromExpanded by remember { mutableStateOf(false) }
-    var toExpanded by remember { mutableStateOf(false) }
-    var juzExpanded by remember { mutableStateOf(false) }
-    val c = MaterialTheme.colorScheme
-
+    var tab by rememberSaveable { mutableIntStateOf((current?.type ?: BacaType.KHATAM).ordinal) }
+    var first by rememberSaveable { mutableIntStateOf(current?.fromSurah ?: 1) }
+    var last by rememberSaveable { mutableIntStateOf(current?.toSurah ?: 10) }
+    var juz by rememberSaveable { mutableIntStateOf((1..30).firstOrNull { current?.type == BacaType.JUZ && BacaQuran.juzRange(it) == current.fromSurah to current.toSurah } ?: 1) }
+    var days by rememberSaveable { mutableIntStateOf(current?.days ?: 30) }
+    val type = BacaType.entries[tab]
     val (from, to) = when (type) {
         BacaType.KHATAM -> BacaQuran.KHATAM_RANGE
-        BacaType.RANGE -> fromSurah to toSurah
+        BacaType.RANGE -> first to last
         BacaType.JUZ -> BacaQuran.juzRange(juz)
     }
-    val count = to - from + 1
-    val d = days.roundToInt().coerceAtLeast(1)
+    val next = BacaQuran.target(current.takeUnless { fresh }, type, from, to, days, LocalDate.now().toEpochDay())
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = c.surfaceContainerHigh, tonalElevation = 6.dp) {
-            Column(Modifier.heightIn(max = 580.dp).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.baca_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (current != null) {
-                        TextButton(onClear, colors = ButtonDefaults.textButtonColors(contentColor = c.error)) {
-                            Text(stringResource(R.string.baca_reset), maxLines = 1)
-                        }
+    PillTabs(listOf(R.string.baca_type_khatam, R.string.baca_type_range, R.string.baca_type_juz), tab) { tab = it }
+    Text(stringResource(listOf(R.string.baca_khatam_what, R.string.baca_range_what, R.string.baca_juz_what)[tab]), Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+    Hero(stringResource(R.string.baca_days_value, days), stringResource(R.string.baca_done_by, date(next.deadlineDay)), stringResource(R.string.baca_finish_in)) {
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StepCircle("−", days > 1) { days-- }
+            // A hairline and a dot, instead of Material's bar and handle.
+            Slider(days.toFloat(), { days = it.roundToInt() }, Modifier.weight(1f), valueRange = 1f..365f,
+                thumb = { Box(Modifier.size(20.dp), Alignment.Center) { Box(Modifier.size(14.dp).clip(CircleShape).background(cs.secondary)) } },
+                track = {
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(cs.onSurface.copy(alpha = .1f))) {
+                        Box(Modifier.fillMaxWidth((days - 1) / 364f).height(3.dp).background(cs.secondary))
                     }
-                }
-
-                // Scope: Khatam / Range / Juz.
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val types = listOf(BacaType.KHATAM to R.string.baca_type_khatam, BacaType.RANGE to R.string.baca_type_range, BacaType.JUZ to R.string.baca_type_juz)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        types.forEachIndexed { i, (t, label) ->
-                            SegmentedButton(type == t, { type = t }, SegmentedButtonDefaults.itemShape(i, types.size)) {
-                                Text(stringResource(label), maxLines = 1)
-                            }
-                        }
-                    }
-                    when (type) {
-                        BacaType.KHATAM -> Unit
-                        BacaType.RANGE -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(R.string.baca_from), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                                SurahDropdown(surahs, fromSurah, fromExpanded, { fromExpanded = true }, { fromExpanded = false },
-                                    { fromSurah = it; if (toSurah < it) toSurah = it; fromExpanded = false })
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(R.string.baca_to), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                                SurahDropdown(surahs, toSurah, toExpanded, { toExpanded = true }, { toExpanded = false },
-                                    { toSurah = it; if (fromSurah > it) fromSurah = it; toExpanded = false })
-                            }
-                        }
-                        BacaType.JUZ -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                JuzDropdown(juz, juzExpanded, { juzExpanded = true }, { juzExpanded = false }, { juz = it; juzExpanded = false })
-                            }
-                            Text(
-                                "${surahs[from - 1].latin} → ${surahs[to - 1].latin}",
-                                Modifier.weight(1.2f),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                // Duration + inline live pace.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val paceLine = if (count >= d) {
-                        stringResource(R.string.baca_pace_short, count.toFloat() / d)
-                    } else {
-                        stringResource(R.string.baca_summary_slow, count, d, Math.round(d.toFloat() / count))
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(R.string.baca_days_value, d), style = MaterialTheme.typography.titleMedium, color = c.primary, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Text(paceLine, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Slider(days, { days = it.roundToInt().toFloat() }, Modifier.fillMaxWidth(), valueRange = 1f..365f)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(7 to R.string.baca_preset_week, 30 to R.string.baca_preset_month, 90 to R.string.baca_preset_3months, 365 to R.string.baca_preset_year).forEach { (n, label) ->
-                            val on = d == n
-                            Text(
-                                stringResource(label),
-                                Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if (on) c.secondaryContainer else c.surfaceContainerHighest)
-                                    .clickable { days = n.toFloat() }
-                                    .padding(vertical = 7.dp, horizontal = 4.dp),
-                                fontSize = 11.sp,
-                                fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                                color = if (on) c.onSecondaryContainer else c.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onDismiss) { Text(stringResource(R.string.baca_cancel), maxLines = 1) }
-                    Button({
-                        val keepProgress = current != null && current.type == type && current.fromSurah == from && current.toSurah == to
-                        onSave(BacaTarget(type, from, to, d, current?.startDay ?: LocalDate.now().toEpochDay(), if (keepProgress) current!!.lastDone else from - 1))
-                    }) { Text(stringResource(R.string.baca_set), maxLines = 1) }
-                }
+                })
+            StepCircle("+", days < 365) { days++ }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(7 to R.string.baca_preset_week, 30 to R.string.baca_preset_month, 90 to R.string.baca_preset_3months, 365 to R.string.baca_preset_year).forEach { (n, label) ->
+                val on = days == n
+                Text(stringResource(label), Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) cs.secondary.copy(alpha = .2f) else cs.onSurface.copy(alpha = .06f)).clickable { days = n }.padding(vertical = 7.dp),
+                    fontSize = 12.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) cs.secondary else cs.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
             }
         }
     }
-}
-
-@Composable
-private fun SurahDropdown(
-    surahs: List<SurahInfo>,
-    selected: Int,
-    expanded: Boolean,
-    onExpand: () -> Unit,
-    onDismiss: () -> Unit,
-    onPick: (Int) -> Unit,
-) {
-    val c = MaterialTheme.colorScheme
-    val selectedInfo = surahs.firstOrNull { it.n == selected }
-    Column {
-        Text(
-            selectedInfo?.let { "${it.n}. ${it.latin}" } ?: "",
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(c.surfaceContainerHighest)
-                .clickable(onClick = onExpand)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, modifier = Modifier.heightIn(max = 300.dp)) {
-            surahs.forEach { s ->
-                DropdownMenuItem(
-                    text = { Text("${s.n}. ${s.latin}") },
-                    onClick = { onPick(s.n) },
-                )
+    FlatCard {
+        val names = surahs.map { "${it.n}. ${it.latin}" }
+        when (type) {
+            BacaType.KHATAM -> Unit
+            BacaType.RANGE -> {
+                PickRow(stringResource(R.string.baca_from), names, first) { first = it; if (last < it) last = it }
+                CardLine()
+                PickRow(stringResource(R.string.baca_to), names, last) { last = it; if (first > it) first = it }
+                CardLine()
+            }
+            BacaType.JUZ -> {
+                PickRow(stringResource(R.string.baca_type_juz), (1..30).map { stringResource(R.string.baca_juz_name, it) }, juz) { juz = it }
+                CardLine()
+                InfoRow(stringResource(R.string.baca_type_range), "${surahs[from - 1].latin} → ${surahs[to - 1].latin}")
+                CardLine()
             }
         }
+        InfoRow(stringResource(R.string.baca_pace_label), pace(to - next.lastDone.coerceAtMost(to - 1), next.daysLeft.coerceAtLeast(1)))
     }
+    PillButton(stringResource(if (fresh) R.string.baca_set else R.string.puasa_save), { onSave(next) })
 }
 
+/** A line of a card: what it is on the left, its value on the right. */
 @Composable
-private fun JuzDropdown(
-    selected: Int,
-    expanded: Boolean,
-    onExpand: () -> Unit,
-    onDismiss: () -> Unit,
-    onPick: (Int) -> Unit,
-) {
-    val c = MaterialTheme.colorScheme
-    Column {
-        Text(
-            stringResource(R.string.baca_juz_name, selected),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(c.surfaceContainerHighest)
-                .clickable(onClick = onExpand)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, modifier = Modifier.heightIn(max = 300.dp)) {
-            (1..30).forEach { juz ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.baca_juz_name, juz)) },
-                    onClick = { onPick(juz) },
-                )
+private fun InfoRow(label: String, value: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface, onClick: (() -> Unit)? = null) =
+    Row(Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp), fontSize = 14.sp, color = color, fontWeight = if (onClick != null) FontWeight.Medium else FontWeight.Normal)
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (onClick != null) MaterialTheme.colorScheme.onSurfaceVariant else color)
+    }
+
+/** An [InfoRow] that opens a list; [selected] and the picked number count from 1. */
+@Composable
+private fun PickRow(label: String, items: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(contentAlignment = Alignment.CenterEnd) {
+        InfoRow(label, items[selected - 1] + "  ›") { open = true }
+        Box {
+            DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp)) {
+                items.forEachIndexed { i, item -> DropdownMenuItem({ Text(item) }, { open = false; onPick(i + 1) }) }
             }
         }
     }

@@ -53,7 +53,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +66,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -293,8 +291,8 @@ private fun Recite(items: List<Pair<Int, Int>>, all: Map<Int, List<Ayah>>, names
             Text(stringResource(R.string.hafalan_setor_result, first.count { it == Rating.FLUENT }, first.count { it == Rating.UNSURE }, first.count { it == Rating.FORGOT }),
                 style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Text(stringResource(R.string.hafalan_setor_failed), Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center, color = c.onSurfaceVariant)
-            Button({ round++ }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.learn_again)) }
-            OutlinedButton(onExit, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.hafalan_back)) }
+            PillButton(stringResource(R.string.learn_again), { round++ })
+            PillButton(stringResource(R.string.hafalan_back), onExit, Modifier.padding(top = 8.dp), filled = false)
         }
         return
     }
@@ -368,12 +366,12 @@ private fun Recite(items: List<Pair<Int, Int>>, all: Map<Int, List<Ayah>>, names
                     Text(stringResource(if (stoppable) R.string.hafalan_mic_stop else R.string.hafalan_mic))
                 }
             }
-            Button({ open = true }, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.hafalan_setor_reveal)) }
+            PillButton(stringResource(R.string.hafalan_setor_reveal), { open = true }, Modifier.padding(top = 8.dp))
         } else {
             Text(stringResource(R.string.hafalan_setor_how), Modifier.padding(top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Rating.FLUENT to R.string.hafalan_setor_fluent, Rating.UNSURE to R.string.hafalan_setor_unsure, Rating.FORGOT to R.string.hafalan_setor_forgot).forEach { (r, label) ->
-                    OutlinedButton({ rate(r) }, Modifier.weight(1f).heightIn(min = 56.dp), contentPadding = PaddingValues(4.dp)) { Text(stringResource(label), textAlign = TextAlign.Center) }
+                    PillButton(stringResource(label), { rate(r) }, Modifier.weight(1f), filled = false, arrow = false)
                 }
             }
         }
@@ -492,7 +490,7 @@ private fun OrderRound(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: Lat
                 }
             }
         }
-        if (done && !verses) Button({ index++ }, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.learn_next)) }
+        if (done && !verses) PillButton(stringResource(R.string.learn_next), { index++ }, Modifier.padding(top = 16.dp))
     }
 }
 
@@ -546,7 +544,7 @@ private fun WholePassage(a: List<Ayah>, offset: Int, audio: SurahAudio, latin: B
             }
         }
         AnimatedVisibility(joined, enter = fadeIn(tween(500))) {
-            Button(onFinish, Modifier.fillMaxWidth().padding(top = 20.dp)) { Text(stringResource(R.string.learn_finish)) }
+            PillButton(stringResource(R.string.learn_finish), onFinish, Modifier.padding(top = 20.dp))
         }
     }
 }

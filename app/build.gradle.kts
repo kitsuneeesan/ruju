@@ -60,6 +60,8 @@ dependencies {
     // The murottal player: ExoPlayer for gapless verse after verse, MediaSession for the notification, lock screen and headset.
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
+    // Prayer times outside Indonesia, worked out on the phone. 0.0.6 and later need Java 21 to run the unit tests.
+    implementation("com.batoulapps.adhan:adhan2:0.0.5")
     testImplementation("junit:junit:4.13.2")
     // The real org.json, since Android's is only a stub in unit tests (for the fasting record's stored format).
     testImplementation("org.json:json:20250517")

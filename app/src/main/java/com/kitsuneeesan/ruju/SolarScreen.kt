@@ -330,8 +330,8 @@ private fun Offer(modifier: Modifier, onAnswer: (Boolean) -> Unit) {
         Text(stringResource(R.string.simple_offer), fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Text(stringResource(R.string.simple_offer_hint), Modifier.padding(top = 2.dp, bottom = 12.dp), fontSize = 14.sp, lineHeight = 20.sp, color = c.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(stringResource(R.string.learn_no), { onAnswer(false) }, Modifier.weight(1f), filled = false)
-            PillButton(stringResource(R.string.simple_switch), { onAnswer(true) }, Modifier.weight(1f))
+            PillButton(stringResource(R.string.learn_no), { onAnswer(false) }, Modifier.weight(1f), filled = false, arrow = false)
+            PillButton(stringResource(R.string.simple_switch), { onAnswer(true) }, Modifier.weight(1f), arrow = false)
         }
     }
 }

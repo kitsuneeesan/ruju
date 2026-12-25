@@ -115,6 +115,7 @@ private fun freshPlace(c: Context): Place? {
             return Place(it.latitude, it.longitude, true)
         }
     }
+    Shalat.abroad(c)?.let { return Place(it.lat, it.lon, false) }
     if (!Geocoder.isPresent()) return null
     val (province, city) = Shalat.location(c)
     @Suppress("DEPRECATION")

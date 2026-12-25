@@ -60,11 +60,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -776,6 +780,123 @@ private fun mushafFlow(ayat: org.json.JSONArray, arabicSize: Int, width: Float, 
 /** Lines per scroll item: long surahs stay well under frame budgets. */
 private const val MUSHAF_BLOCK = 8
 
+/**
+ * Moves the reading target on while the surah is open: by the verses on screen ([visible], counted from 1: the first in view
+ * to the last shown to its end; null = unknown), or while the microphone follows the reciter, only by the verses heard.
+ */
+@Composable
+private fun TrackReading(surah: Int, isActive: Boolean, key: Any, ayat: org.json.JSONArray, visible: () -> IntRange?) {
+    val context = LocalContext.current
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val current by androidx.compose.runtime.rememberUpdatedState(visible)
+    val verses by androidx.compose.runtime.rememberUpdatedState(ayat)
+    LaunchedEffect(surah, isActive, key, owner) {
+        if (!isActive) return@LaunchedEffect
+        val words = { ayah: Int -> verses.optJSONObject(ayah - 1)?.getJSONArray("w")?.length() ?: 1 }
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            launch {
+                var recited = RecitedVerses()
+                RecitationFollow.state.collect { s ->
+                    if (s.stage != FollowStage.LISTENING) recited = RecitedVerses()
+                    else if (s.activeSurah == surah && s.activeAyah != null && s.activeWord != null)
+                        recited.at(s.activeAyah, s.activeWord, words(s.activeAyah))?.let { BacaQuran.seen(context, surah, it.first, it.last) }
+                }
+            }
+            val clock = ReadingClock(BacaQuran.load(context)?.at(surah), words)
+            while (true) {
+                delay(3000)
+                if (RecitationFollow.state.value.stage == FollowStage.LISTENING) continue
+                val at = BacaQuran.load(context)?.at(surah)
+                val now = clock.tick(at, current() ?: continue, 3f)
+                if (at != null && now != null && now > at) BacaQuran.seen(context, surah, at + 1, now)
+            }
+        }
+    }
+}
+
+/** The reading target, kept up to date. */
+@Composable
+private fun rememberBacaTarget(): BacaTarget? {
+    val context = LocalContext.current
+    var target by remember { mutableStateOf(BacaQuran.load(context)) }
+    DisposableEffect(Unit) {
+        val stop = BacaQuran.watch(context) { target = BacaQuran.load(context) }
+        onDispose { stop() }
+    }
+    return target
+}
+
+/** ✓ on a verse: "read up to here", for the reading target; lit on the last verse read. Nothing without a target for this surah. */
+@Composable
+private fun MarkReadButton(target: BacaTarget?, surah: Int, ayah: Int, size: androidx.compose.ui.unit.Dp) {
+    if (target == null || surah !in target.fromSurah..target.toSurah) return
+    val context = LocalContext.current
+    var menu by remember(surah, ayah) { mutableStateOf(false) }
+    val here = target.lastRead == surah to ayah
+    Box {
+        IconButton({ menu = true }, Modifier.size(size)) {
+            Icon(painterResource(R.drawable.ic_check_circle), stringResource(if (here) R.string.baca_marked else R.string.baca_mark), Modifier.size(18.dp),
+                tint = if (here) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text(stringResource(if (here) R.string.baca_marked else R.string.baca_mark)) }, enabled = !here,
+                onClick = { menu = false; BacaQuran.save(context, target.upTo(surah, ayah)) })
+        }
+    }
+}
+
+/**
+ * Following the reciter by microphone, for the island; null when the build has no tracker. Starts at the verse [from] gives,
+ * asks for the microphone first if need be, and stops when the surah is left or the app goes to the background.
+ */
+@Composable
+private fun rememberFollow(surah: Int, audio: SurahAudio, isActive: Boolean, from: () -> Int): IslandFollow? {
+    if (!RecitationFollow.supported) return null
+    val context = LocalContext.current
+    val state by RecitationFollow.state.collectAsState()
+    var denied by remember { mutableStateOf(false) }
+    var explain by remember { mutableStateOf(false) }
+    fun start() {
+        denied = false
+        audio.stop()
+        RecitationFollow.start(context, surah, from())
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) start() else denied = true }
+    LaunchedEffect(isActive) { if (!isActive) RecitationFollow.stop() }
+    DisposableEffect(surah) { onDispose { RecitationFollow.stop() } }
+    LifecycleResumeEffect(Unit) { onPauseOrDispose { RecitationFollow.stop() } }
+    if (explain) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { explain = false },
+        title = { Text(stringResource(R.string.mushaf_follow_perm_title)) },
+        text = { Text(stringResource(R.string.mushaf_follow_perm_body)) },
+        confirmButton = { TextButton({ explain = false; permission.launch(Manifest.permission.RECORD_AUDIO) }) { Text(stringResource(R.string.mushaf_follow_perm_ok)) } },
+        dismissButton = { TextButton({ explain = false }) { Text(stringResource(R.string.audio_cancel)) } },
+    )
+    return IslandFollow(
+        state = state,
+        status = when {
+            state.activeSurah == surah && state.activeAyah != null ->
+                stringResource(R.string.mushaf_follow_tracking, Surahs.all(context)[surah - 1].latin, state.activeAyah!!)
+            state.searching -> stringResource(R.string.mushaf_follow_searching)
+            else -> stringResource(R.string.mushaf_follow_listening)
+        },
+        micDenied = denied,
+        onStart = {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start() else explain = true
+        },
+        onStop = RecitationFollow::stop,
+    )
+}
+
+/** The verse at the top of the mushaf page, counted from 1. */
+private fun visibleStartAyah(list: LazyListState, blocks: List<List<List<MushafWord>>>, offset: Int, count: Int): Int {
+    val bIdx = (list.firstVisibleItemIndex - offset).coerceIn(0, blocks.lastIndex.coerceAtLeast(0))
+    return (blocks.getOrNull(bIdx)?.first()?.first()?.ayah?.plus(1) ?: 1).coerceIn(1, count)
+}
+
+/** Index of the last item that is on screen down to its end, or null. */
+private fun LazyListState.lastWhole() = layoutInfo.run { visibleItemsInfo.lastOrNull { it.offset + it.size <= viewportEndOffset }?.index }
+
 @Composable
 private fun MushafPage(
     flow: MushafFlow,
@@ -810,39 +931,20 @@ private fun MushafPage(
     val list = rememberLazyListState(
         initialFirstVisibleItemIndex = (offset + initialBlock).coerceIn(0, offset + blocks.lastIndex.coerceAtLeast(0))
     )
+    TrackReading(surah, isActive, list, ayat) {
+        val top = visibleStartAyah(list, blocks, offset, ayat.length())
+        // The audio credit comes after the last block. A verse running on into the next block isn't read yet.
+        val end = ((list.lastWhole() ?: -1) - offset).coerceAtMost(blocks.lastIndex)
+        val last = blocks.getOrNull(end)?.last()?.last()?.ayah
+        top..(if (last == null) top - 1 else if (blocks.getOrNull(end + 1)?.first()?.first()?.ayah == last) last else last + 1)
+    }
+    val target = rememberBacaTarget()
     var selectedAyah by remember(surah) { mutableStateOf<Int?>(null) }
     val audio = rememberSurahAudio(surah, Quran.COUNTS[surah - 1])
     val cs = MaterialTheme.colorScheme
     val still = reduceMotion()
     val followState by RecitationFollow.state.collectAsState()
-    var micDenied by remember { mutableStateOf(false) }
-    var showMicExplain by remember { mutableStateOf(false) }
-    fun visibleStartAyah(): Int {
-        val bIdx = (list.firstVisibleItemIndex - offset).coerceIn(0, blocks.lastIndex.coerceAtLeast(0))
-        return (blocks.getOrNull(bIdx)?.first()?.first()?.ayah?.plus(1) ?: 1).coerceIn(1, ayat.length())
-    }
-    fun launchFollow() {
-        val fromAyah = (selectedAyah?.plus(1) ?: visibleStartAyah()).coerceIn(1, ayat.length())
-        RecitationFollow.start(context, surah, fromAyah, ayat.length())
-    }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            micDenied = false
-            audio.stop()
-            launchFollow()
-        } else {
-            micDenied = true
-        }
-    }
-    fun startFollow() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            micDenied = false
-            audio.stop()
-            launchFollow()
-        } else {
-            showMicExplain = true
-        }
-    }
+    val follow = rememberFollow(surah, audio, isActive) { (selectedAyah?.plus(1) ?: visibleStartAyah(list, blocks, offset, ayat.length())).coerceIn(1, ayat.length()) }
 
     LaunchedEffect(list, isActive) {
         if (isActive) {
@@ -860,18 +962,7 @@ private fun MushafPage(
         }
     }
     LaunchedEffect(surah, isActive) { if (isActive) Streak.record(context) }
-    LaunchedEffect(isActive) {
-        if (!isActive) {
-            audio.stop()
-            if (RecitationFollow.supported) RecitationFollow.stop()
-        }
-    }
-    if (RecitationFollow.supported) {
-        DisposableEffect(surah) { onDispose { RecitationFollow.stop() } }
-        LifecycleResumeEffect(Unit) {
-            onPauseOrDispose { RecitationFollow.stop() }
-        }
-    }
+    LaunchedEffect(isActive) { if (!isActive) audio.stop() }
     LaunchedEffect(audio.playing) {
         if (audio.playing in ayahToBlock.indices) {
             list.animateScrollToItem(offset + ayahToBlock[audio.playing])
@@ -1058,22 +1149,7 @@ private fun MushafPage(
                     )
                 }
             }
-            ReaderIsland(
-                audio,
-                if (!RecitationFollow.supported) null else IslandFollow(
-                    state = followState,
-                    status = when {
-                        followState.activeSurah == surah && followState.activeAyah != null ->
-                            stringResource(R.string.mushaf_follow_tracking, surahs[surah - 1].latin, followState.activeAyah!!)
-                        followState.searching -> stringResource(R.string.mushaf_follow_searching)
-                        else -> stringResource(R.string.mushaf_follow_listening)
-                    },
-                    micDenied = micDenied,
-                    onStart = ::startFollow,
-                    onStop = RecitationFollow::stop,
-                ),
-                Modifier.align(Alignment.BottomCenter),
-            )
+            ReaderIsland(audio, follow, Modifier.align(Alignment.BottomCenter))
         }
         selectedAyah?.let { i ->
             val v = ayat.getJSONObject(i)
@@ -1099,6 +1175,7 @@ private fun MushafPage(
                         }
                         if (sharing) ShareVerseDialog(Surahs.all(context)[surah - 1].latin, surah, i + 1, ayat, lang, onDismiss = { sharing = false })
                         PlayButton(audio, i, chain = true)
+                        MarkReadButton(target, surah, i + 1, 36.dp)
                         val bookmarked = (surah to i + 1) in bookmarks
                         IconButton({ onToggleBookmark(surah, i + 1) }, Modifier.size(36.dp)) {
                             Icon(
@@ -1116,20 +1193,6 @@ private fun MushafPage(
                     Text(Quran.translation(v, lang), fontSize = 14.sp, lineHeight = 20.sp)
                 }
             }
-        }
-        if (showMicExplain) {
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { showMicExplain = false },
-                title = { Text(stringResource(R.string.mushaf_follow_perm_title)) },
-                text = { Text(stringResource(R.string.mushaf_follow_perm_body)) },
-                confirmButton = {
-                    TextButton({
-                        showMicExplain = false
-                        micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                    }) { Text(stringResource(R.string.mushaf_follow_perm_ok)) }
-                },
-                dismissButton = { TextButton({ showMicExplain = false }) { Text(stringResource(R.string.audio_cancel)) } },
-            )
         }
     }
 }
@@ -1163,13 +1226,21 @@ private fun Verses(surah: Int, data: JSONObject, surahComplete: Boolean, startAy
             }
         }
     }
+    TrackReading(surah, isActive, list, ayat) {
+        val top = (list.firstVisibleItemIndex - offset + 1).coerceAtLeast(1)
+        top..(list.lastWhole()?.let { (it - offset + 1).coerceAtMost(shown) } ?: (top - 1))
+    }
+    val target = rememberBacaTarget()
     val audio = rememberSurahAudio(surah, Quran.COUNTS[surah - 1])
     LaunchedEffect(surah, isActive) { if (isActive) Streak.record(context) }
     LaunchedEffect(isActive) { if (!isActive) audio.stop() }
-    // Follow the verse being recited.
+    // Follow the verse being recited, by the audio or by the user.
     LaunchedEffect(audio.playing, shown) {
         if (audio.playing in 0 until shown) list.animateScrollToItem(offset + audio.playing)
     }
+    val follow = rememberFollow(surah, audio, isActive) { (list.firstVisibleItemIndex - offset + 1).coerceIn(1, ayat.length()) }
+    val recited = follow?.state?.takeIf { it.stage == FollowStage.LISTENING && it.activeSurah == surah }?.activeAyah ?: 0
+    LaunchedEffect(recited) { if (recited in 1..shown) list.animateScrollToItem(offset + recited - 1) }
     LaunchedEffect(jumpTo, shown) {
         jumpTo?.let {
             val target = (it - 1).coerceIn(0, Quran.COUNTS[surah - 1] - 1)
@@ -1189,12 +1260,13 @@ private fun Verses(surah: Int, data: JSONObject, surahComplete: Boolean, startAy
             val latin = List(words.length()) { words.getJSONArray(it).getString(1) }.joinToString(" ")
             Column(Modifier.padding(vertical = 14.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Text("${i + 1}", Modifier.weight(1f), color = if (recited == i + 1) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     var sharing by remember(surah, i) { mutableStateOf(false) }
                     IconButton({ sharing = true }, Modifier.size(34.dp)) {
                         Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share_verse), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (sharing) ShareVerseDialog(Surahs.all(context)[surah - 1].latin, surah, i + 1, ayat, lang, onDismiss = { sharing = false })
+                    MarkReadButton(target, surah, i + 1, 34.dp)
                     val bookmarked = (surah to i + 1) in bookmarks
                     IconButton({ onToggleBookmark(surah, i + 1) }, Modifier.size(34.dp)) {
                         Icon(
@@ -1223,7 +1295,7 @@ private fun Verses(surah: Int, data: JSONObject, surahComplete: Boolean, startAy
             )
         }
     }
-    ReaderIsland(audio, null, Modifier.align(Alignment.BottomCenter))
+    ReaderIsland(audio, follow, Modifier.align(Alignment.BottomCenter))
     }
 }
 

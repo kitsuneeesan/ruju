@@ -9,6 +9,7 @@
 <TextView android:id="@+id/q_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/w_text" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:shadowColor="@color/q_shadow" android:shadowDy="1" android:shadowRadius="3" android:fontFamily="sans-serif-medium" android:text="@string/widget_quran" />
 <TextView android:id="@+id/q_meta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/w_muted" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:shadowColor="@color/q_shadow" android:shadowDy="1" android:shadowRadius="3" android:layout_marginTop="3dp" />
 </LinearLayout>
+<ImageView android:id="@+id/q_share" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_share" android:tint="@color/w_icon" android:padding="7dp" android:contentDescription="@string/share_verse" />
 <ImageView android:id="@+id/q_prev" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_chevron_left" android:tint="@color/w_icon" android:padding="6dp" />
 <ImageView android:id="@+id/q_next" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_chevron_right" android:tint="@color/w_icon" android:padding="6dp" android:layout_marginEnd="-6dp"/>
 </LinearLayout>

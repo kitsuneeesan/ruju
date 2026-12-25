@@ -85,15 +85,7 @@ fun ZakatScreen(onBack: () -> Unit) {
             HeaderIcon(R.drawable.ic_chevron_left, stringResource(R.string.hafalan_back), onBack)
             Text(stringResource(R.string.zakat_title), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(R.string.zakat_fitrah, R.string.zakat_income, R.string.zakat_wealth).forEachIndexed { i, label ->
-                val on = tab == i
-                Text(stringResource(label), Modifier.weight(1f).clip(RoundedCornerShape(50))
-                    .background(if (on) cs.primary.copy(alpha = .16f) else cs.onSurface.copy(alpha = .06f))
-                    .selectable(on, role = Role.Tab) { tab = i }.padding(vertical = 11.dp),
-                    fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) cs.primary else cs.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
-            }
-        }
+        PillTabs(listOf(R.string.zakat_fitrah, R.string.zakat_income, R.string.zakat_wealth), tab) { tab = it }
         // In plain words, for someone who has never paid zakat.
         Text(stringResource(listOf(R.string.zakat_fitrah_what, R.string.zakat_income_what, R.string.zakat_wealth_what)[tab]), Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -120,15 +112,15 @@ fun ZakatScreen(onBack: () -> Unit) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 when (tab) {
                     0 -> {
-                        Card { FigureRow(R.string.zakat_per_person, Zakat.Figure.FITRAH, fitrah) { fitrah = it } }
+                        FlatCard { FigureRow(R.string.zakat_per_person, Zakat.Figure.FITRAH, fitrah) { fitrah = it } }
                         How(R.string.zakat_fitrah_note)
                     }
                     1 -> {
-                        Card {
+                        FlatCard {
                             Money(R.string.zakat_salary, salary) { salary = it }
-                            Line()
+                            CardLine()
                             Money(R.string.zakat_bonus, bonus) { bonus = it }
-                            Line()
+                            CardLine()
                             FigureRow(R.string.zakat_income_nisab, Zakat.Figure.INCOME, nisab) { nisab = it }
                         }
                         How(R.string.zakat_income_note)
@@ -136,25 +128,25 @@ fun ZakatScreen(onBack: () -> Unit) {
                     else -> {
                         // The rarer kinds stay folded away, unless one of them is part of the sum.
                         var more by rememberSaveable { mutableStateOf(listOf(silver, shares, business, debts).any { it.isNotEmpty() }) }
-                        Card {
+                        FlatCard {
                             FigureRow(R.string.zakat_gold_price, Zakat.Figure.GOLD, gold) { gold = it }
-                            Line()
+                            CardLine()
                             Money(R.string.zakat_money, money) { money = it }
-                            Line()
+                            CardLine()
                             Entry(R.string.zakat_gold, grams, Grams, KeyboardType.Decimal, "0 g") { if (Zakat.milligrams(it) != null) grams = it }
-                            Line()
+                            CardLine()
                             if (more) {
                                 Money(R.string.zakat_silver, silver) { silver = it }
-                                Line()
+                                CardLine()
                                 Money(R.string.zakat_shares, shares) { shares = it }
-                                Line()
+                                CardLine()
                                 Money(R.string.zakat_business, business, hint = stringResource(R.string.zakat_business_hint)) { business = it }
-                                Line()
+                                CardLine()
                                 Money(R.string.zakat_debts, debts, hint = stringResource(R.string.zakat_debts_hint)) { debts = it }
-                                Line()
+                                CardLine()
                             } else {
                                 Text(stringResource(R.string.zakat_more), Modifier.fillMaxWidth().clickable { more = true }.padding(horizontal = 18.dp, vertical = 16.dp), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.primary)
-                                Line()
+                                CardLine()
                             }
                             Row(Modifier.fillMaxWidth().toggleable(year, role = Role.Switch) { year = it }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.zakat_year), Modifier.weight(1f).padding(end = 12.dp), fontSize = 14.sp)
@@ -172,21 +164,36 @@ fun ZakatScreen(onBack: () -> Unit) {
 /** Tenths as "7.5" or "7,5", without a needless ",0". */
 private fun decimal(tenths: Int) = "${tenths / 10}" + if (tenths % 10 == 0) "" else "${DecimalFormatSymbols.getInstance().decimalSeparator}${tenths % 10}"
 
+/** The choices across the top of a screen, as pills. */
 @Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) = MaterialTheme.colorScheme.let { cs ->
+internal fun PillTabs(labels: List<Int>, selected: Int, onPick: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEachIndexed { i, label ->
+            val on = selected == i
+            Text(stringResource(label), Modifier.weight(1f).clip(RoundedCornerShape(50))
+                .background(if (on) cs.primary.copy(alpha = .16f) else cs.onSurface.copy(alpha = .06f))
+                .selectable(on, role = Role.Tab) { onPick(i) }.padding(vertical = 11.dp),
+                fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) cs.primary else cs.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+internal fun FlatCard(content: @Composable ColumnScope.() -> Unit) = MaterialTheme.colorScheme.let { cs ->
     Column(Modifier.fillMaxWidth().flat(cs.surfaceContainerHigh, cs.onSurface.copy(alpha = .07f), 22.dp), content = content)
 }
 
 @Composable
-private fun Line() = HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f))
+internal fun CardLine() = HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f))
 
 /** The answer, centred in the card on top. */
 @Composable
-private fun Hero(main: String, line: String, extra: @Composable ColumnScope.() -> Unit = {}) {
+internal fun Hero(main: String, line: String, label: String = stringResource(R.string.zakat_due), extra: @Composable ColumnScope.() -> Unit = {}) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().flat(cs.surfaceContainerHigh, cs.onSurface.copy(alpha = .07f), 22.dp).padding(horizontal = 18.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Overline(stringResource(R.string.zakat_due), fontSize = 11.sp)
+        Overline(label, fontSize = 11.sp)
         Text(main, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = cs.secondary, textAlign = TextAlign.Center)
         Text(line, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
         extra()

@@ -181,7 +181,7 @@ private fun load(c: Context): HomeData? {
 }
 
 @Composable
-fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: () -> Unit, onIslamicDays: () -> Unit, onZakat: () -> Unit, onPuasa: (recap: Boolean) -> Unit) {
+fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: () -> Unit, onIslamicDays: () -> Unit, onZakat: () -> Unit, onBaca: () -> Unit, onPuasa: (recap: Boolean) -> Unit) {
     val context = LocalContext.current
     var data by remember { mutableStateOf<HomeData?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -189,6 +189,10 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: ()
     // Back from Settings (place, translation) or from another app: load again rather than wait for the next minute.
     var resumed by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose {} }
+    // Opening the app also follows the phone to a new place, then keeps the coming year's schedule for offline use.
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { if (Shalat.follow(context)) retry++; Shalat.saveYear(context) }
+    }
     // Refresh now and then on every minute change, so the countdowns stay in step with the clock.
     LaunchedEffect(retry, resumed) {
         while (true) {
@@ -202,7 +206,6 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: ()
     // The prayer checklist lives in prefs; read it here so a tap updates the row, the hero and the streak at once.
     var prayed by remember { mutableIntStateOf(PrayerLog.mask(context)) }
     var bacaTarget by remember { mutableStateOf(BacaQuran.load(context)) }
-    var showTargetDialog by remember { mutableStateOf(false) }
     var cardLayout by remember { mutableStateOf(HomeLayout.load(context)) }
     var editingCards by remember { mutableStateOf(false) }
     var selectedCard by remember { mutableStateOf<HomeCard?>(null) }
@@ -286,7 +289,7 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: ()
             Row(Modifier.fillMaxWidth().rise(350), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ShortcutTile(R.drawable.ic_compass, stringResource(R.string.qibla_title), onQibla, Modifier.weight(1f))
                 ShortcutTile(R.drawable.ic_moon, stringResource(R.string.puasa_title) + if (d.puasaRemaining > 0) " · ${d.puasaRemaining}" else "", { onPuasa(false) }, Modifier.weight(1f))
-                ShortcutTile(R.drawable.ic_quran, stringResource(R.string.baca_quick), { showTargetDialog = true }, Modifier.weight(1f))
+                ShortcutTile(R.drawable.ic_quran, stringResource(R.string.baca_quick), onBaca, Modifier.weight(1f))
                 ShortcutTile(R.drawable.ic_calendar, stringResource(R.string.islamic_title), onIslamicDays, Modifier.weight(1f))
                 ShortcutTile(R.drawable.ic_zakat, stringResource(R.string.zakat_title), onZakat, Modifier.weight(1f))
             }
@@ -308,16 +311,8 @@ fun HomeScreen(onVerse: (Int, Int) -> Unit, onImsakiyah: () -> Unit, onQibla: ()
                 onImsakiyah = onImsakiyah,
                 onIslamicDays = onIslamicDays,
                 onPuasa = onPuasa,
-                onOpenBacaDialog = { showTargetDialog = true },
+                onBaca = onBaca,
             )
-            if (showTargetDialog) {
-                BacaSetupDialog(
-                    current = bacaTarget,
-                    onDismiss = { showTargetDialog = false },
-                    onSave = { t2 -> BacaQuran.save(context, t2); bacaTarget = BacaQuran.load(context); showTargetDialog = false },
-                    onClear = { BacaQuran.clear(context); bacaTarget = null; showTargetDialog = false },
-                )
-            }
         }
     }
 }
@@ -363,7 +358,7 @@ private fun HomeCustomizableSection(
     onImsakiyah: () -> Unit,
     onIslamicDays: () -> Unit,
     onPuasa: (recap: Boolean) -> Unit,
-    onOpenBacaDialog: () -> Unit,
+    onBaca: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -455,7 +450,7 @@ private fun HomeCustomizableSection(
                         val targetHeight by animateDpAsState(cardHeight(item.size), tween(animDuration), label = "card-height-${item.card.id}")
                         val shape = RoundedCornerShape(20.dp)
                         val cardColor = homeCardColor(item.card, data, prayed, bacaTarget, c)
-                        val onCardTap = homeCardAction(item.card, data, onVerse, onImsakiyah, onIslamicDays, onPuasa, onOpenBacaDialog)
+                        val onCardTap = homeCardAction(item.card, data, onVerse, onImsakiyah, onIslamicDays, onPuasa, onBaca)
                         val borderColor = when {
                             isSelected -> c.primary
                             editing -> c.primary.copy(alpha = .35f)
@@ -677,7 +672,7 @@ private fun homeCardAction(
     onImsakiyah: () -> Unit,
     onIslamicDays: () -> Unit,
     onPuasa: (recap: Boolean) -> Unit,
-    onOpenBacaDialog: () -> Unit,
+    onBaca: () -> Unit,
 ): (() -> Unit)? = when (card) {
     HomeCard.VERSE -> { { onVerse(d.verse.first, d.verse.second) } }
     HomeCard.RAMADAN_FAST -> null
@@ -685,7 +680,7 @@ private fun homeCardAction(
     HomeCard.PUASA_BEFORE -> { { onPuasa(false) } }
     HomeCard.RAMADAN_DAY -> onImsakiyah
     HomeCard.STREAK -> null
-    HomeCard.BACA -> onOpenBacaDialog
+    HomeCard.BACA -> onBaca
     HomeCard.ISLAMIC_DAY -> onIslamicDays
 }
 

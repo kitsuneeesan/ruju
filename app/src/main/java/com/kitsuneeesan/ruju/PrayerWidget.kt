@@ -63,8 +63,9 @@ abstract class BaseWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
-            TAP -> refresh(context, true)
-            TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> refresh(context, false)
+            // Another time zone usually means another place.
+            TAP, Intent.ACTION_TIMEZONE_CHANGED -> refresh(context, true)
+            TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> refresh(context, false)
         }
     }
 
@@ -79,15 +80,7 @@ abstract class BaseWidget : AppWidgetProvider() {
             try {
                 // Render first so a tap shows something immediately; location lookup can take seconds.
                 render(context)
-                if (locate && Shalat.isAuto(context)) {
-                    val before = Shalat.location(context)
-                    runCatching { Shalat.autoLocate(context) }
-                    if (Shalat.location(context) != before) {
-                        render(context)
-                        Adhan.scheduleNext(context)
-                        Reminder.scheduleNext(context)
-                    }
-                }
+                if (locate) Shalat.follow(context)
             } finally {
                 pending.finish()
             }

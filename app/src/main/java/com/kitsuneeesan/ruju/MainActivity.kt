@@ -32,6 +32,10 @@ class MainActivity : Activity() {
     private lateinit var debt: TextView
     private lateinit var province: TextView
     private lateinit var city: TextView
+    private lateinit var method: TextView
+    private lateinit var asr: TextView
+    private lateinit var source: TextView
+    private lateinit var abroad: List<View>
     private lateinit var manual: List<View>
     private lateinit var background: View
     private lateinit var mock: LinearLayout
@@ -69,13 +73,31 @@ class MainActivity : Activity() {
         city = ui.value()
         manual = listOf(
             ui.row(getString(R.string.province), end = province) { pickProvince() },
-            ui.row(getString(R.string.city), end = city) { pickCity(Shalat.location(this).first) },
+            ui.row(getString(R.string.city), end = city) { if (Shalat.abroad(this) != null) pickProvince() else pickCity(Shalat.location(this).first) },
         )
         manual.forEach(location::addView)
         background = ui.row(getString(R.string.background_location), end = ui.value()) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2)
         }
         location.addView(background)
+        // Outside Indonesia only: whose angles, and which Asr.
+        method = ui.value()
+        asr = ui.value()
+        abroad = listOf(
+            ui.row(getString(R.string.method), end = method) {
+                val names = arrayOf(getString(R.string.method_auto)) + Method.entries.map { it.label }
+                AlertDialog.Builder(this).setTitle(R.string.method)
+                    .setSingleChoiceItems(names, (Shalat.method(this)?.ordinal ?: -1) + 1) { d, i -> d.dismiss(); Shalat.setMethod(this, Method.entries.getOrNull(i - 1)); refresh() }
+                    .show()
+            },
+            ui.row(getString(R.string.asr_time), end = asr) {
+                AlertDialog.Builder(this).setTitle(R.string.asr_time)
+                    .setSingleChoiceItems(arrayOf(getString(R.string.asr_shafi), getString(R.string.asr_hanafi)), if (Shalat.abroad(this)?.hanafi == true) 1 else 0) { d, i -> d.dismiss(); Shalat.setHanafi(this, i == 1); refresh() }
+                    .show()
+            },
+        ).onEach { it.visibility = View.GONE; location.addView(it) }
+        source = ui.text("", 13f, R.color.ui_muted).apply { setPadding(ui.px(8), ui.px(8), ui.px(8), 0) }
+        page.addView(source)
 
         val look = ui.section(page, R.string.bg_title)
         look.addView(opacityPreview(), LinearLayout.LayoutParams(MATCH_PARENT, ui.px(184)))
@@ -357,6 +379,10 @@ class MainActivity : Activity() {
             place.text = "$k, $p"
             province.text = p
             city.text = k
+            val a = Shalat.abroad(this)
+            abroad.forEach { it.visibility = visibleIf(a != null) }
+            a?.let { method.text = it.method.label; asr.text = getString(if (it.hanafi) R.string.asr_hanafi else R.string.asr_shafi) }
+            source.setText(if (a != null) R.string.source_abroad else R.string.source_indonesia)
             times.onSuccess(::showNext)
             setStatus(times.exceptionOrNull()?.let { getString(R.string.schedule_failed, it.message) } ?: note)
         }

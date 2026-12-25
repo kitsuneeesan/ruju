@@ -30,6 +30,10 @@
 
         <activity android:name=".MainActivity" android:exported="false" />
 
+        <!-- Over the home screen, in a task of its own: closing it goes back there, not to the app. -->
+        <activity android:name=".ShareVerseActivity" android:exported="false" android:taskAffinity=""
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity android:name=".QuranStyleActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

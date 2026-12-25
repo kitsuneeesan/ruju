@@ -175,7 +175,7 @@ open class QuranWidget : AppWidgetProvider() {
                 v.setTextColor(R.id.q_name, WHITE)
                 v.setTextColor(R.id.q_meta, SOFT_WHITE)
                 v.setTextColor(R.id.q_dots, SOFT_WHITE)
-                listOf(R.id.q_icon, R.id.q_prev, R.id.q_next).forEach { v.setInt(it, "setColorFilter", WHITE) }
+                listOf(R.id.q_icon, R.id.q_share, R.id.q_prev, R.id.q_next).forEach { v.setInt(it, "setColorFilter", WHITE) }
             }
             v.setOnClickPendingIntent(R.id.q_prev, button(c, PREV, 10, random))
             v.setOnClickPendingIntent(R.id.q_next, button(c, NEXT, 11, random))
@@ -191,6 +191,10 @@ open class QuranWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             listOf(R.id.q_name, R.id.q_icon, R.id.q_meta).forEach { v.setOnClickPendingIntent(it, open) }
+            v.setOnClickPendingIntent(R.id.q_share, PendingIntent.getActivity(
+                c, if (random) 114 else 14, Intent(c, ShareVerseActivity::class.java).putExtra("surah", s).putExtra("ayah", a),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ))
             v.setTextViewText(R.id.q_meta, c.getString(R.string.verse_of, a, Quran.COUNTS[s - 1]) + " · QS $s:$a")
             v.removeAllViews(R.id.q_body)
 

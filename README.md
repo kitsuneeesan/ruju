@@ -24,7 +24,7 @@
 </div>
 
 > [!IMPORTANT]
-> Prayer times come from the public [EQuran.id](https://equran.id/apidev/shalat) API and cover regencies/cities in Indonesia only. Quran text, transliteration and the translations, Indonesian (Kementerian Agama) and English (Saheeh International), come from [quran.com](https://quran.com), as do the surah names. This project is not affiliated with either.
+> Prayer times come from the public [EQuran.id](https://equran.id/apidev/shalat) API for regencies/cities in Indonesia (data: Bimas Islam, Kemenag), saved a year ahead so they work offline. Outside Indonesia they are calculated on the phone with [adhan-kotlin](https://github.com/batoulapps/adhan-kotlin), using the country's usual method. Quran text, transliteration and the translations, Indonesian (Kementerian Agama) and English (Saheeh International), come from [quran.com](https://quran.com), as do the surah names. This project is not affiliated with either.
 
 ---
 
@@ -81,7 +81,7 @@
 - **Tick off each prayer** on Home once its time has started, from the row of five times or the button on the main card.
 - **A reminder at every prayer,** apart from the adhan, with a **Prayed** button that ticks it. Until it's ticked it comes again, up to three times spread over the prayer's time (the last half an hour before it ends; Isha until midnight). Set how many in Settings.
 - **Prayer streak:** the days in a row with all five prayers ticked, kept apart from the learning streak.
-- **Qibla compass.** It opens with a figure-8 calibration that shows the compass accuracy live, while it finds where you are. Then it shows the bearing from north and buzzes once when you face the Kaaba. The location is used on the phone only and never stored.
+- **Qibla compass.** It opens with a figure-8 calibration that shows the compass accuracy live, while it finds where you are. Then it shows the bearing from north and buzzes once when you face the Kaaba. The location stays on the phone.
 - **Important Islamic days** on a Home card and in a full list: the yearly days, the recurring sunnah fasts, Fridays and the last ten nights of Ramadan, each with a short note.
 
 #### Zakat Calculator
@@ -116,7 +116,7 @@
 
 #### Quran Reading Target
 - **Pick what to read and by when:** the whole Quran (khatam), a range of surahs or one juz, and a number of days from 1 to 365 (presets for a week, a month, three months and a year). Ruju works out how many surahs a day that comes to.
-- **A card on Home** with the range, days left, a progress bar, the pace you need and the surah to read next. Tap it to mark a surah as read or to change the target.
+- **A card on Home** with the range, days left, a progress bar, the pace you need and the surah to read next. It counts by itself as you read in Ruju: a verse counts once it has been on screen long enough to read, so scrolling past doesn't. If the guess is off, or you read a printed mushaf, tap ✓ on a verse to mark it as read up to there; tap the card to see the last verse you read, continue from there, or change the target.
 - **A widget in five looks,** not one layout squeezed: a 2x1 percentage, a 4x1 row, a 2x2 stack, a 4x2 card and a large 4x3 panel with three figures (read, per day, days left).
 - Juz are matched to whole surahs, not to the exact verse.
 
@@ -136,6 +136,7 @@
 - **Or a random verse:** the *Random Verse* widget picks a new one from anywhere in the Quran every 3 hours, or when you shuffle.
 - **Arabic with its transliteration right underneath,** line by line, then the translation.
 - **Long verses come in pages.** Tap the verse for the next page. ‹ › switch verses.
+- **Share it straight from the home screen:** the share button opens the verse as a picture card over the home screen, ready to send.
 - **4x2 and 4x1,** switching layout as you resize.
 - **Pick its background:** transparent, glass (blurred like the prayer widgets), one of five pictures, or your own photo.
 - **Works offline.** Each surah is saved on the phone after its first download. You can save all 114 at once from the widget settings.
@@ -148,7 +149,7 @@
 - **Light or dark with the system theme.** The widgets follow it too; on Android 12+ their accent follows your wallpaper palette (Material You).
 - **Speaks your language.** English, or Indonesian when the phone is set to Indonesian.
 - **Set once, for every widget.** Opacity and location live in the app's Settings (the gear on Home), so adding another widget asks nothing. Only the Quran widgets have a background of their own.
-- **Automatic location** from the phone, matched to the API's regency/city list. A manual picker is available too.
+- **Automatic location** from the phone, matched to the API's regency/city list, or used to calculate the times when you are abroad. A manual picker is available for Indonesia.
 
     </td>
   </tr>
@@ -214,7 +215,7 @@ Sideloading requires enabling "Install unknown apps" for whichever app you open 
    | Quran Verse | 4x2 | Today's verse |
    | Quran Verse · Row | 4x1 | Today's verse, one line at a time |
    | Random Verse | 4x2 | A verse picked at random, new every 3 hours |
-   | Quran Reading Target | 4x2 | Your target's progress, days left and the next surah; from 2x1 up to 4x3, each size with its own look |
+   | Quran Reading Target | 4x2 | How much of your target is read, whether you are on schedule, verses to read each day, and a button to the next verse; a ring, a dashed bar or a half circle depending on the size, from 2x1 up to 4x3 |
 
    Resize a prayer widget to 3x2 for the analog clock, or to 2x3 for the tall list.
 3. Open Ruju → the gear on Home, and allow location (or turn off *Automatic location* and pick your province/city). The Quran widgets open a background picker when they are added.
@@ -264,7 +265,7 @@ Debug builds include two extra screens:
 
 ```sh
 adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.PreviewActivity                      # every layout
-adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.ShowcaseActivity --es scene night    # screenshots (night | day | quran; --ez more true: Orbit, target)
+adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.ShowcaseActivity --es scene night    # screenshots (night | day | quran; --ez more true: Orbit, target; --ez baca true: every size of the target, with --ez wide true the 3-column ones)
 ```
 
 ---
@@ -277,5 +278,5 @@ adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.Showcase
 
 - **Check with your local mosque.** Times are as published by the API. Some regions follow different conventions. The Qibla direction and Hijri dates are calculated and can be off too.
 - **Learning aids, not a teacher.** The prayer guide, dzikir, Iqro and Juz Amma are reminders for review. Learn to recite with a teacher.
-- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service), and for the Qibla bearing on the phone. The app only sends the province/city name to EQuran.id; the Quran widget and reader only download surahs from quran.com, and recitation audio is fetched only when you tap a download button. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone. Full policy: [privacy.html](https://kitsuneeesan.github.io/ruju/privacy.html).
+- **Privacy:** your location is only used to work out your regency/city name, through Android's Geocoder (which may use an online service), and on the phone itself for the Qibla bearing and for prayer times outside Indonesia. The app only sends the province/city name to EQuran.id; the Quran widget and reader only download surahs from quran.com, and recitation audio is fetched only when you tap a download button. A photo picked as the Quran widget's background is copied into the app's own storage and stays on the phone. Full policy: [privacy.html](https://kitsuneeesan.github.io/ruju/privacy.html).
 - **APK signing:** the APK is a debug-signed build.

@@ -146,9 +146,10 @@ private fun Hub(onOpen: (Int) -> Unit, onReview: () -> Unit, onSurah: (Int) -> U
                     else stringResource(R.string.learn_review_due, due.size, due.map { it.surah }.distinct().take(3).joinToString(", ") { names[it].orEmpty() }),
                     fontSize = 12.sp, lineHeight = 16.sp, color = c.onSurfaceVariant)
             }
-            if (due.isNotEmpty()) Button(onReview, Modifier.padding(start = 12.dp).height(40.dp), contentPadding = PaddingValues(horizontal = 18.dp)) {
-                Text(stringResource(R.string.learn_review_start), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
+            if (due.isNotEmpty()) Text(stringResource(R.string.learn_review_start),
+                // The whole card is the button; this only says so.
+                Modifier.padding(start = 12.dp).flat(c.primary.copy(alpha = .12f), c.primary.copy(alpha = .28f), 20.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.primary)
         }
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.Bottom) {
             Text(stringResource(R.string.hafalan_pack, active, packNames[active]), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium)

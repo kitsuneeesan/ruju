@@ -18,7 +18,7 @@ import kotlin.concurrent.thread
 /**
  * Debug only: marketing shots for the README / social posts.
  *   adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.ShowcaseActivity --es scene night|day|quran
- * night and day show the prayer widgets, or with --ez more true Prayer Orbit and the reading target.
+ * night and day show the prayer widgets, or with --ez more true Prayer Orbit and the reading target; --ez baca true every size of the target.
  */
 class ShowcaseActivity : Activity() {
     private val dp by lazy { resources.displayMetrics.density }
@@ -90,11 +90,38 @@ class ShowcaseActivity : Activity() {
             parent.addView(frame, LinearLayout.LayoutParams(px(w), px(h)).apply { topMargin = px(top) })
         }
 
+        if (intent.getBooleanExtra("baca", false)) {
+            thread {
+                val today = LocalDate.now().toEpochDay()
+                // Made up, like below: --es state none | new | done shows those instead.
+                val target = when (intent.getStringExtra("state")) {
+                    "none" -> null
+                    "new" -> BacaTarget(BacaType.RANGE, 1, 2, 30, today)
+                    "done" -> BacaTarget(BacaType.RANGE, 112, 114, 7, today - 3, 114)
+                    else -> BacaTarget(BacaType.KHATAM, 1, 114, 90, today - 36, 17, 45)
+                }
+                val all = BacaWidget.previews(themed, target)  // smallest first
+                val (tiny, row, small, wide, card) = all
+                runOnUiThread {
+                    // --ez wide true: the 3x2 and the 4x3 at 3x3, in place of the 4-column ones.
+                    val narrow = intent.getBooleanExtra("wide", false)
+                    slot(grid, all.last(), if (narrow) 245f else width, 292f)
+                    slot(grid, if (narrow) wide else card, if (narrow) 245f else width, 182f, gap)
+                    val pair = LinearLayout(this)
+                    grid.addView(pair, LinearLayout.LayoutParams(px(width), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(gap) })
+                    slot(pair, small, half, 182f)
+                    pair.addView(View(this), LinearLayout.LayoutParams(px(gap), 1))
+                    slot(pair, tiny, half, 72f)
+                    slot(grid, row, width, 72f, gap)
+                }
+            }
+            return
+        }
         if (more) {
             thread {
                 val (orbitSmall, orbit) = OrbitWidget.previews(themed)
                 // A made-up target, not the one on the phone: the whole Quran in 90 days, 36 days in.
-                val (_, row, small, card) = BacaWidget.previews(themed, BacaTarget(BacaType.KHATAM, 1, 114, 90, LocalDate.now().toEpochDay() - 36, 47))
+                val (_, row, small, _, card) = BacaWidget.previews(themed, BacaTarget(BacaType.KHATAM, 1, 114, 90, LocalDate.now().toEpochDay() - 36, 47))
                 runOnUiThread {
                     slot(grid, orbit, width, 182f)
                     val pair = LinearLayout(this)
