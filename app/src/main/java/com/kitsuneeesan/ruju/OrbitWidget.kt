@@ -127,11 +127,21 @@ class OrbitWidget : BaseWidget() {
         private val TIME = intArrayOf(R.id.time_subuh, R.id.time_dzuhur, R.id.time_ashar, R.id.time_maghrib, R.id.time_isya)
         private val LABEL = intArrayOf(R.string.subuh, R.string.dzuhur, R.string.ashar, R.string.maghrib, R.string.isya)
 
-        internal fun update(c: Context, manager: AppWidgetManager, ids: IntArray, lock: Boolean, s: BaseWidget.State?) {
-            val now = LocalDateTime.now()
-            val sunrise = Shalat.day(c, now.toLocalDate())?.let { LocalTime.parse(it.getString("terbit")) }
+        private fun sunrise(c: Context, now: LocalDateTime, s: BaseWidget.State?) =
+            Shalat.day(c, now.toLocalDate())?.let { LocalTime.parse(it.getString("terbit")) }
                 ?: s?.times?.getOrNull(0)?.plusMinutes(75)
                 ?: LocalTime.of(5, 45)
+
+        /** The 2x2 and the 4x2 look with live data, for the debug screenshots. Blocking. */
+        internal fun previews(c: Context): List<RemoteViews> {
+            val now = LocalDateTime.now()
+            val s = state(c)
+            return SIZES.map { (_, layout) -> build(c, layout, s, sunrise(c, now, s), now, small = layout == R.layout.w_orbit_small) }
+        }
+
+        internal fun update(c: Context, manager: AppWidgetManager, ids: IntArray, lock: Boolean, s: BaseWidget.State?) {
+            val now = LocalDateTime.now()
+            val sunrise = sunrise(c, now, s)
             val rv = if (Build.VERSION.SDK_INT >= 31) {
                 RemoteViews(SIZES.associate { (size, layout) ->
                     size to build(c, layout, s, sunrise, now, small = layout == R.layout.w_orbit_small).also { if (lock) it.clearBackground() }

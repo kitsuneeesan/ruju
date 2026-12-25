@@ -69,6 +69,9 @@ class BacaWidget : AppWidgetProvider() {
             return RemoteViews(Kind.entries.associate { SizeF(it.width, it.height) to layout(c, it, target, surahs) })
         }
 
+        /** Every look for [target], smallest first, for the debug screenshots. Blocking. */
+        internal fun previews(c: Context, target: BacaTarget) = Surahs.all(c).let { s -> Kind.entries.map { layout(c, it, target, s) } }
+
         private fun layout(c: Context, kind: Kind, target: BacaTarget?, surahs: List<SurahInfo>): RemoteViews {
             val v = RemoteViews(c.packageName, kind.layout)
             v.setPanel(c)

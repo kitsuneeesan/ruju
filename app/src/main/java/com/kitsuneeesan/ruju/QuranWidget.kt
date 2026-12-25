@@ -162,11 +162,12 @@ open class QuranWidget : AppWidgetProvider() {
         private const val WHITE = 0xFFFFFFFF.toInt()
         private const val SOFT_WHITE = 0xD9FFFFFF.toInt()
 
+        /** [verse]: that one instead of today's, for the debug screenshots. */
         internal fun layout(
             c: Context, widthDp: Int, heightDp: Int, compact: Boolean,
-            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID, random: Boolean = false,
+            widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID, random: Boolean = false, verse: Pair<Int, Int>? = null,
         ): RemoteViews {
-            val (s, a) = if (random) Quran.randomCurrent(c) else Quran.current(c)
+            val (s, a) = verse ?: if (random) Quran.randomCurrent(c) else Quran.current(c)
             val v = RemoteViews(c.packageName, if (compact) R.layout.w_quran_compact else R.layout.w_quran)
             // On a picture background everything turns white (the picture is darkened a little behind it).
             val onImage = QuranBackground.apply(c, v, widgetId, widthDp, heightDp)
@@ -212,7 +213,7 @@ open class QuranWidget : AppWidgetProvider() {
             else Pager(c, widthDp - 32 - 4, heightDp - 32 - 40 - 6 - 14 - 4, k)
             if (compact) v.setTextViewTextSize(R.id.q_meta, TypedValue.COMPLEX_UNIT_SP, META_SP * k)
             val pages = pager.pages(Quran.verse(c, s, a))
-            val current = (if (random) Quran.randomPage(c) else Quran.page(c)) % pages.size
+            val current = (if (verse != null) 0 else if (random) Quran.randomPage(c) else Quran.page(c)) % pages.size
             // 4x1: "Al-Fatihah 1:7  ● ○ ○" centred under the verse, which is centred too.
             if (compact) v.setTextViewText(R.id.q_meta, Quran.dots(current, pages.size, "${surah.getString("namaLatin")} $s:$a"))
             val gravity = if (compact) Gravity.CENTER_HORIZONTAL else null

@@ -160,6 +160,12 @@
 <br/>
 <br/>
 
+<img src="docs/widgets-more.png" alt="Prayer Orbit (4x2, 2x2) and Quran Reading Target (2x2, 4x2, 4x1) widgets in dark and light mode" width="100%" /><br/>
+<sub>Prayer Orbit · 4x2, 2x2 &nbsp;|&nbsp; Quran Reading Target · 2x2, 4x2, 4x1</sub>
+
+<br/>
+<br/>
+
 <table>
   <tr>
     <td width="50%" align="center" valign="middle">
@@ -258,7 +264,7 @@ Debug builds include two extra screens:
 
 ```sh
 adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.PreviewActivity                      # every layout
-adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.ShowcaseActivity --es scene night    # screenshots (night | day | quran)
+adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.ShowcaseActivity --es scene night    # screenshots (night | day | quran; --ez more true: Orbit, target)
 ```
 
 ---
