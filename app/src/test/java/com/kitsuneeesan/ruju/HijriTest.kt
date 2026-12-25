@@ -66,4 +66,12 @@ class HijriTest {
         assertNull(fasting(at(12), today = false, tomorrow = false))
         assertNull(fasting(at(12), today = false, tomorrow = true)) // the day before: only from Maghrib
     }
+
+    @Test fun hijriEffectiveDateAdvancesAtMaghrib() {
+        val d = LocalDate.of(2027, 2, 8)
+        assertEquals(d, Hijri.effectiveDate(LocalDateTime.of(d, LocalTime.of(18, 19)), maghrib))
+        assertEquals(d.plusDays(1), Hijri.effectiveDate(LocalDateTime.of(d, LocalTime.of(18, 20)), maghrib))
+        assertEquals(d.plusDays(1), Hijri.effectiveDate(LocalDateTime.of(d, LocalTime.of(23, 59)), maghrib))
+        assertEquals(d, Hijri.effectiveDate(LocalDateTime.of(d, LocalTime.of(0, 0)), maghrib))
+    }
 }

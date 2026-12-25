@@ -8,6 +8,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.CancellationSignal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -82,22 +83,59 @@ object Shalat {
         return provinsi to kabkota
     }
 
+    /** Instant cached OS fix across all providers (no blocking); null if none is stored yet. */
     @SuppressLint("MissingPermission")
-    internal fun currentLocation(c: Context): Location? {
+    internal fun lastKnownLocation(c: Context): Location? {
+        if (!hasLocation(c)) return null
+        val lm = c.getSystemService(LocationManager::class.java)
+        val providers = (lm.getProviders(true) + LocationManager.PASSIVE_PROVIDER).distinct()
+        return providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+    }
+
+    @SuppressLint("MissingPermission")
+    internal fun currentLocation(c: Context, maxAgeMs: Long = 5 * 60_000L, timeoutSec: Long = 4L): Location? {
+        val last = lastKnownLocation(c)
+        if (last != null && System.currentTimeMillis() - last.time in 0..maxAgeMs) return last
         val lm = c.getSystemService(LocationManager::class.java)
         val enabled = lm.getProviders(true)
         val provider = listOf("fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { it in enabled } ?: return null
+            .firstOrNull { it in enabled } ?: return last
         if (Build.VERSION.SDK_INT >= 30) {
             val latch = CountDownLatch(1)
+            val cancel = CancellationSignal()
             var fix: Location? = null
             runCatching {
-                lm.getCurrentLocation(provider, null, c.mainExecutor) { fix = it; latch.countDown() }
-                latch.await(8, TimeUnit.SECONDS)
+                lm.getCurrentLocation(provider, cancel, c.mainExecutor) { fix = it; latch.countDown() }
+                if (!latch.await(timeoutSec, TimeUnit.SECONDS)) cancel.cancel()
             }
             fix?.let { return it }
         }
-        return enabled.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        return last
+    }
+
+    /** Last resolved coordinates for Qibla; city-geocoded entries stay scoped to the saved city. */
+    internal fun savedCoords(c: Context): Triple<Double, Double, Boolean>? {
+        val p = prefs(c)
+        if (!p.contains("coords_lat") || !p.contains("coords_lon")) return null
+        val precise = p.getBoolean("coords_precise", false)
+        val (prov, city) = location(c)
+        if (!precise && p.getString("coords_city", null) != "$prov|$city") return null
+        return Triple(
+            java.lang.Double.longBitsToDouble(p.getLong("coords_lat", 0L)),
+            java.lang.Double.longBitsToDouble(p.getLong("coords_lon", 0L)),
+            precise,
+        )
+    }
+
+    internal fun saveCoords(c: Context, lat: Double, lon: Double, precise: Boolean) {
+        val (prov, city) = location(c)
+        prefs(c).edit()
+            .putLong("coords_lat", java.lang.Double.doubleToRawLongBits(lat))
+            .putLong("coords_lon", java.lang.Double.doubleToRawLongBits(lon))
+            .putBoolean("coords_precise", precise)
+            .putString("coords_city", "$prov|$city")
+            .apply()
     }
 
     private fun norm(s: String) = s.lowercase()

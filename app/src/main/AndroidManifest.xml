@@ -28,11 +28,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".MainActivity" android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
+        <activity android:name=".MainActivity" android:exported="false" />
 
         <activity android:name=".QuranStyleActivity" android:exported="true">
             <intent-filter>
@@ -79,6 +75,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info" />
+        </receiver>
+        <receiver android:name=".OrbitWidget" android:label="@string/widget_orbit" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/orbit_widget_info" />
         </receiver>
         <receiver android:name=".WidgetNext" android:label="@string/widget_next" android:exported="true">
             <intent-filter>
@@ -129,5 +134,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_lock_info" />
             <meta-data android:name="samsung.appwidget.monotone.info" android:resource="@xml/prayer_lock_info_samsung" />
         </receiver>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths" />
+        </provider>
     </application>
 </manifest>

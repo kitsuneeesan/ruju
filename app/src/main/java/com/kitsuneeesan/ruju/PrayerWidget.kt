@@ -100,7 +100,7 @@ abstract class BaseWidget : AppWidgetProvider() {
      * [minutes] = time left until it ends (running) or starts (next).
      * [progress] = how much of the running prayer's window has passed, or of the wait for the next one.
      */
-    private class State(
+    internal class State(
         val times: List<LocalTime>, val next: Int, val current: Pair<Int, LocalTime>?,
         val minutes: Int, val progress: Float,
         /** Ramadan only: (imsak?, when) to count down to, see Hijri.fasting. */
@@ -119,6 +119,7 @@ abstract class BaseWidget : AppWidgetProvider() {
             GlassRow::class.java to R.layout.w_row,
             WidgetNext::class.java to R.layout.w_small,
             PrayerLockWidget::class.java to R.layout.w_lock,
+            OrbitWidget::class.java to R.layout.w_orbit,
         )
 
         /**
@@ -164,9 +165,9 @@ abstract class BaseWidget : AppWidgetProvider() {
 
         fun setPanelLevel(c: Context, level: Int) = Shalat.prefs(c).edit().putInt("opacity", level).apply()
 
-        private fun hhmm(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
+        internal fun hhmm(t: LocalTime) = "%02d:%02d".format(t.hour, t.minute)
 
-        private fun state(c: Context): State? {
+        internal fun state(c: Context): State? {
             val now = LocalDateTime.now()
             val date = now.toLocalDate()
             val day = Shalat.day(c, date) ?: return null
@@ -299,10 +300,14 @@ abstract class BaseWidget : AppWidgetProvider() {
                     return@forEach manager.updateAppWidget(ids, views(c, R.layout.w_lock, s).also { it.clearBackground() })
                 }
                 ids.groupBy { manager.isOnLockScreen(it) }.forEach { (lock, group) ->
-                    fun build(layout: Int) = views(c, layout, s).also { if (lock) it.clearBackground() }
-                    val rv = if (Build.VERSION.SDK_INT >= 31) RemoteViews(SIZES.associate { (size, layout) -> size to build(layout) })
-                    else build(fallback)
-                    manager.updateAppWidget(group.toIntArray(), rv)
+                    if (cls == OrbitWidget::class.java) {
+                        OrbitWidget.update(c, manager, group.toIntArray(), lock, s)
+                    } else {
+                        fun build(layout: Int) = views(c, layout, s).also { if (lock) it.clearBackground() }
+                        val rv = if (Build.VERSION.SDK_INT >= 31) RemoteViews(SIZES.associate { (size, layout) -> size to build(layout) })
+                        else build(fallback)
+                        manager.updateAppWidget(group.toIntArray(), rv)
+                    }
                 }
             }
 

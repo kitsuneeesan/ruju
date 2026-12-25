@@ -18,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,10 +48,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import kotlin.concurrent.thread
 
 internal val LocalDockPadding = staticCompositionLocalOf { 0.dp }
@@ -61,6 +64,8 @@ class AppActivity : ComponentActivity() {
     private val request = mutableStateOf<Pair<Int, Int>?>(null)
     /** The fasting record to open (0 = no, 1 = the record, 2 = the recap), asked for from Settings or a reminder. */
     private val puasaRequest = mutableIntStateOf(0)
+    /** A Ramadan day (epoch day) opened straight to the missed-fast picker from a notification action. */
+    private val puasaMissedDay = mutableStateOf<Long?>(null)
     /** The full murottal player, asked for by its notification. */
     private val playerRequest = mutableStateOf(false)
 
@@ -68,8 +73,9 @@ class AppActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Murottal.restore(this)  // the queue as it was left, paused
-        handle(intent)
-        setContent { AppTheme { Surface { AppRoot(request, puasaRequest, playerRequest) } } }
+        Audio.restore(this)
+        if (savedInstanceState == null) handle(intent)
+        setContent { AppRoot(request, puasaRequest, puasaMissedDay, playerRequest) }
         // Prayer reminders are on from the start: ask once to show notifications (Android 13+), and set the first one.
         val asked = getSharedPreferences("reminder", MODE_PRIVATE)
         if (Reminder.isOn(this) && !Adhan.canNotify(this) && !asked.getBoolean("asked", false)) {
@@ -86,7 +92,16 @@ class AppActivity : ComponentActivity() {
 
     private fun handle(intent: Intent) {
         if (intent.hasExtra("surah")) request.value = intent.getIntExtra("surah", 1) to intent.getIntExtra("ayah", 1)
-        if (intent.getBooleanExtra("puasa", false)) puasaRequest.intValue = 1
+        if (intent.getBooleanExtra("puasa", false)) {
+            puasaRequest.intValue = 1
+            if (intent.hasExtra("puasa_missed_day")) {
+                val epoch = intent.getLongExtra("puasa_missed_day", Long.MIN_VALUE)
+                if (epoch != Long.MIN_VALUE) {
+                    puasaMissedDay.value = epoch
+                    PuasaReminder.cancelNotification(this, PuasaReminder.DAILY_ID)
+                }
+            }
+        }
         if (intent.getBooleanExtra("murottal", false)) playerRequest.value = true
     }
 }
@@ -96,52 +111,65 @@ class AppActivity : ComponentActivity() {
 private fun AppRoot(
     request: androidx.compose.runtime.MutableState<Pair<Int, Int>?>,
     puasaRequest: androidx.compose.runtime.MutableIntState,
+    puasaMissedDay: androidx.compose.runtime.MutableState<Long?>,
     playerRequest: androidx.compose.runtime.MutableState<Boolean>,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var reading by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var readingSurah by rememberSaveable { mutableIntStateOf(0) }
+    var readingAyah by rememberSaveable { mutableIntStateOf(1) }
     var imsakiyah by rememberSaveable { mutableStateOf(false) }
     var qibla by rememberSaveable { mutableStateOf(false) }
     var islamic by rememberSaveable { mutableStateOf(false) }
     var puasa by rememberSaveable { mutableIntStateOf(0) }
+    var zakat by rememberSaveable { mutableStateOf(false) }
     // Inside a Learn part (a lesson, a quiz, a guide): those screens have no dock in the mockups.
-    var learnDeep by remember { mutableStateOf(false) }
+    var learnDeep by rememberSaveable { mutableStateOf(false) }
+    var space by remember { mutableStateOf(false) }  // the solar system of Learn to read is on screen
     LaunchedEffect(request.value) {
-        request.value?.let { tab = 1; imsakiyah = false; qibla = false; islamic = false; puasa = 0; reading = it; request.value = null }
+        request.value?.let { tab = 1; imsakiyah = false; qibla = false; islamic = false; zakat = false; puasa = 0; readingSurah = it.first; readingAyah = it.second; request.value = null }
     }
     var player by rememberSaveable { mutableStateOf(false) }
     var queue by rememberSaveable { mutableStateOf(false) }
     var playerSettings by rememberSaveable { mutableStateOf(false) }
+    var murottalLibrary by rememberSaveable { mutableStateOf(false) }
+    var murottalPack by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(playerRequest.value) {
         if (playerRequest.value) { if (Murottal.queue.isNotEmpty()) player = true; playerRequest.value = false }
     }
     LaunchedEffect(puasaRequest.intValue) {
-        if (puasaRequest.intValue > 0) { reading = null; imsakiyah = false; qibla = false; islamic = false; puasa = puasaRequest.intValue; puasaRequest.intValue = 0 }
+        if (puasaRequest.intValue > 0) { readingSurah = 0; imsakiyah = false; qibla = false; islamic = false; zakat = false; puasa = puasaRequest.intValue; puasaRequest.intValue = 0 }
     }
 
     // Whether the floating dock is visible (hidden when a full-screen overlay is open).
-    val showDock = reading == null && !imsakiyah && !qibla && !islamic && puasa == 0 && !player && !queue && !playerSettings && !(tab == 2 && learnDeep)
+    val showDock = readingSurah == 0 && !imsakiyah && !qibla && !islamic && !zakat && puasa == 0 && !player && !queue && !playerSettings && !(tab == 2 && learnDeep)
     // Keep the screens clear of the floating dock and the system navigation area.
     val dockPad = if (showDock) if (Murottal.queue.isNotEmpty()) 148.dp else 80.dp else 0.dp
     val page = when {
         imsakiyah -> "imsakiyah"
         qibla -> "qibla"
         islamic -> "islamic"
+        zakat -> "zakat"
         playerSettings -> "player-settings"
         queue -> "queue"
         player -> "player"
         puasa > 0 -> "puasa"
-        reading != null -> "reader"
+        readingSurah > 0 -> "reader"
         else -> "tab-$tab"
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        StarField()
+    val inSettings = page == "player-settings"
+    val showStars = !inSettings && page != "reader"
+    // The solar system is always night and fills the screen, whatever the device appearance; the system bars follow it.
+    val dark = isSystemInDarkTheme() || space
+    val window = (LocalContext.current as ComponentActivity).window
+    LaunchedEffect(dark) { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
+    AppTheme(dark) { Surface { Box(Modifier.fillMaxSize().background(if (inSettings) androidx.compose.ui.res.colorResource(R.color.ui_bg) else MaterialTheme.colorScheme.background)) {
+        if (showStars) StarField()
         // ---- Main content ----
         CompositionLocalProvider(LocalDockPadding provides dockPad) {
             AnimatedContent(
                 targetState = page,
-                modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+                modifier = Modifier.fillMaxSize().then(if (space) Modifier else Modifier.statusBarsPadding().navigationBarsPadding()),
                 transitionSpec = {
                     fadeIn(tween(320, easing = FastOutSlowInEasing)) togetherWith fadeOut(tween(200))
                 },
@@ -151,14 +179,27 @@ private fun AppRoot(
                     "imsakiyah" -> ImsakiyahScreen { imsakiyah = false }
                     "qibla" -> QiblaScreen { qibla = false }
                     "islamic" -> IslamicDaysScreen { islamic = false }
+                    "zakat" -> ZakatScreen { zakat = false }
                     "player-settings" -> MurottalSettingsScreen { playerSettings = false }
                     "queue" -> MurottalQueueScreen(onBack = { queue = false }, onSettings = { playerSettings = true })
                     "player" -> MurottalScreen(onClose = { player = false }, onQueue = { queue = true })
-                    "puasa" -> PuasaScreen(startRecap = puasa == 2) { puasa = 0 }
-                    "reader" -> (reading ?: (1 to 1)).let { ReaderScreen(it.first, it.second) { reading = null } }
-                    "tab-0" -> HomeScreen(onVerse = { s, a -> tab = 1; reading = s to a }, onImsakiyah = { imsakiyah = true }, onQibla = { qibla = true }, onIslamicDays = { islamic = true }, onPuasa = { recap -> puasa = if (recap) 2 else 1 })
-                    "tab-1" -> QuranScreen(onOpen = { s, a -> reading = s to a }, onPlayer = { player = true })
-                    else -> LearnScreen(onDeep = { learnDeep = it })
+                    "puasa" -> PuasaScreen(
+                        startRecap = puasa == 2,
+                        missedDay = puasaMissedDay.value,
+                        onMissedDayConsumed = { puasaMissedDay.value = null },
+                    ) { puasa = 0 }
+                    "reader" -> ReaderScreen(readingSurah.coerceIn(1, 114), readingAyah) { readingSurah = 0 }
+                    "tab-0" -> HomeScreen(onVerse = { s, a -> tab = 1; readingSurah = s; readingAyah = a }, onImsakiyah = { imsakiyah = true }, onQibla = { qibla = true }, onIslamicDays = { islamic = true }, onZakat = { zakat = true }, onPuasa = { recap -> puasa = if (recap) 2 else 1 })
+                    "tab-1" -> QuranScreen(
+                        onOpen = { s, a -> readingSurah = s; readingAyah = a },
+                        onPlayer = { player = true },
+                        onSettings = { playerSettings = true },
+                        library = murottalLibrary,
+                        onLibrary = { murottalLibrary = it },
+                        libraryPack = murottalPack,
+                        onLibraryPack = { murottalPack = it },
+                    )
+                    else -> LearnScreen(onDeep = { learnDeep = it }, onSpace = { space = it })
                 }
             }
         }
@@ -185,7 +226,7 @@ private fun AppRoot(
                 FloatingDock(tab) { tab = it }
             }
         }
-    }
+    } } }
 }
 
 /** Pill-shaped floating navigation dock with three tabs. */

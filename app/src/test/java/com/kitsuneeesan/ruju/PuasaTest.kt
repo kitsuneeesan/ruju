@@ -200,4 +200,69 @@ class PuasaTest {
         val d = Puasa.decode(mapOf("day:5" to odd)).days.getValue(5L)
         assertNull(d.qadha); assertNull(d.reason)
     }
+
+    @Test fun plannedQadhaSchedulesEveAndDayRemindersAndSkipsCompleted() {
+        val target = LocalDate.of(2026, 12, 28)
+        val epoch = target.toEpochDay()
+        // Valid future date is allowed as a plan, while Ramadan is still rejected.
+        assertNull(Puasa.validPlanDate(target, emptyMap(), 0, emptySet()))
+        assertEquals(QadhaError.RAMADAN, Puasa.validPlanDate(LocalDate.ofEpochDay(Puasa.estimate(1448, 0).start), emptyMap(), 0, emptySet()))
+        assertEquals(QadhaError.DUPLICATE, Puasa.validPlanDate(target, emptyMap(), 0, setOf(epoch)))
+
+        val eve = Puasa.nextAlarm(LocalDateTime.of(2026, 12, 26, 12, 0), false, 20 * 60, false, emptyList(), emptySet(), 0, setOf(epoch), emptySet())!!
+        assertEquals(PuasaAlarmKind.PLAN_EVE, eve.kind)
+        assertEquals(LocalDateTime.of(2026, 12, 27, 20, 0), eve.at)
+        assertEquals(target, eve.date)
+
+        val day = Puasa.nextAlarm(eve.at, false, 20 * 60, false, emptyList(), emptySet(), 0, setOf(epoch), emptySet())!!
+        assertEquals(PuasaAlarmKind.PLAN_DAY, day.kind)
+        assertEquals(LocalDateTime.of(2026, 12, 28, 19, 30), day.at)
+
+        assertNull(Puasa.nextAlarm(day.at, false, 20 * 60, false, emptyList(), emptySet(), 0, setOf(epoch), emptySet()))
+        // Once confirmed as done, the plan fires no more reminders.
+        assertNull(Puasa.nextAlarm(LocalDateTime.of(2026, 12, 26, 12, 0), false, 20 * 60, false, emptyList(), emptySet(), 0, setOf(epoch), setOf(epoch)))
+    }
+
+    @Test fun plannedDatesDecodeAndDoNotReduceBalance() {
+        val data = Puasa.decode(mapOf(
+            "owed:1447" to Puasa.encodeOwed(3),
+            "plan:20815" to Puasa.encodePlan(PlanKind.QADHA),
+            "plan:20818" to Puasa.encodePlan(PlanKind.SUNNAH),
+            "plan:20820" to "{\"planned\":true}", // legacy format defaults to QADHA
+            "sunnah:20810" to Puasa.encodeSunnahDone(),
+        ))
+        assertEquals(mapOf(20815L to PlanKind.QADHA, 20818L to PlanKind.SUNNAH, 20820L to PlanKind.QADHA), data.plans)
+        assertEquals(setOf(20810L), data.sunnahDone)
+        // Neither plans nor completed Sunnah fasts reduce Qadha debt.
+        assertEquals(3, data.balance.remaining)
+        assertTrue(Puasa.canPlanQadha(3, data.plans, emptySet()))
+        assertFalse(Puasa.canPlanQadha(2, data.plans, emptySet()))
+    }
+
+    @Test fun sunnahPlanCarriesKindIntoReminders() {
+        val target = LocalDate.of(2026, 12, 30)
+        val epoch = target.toEpochDay()
+        val eve = Puasa.nextAlarm(
+            LocalDateTime.of(2026, 12, 28, 12, 0), false, 20 * 60, false, emptyList(), emptySet(), 0,
+            mapOf(epoch to PlanKind.SUNNAH), emptySet(), emptySet(),
+        )!!
+        assertEquals(PuasaAlarmKind.PLAN_EVE, eve.kind)
+        assertEquals(PlanKind.SUNNAH, eve.planKind)
+        // Once completed as Sunnah, reminders stop.
+        assertNull(
+            Puasa.nextAlarm(
+                LocalDateTime.of(2026, 12, 28, 12, 0), false, 20 * 60, false, emptyList(), emptySet(), 0,
+                mapOf(epoch to PlanKind.SUNNAH), emptySet(), setOf(epoch),
+            )
+        )
+    }
+
+    @Test fun simpleDebtStepperAdjustsLatestYearAndNeverGoesNegative() {
+        assertEquals(1447 to 1, Puasa.adjustManualOwed(emptyMap(), 1447, 1))
+        assertEquals(1447 to 5, Puasa.adjustManualOwed(mapOf(1447 to 4), 1447, 1))
+        assertEquals(1447 to 30, Puasa.adjustManualOwed(mapOf(1447 to 30), 1447, 1))
+        assertEquals(1447 to 2, Puasa.adjustManualOwed(mapOf(1446 to 4, 1447 to 3), 1447, -1))
+        assertEquals(1446 to 3, Puasa.adjustManualOwed(mapOf(1446 to 4), 1447, -1))
+        assertNull(Puasa.adjustManualOwed(emptyMap(), 1447, -1))
+    }
 }

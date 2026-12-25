@@ -1,5 +1,17 @@
 package com.kitsuneeesan.ruju
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.CompositionLocalProvider
+import android.content.Context
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOut
@@ -39,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,6 +61,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -81,7 +96,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Waits at least 600 ms for the mint reveal and until any active Iqro audio finishes before advancing. */
+private suspend fun finishAfterAudio() = coroutineScope {
+    launch { delay(600) }
+    launch { Audio.awaitIdle(); delay(150) }
+}
 
 internal fun arabic(s: String) = s.any { it.code in 0x0600..0x06FF }
 
@@ -98,27 +121,43 @@ internal fun fit(text: String, size: Int): Int {
 
 private sealed interface Step {
     class Card(val item: Item) : Step
+    /** Asked by ear. Only the waqaf signs, which have a meaning instead of a sound, and rules are asked in writing. */
+    val heard: Boolean get() = false
     /** Shows [prompt] with "?" under it; picking [answer] among [options] replaces the "?" with [reveal]. */
-    class Choose(val prompt: String, val reveal: String, val options: List<String>, val answer: String) : Step
-    class YesNo(val shown: Item, val asked: Item) : Step
-    class Match(val items: List<Item>) : Step
+    class Choose(val prompt: String, val reveal: String, val options: List<String>, val answer: String, val item: Item, override val heard: Boolean = false) : Step
+    class YesNo(val shown: Item, val asked: Item, override val heard: Boolean) : Step
+    class Match(val items: List<Item>, override val heard: Boolean) : Step
+    class Order(val task: Arrange) : Step { override val heard get() = task.clips.isNotEmpty() }
     data object Quiz : Step
 }
 
-/** Every card, then up to five picks, rule picks (in lessons that teach rules) and yes/no questions, then drag & drop, then the quiz. */
-private fun steps(lesson: Lesson, rnd: Random, pool: List<Item>): List<Step> {
+/**
+ * What a lesson shows before practice. Iqro 1 lessons that introduce letters show only those; their two-letter runs wait
+ * for practice and the quiz.
+ */
+internal fun cards(book: Int, lesson: Lesson): List<Item> =
+    lesson.items.filter { book == 1 && ' ' !in it.ar }.ifEmpty { lesson.items }
+
+/**
+ * Every one of [cards], then up to five picks, rule picks (in lessons that teach rules) and yes/no questions, putting in
+ * order (see [IqroQuiz.arrange]), drag & drop, then the quiz. All by ear wherever there is a clip.
+ */
+private fun steps(book: Int, lesson: Lesson, cards: List<Item>, rnd: Random, pool: List<Item>, hasClip: (Item) -> Boolean): List<Step> {
     val items = lesson.items
-    // A wrong option that looks or sounds alike, with the same letter count, from what has been taught so far.
-    fun other(i: Item) = Hijaiyah.alike(i, pool, rnd, 1).firstOrNull() ?: items.first { it.ar != i.ar }
+    // A wrong option that looks or sounds alike (but not the same), with the same letter count, from what has been taught so far.
+    fun other(i: Item) = IqroQuiz.others(i, pool, rnd, 1).firstOrNull() ?: items.first { it.ar != i.ar }
     fun some() = items.shuffled(rnd).take(5)
     val rules = if (lesson.rules.isEmpty()) emptyList() else some().map { i ->
-        Step.Choose(i.ar, i.note, listOf(i.note, lesson.rules.filter { it != i.note }.random(rnd)).shuffled(rnd), i.note)
+        Step.Choose(i.ar, i.note, listOf(i.note, lesson.rules.filter { it != i.note }.random(rnd)).shuffled(rnd), i.note, i)
     }
-    return items.map { Step.Card(it) } +
-        some().map { i -> Step.Choose(i.read, i.ar, listOf(i.ar, other(i).ar).shuffled(rnd), i.ar) } +
+    val match = mutableListOf<Item>()
+    for (i in items.shuffled(rnd)) if (match.size < 4 && match.all { IqroQuiz.differs(it, i) }) match += i
+    return cards.map { Step.Card(it) } +
+        some().map { i -> Step.Choose(i.read, i.ar, listOf(i.ar, other(i).ar).shuffled(rnd), i.ar, i, hasClip(i)) } +
         rules +
-        some().map { i -> Step.YesNo(if (rnd.nextBoolean()) i else other(i), i) } +
-        Step.Match(items.shuffled(rnd).take(4)) + Step.Quiz
+        some().map { i -> Step.YesNo(if (rnd.nextBoolean()) i else other(i), i, hasClip(i)) } +
+        IqroQuiz.arrange(book, lesson, rnd, hasClip).map { Step.Order(it) } +
+        Step.Match(match, match.all(hasClip)) + Step.Quiz
 }
 
 /** Lesson [n] of Iqro [book]: its steps in order, then the completion screen. */
@@ -130,9 +169,12 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
     // As shown: English notes, rules and waqaf meanings in Indonesian when the app is (Iqro.note).
     val lesson = remember(book, n) { Iqro.shown(lessons[n - 1]) }
     val pool = remember(book, n) { lessons.take(n).flatMap { it.items }.map(Iqro::shown) }
-    val steps = remember(book, n) { steps(lesson, Random.Default, pool) }
+    val hasClip = { i: Item -> IqroAudio.has(context, i) }
+    val cards = remember(book, n) { cards(book, lesson) }
+    val steps = remember(book, n) { steps(book, lesson, cards, Random.Default, pool, hasClip) }
     var index by remember(book, n) { mutableIntStateOf(0) }
     var score by remember(book, n) { mutableStateOf(0 to 0) }
+    DisposableEffect(book, n) { onDispose { Audio.stop() } }
     val title = stringResource(R.string.learn_book_lesson, book, n)
     val page = Modifier.fillMaxSize().padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 24.dp)
     when (val s = steps.getOrNull(index)) {
@@ -142,11 +184,17 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
                 onExit, R.string.learn_lessons, overline = title,
                 next = if (n < lessons.size) stringResource(R.string.learn_next_lesson) else null, onNext = onNext)
         }
-        // Taken again (Try again, or a lesson already done): other syllables of the same kind, not the ones just seen.
-        Step.Quiz -> QuizStep({ attempt ->
-            if (attempt == 0 && !Hijaiyah.lessonDone(context, book, n)) Hijaiyah.questions(lesson, pool = pool)
-            else Iqro.shown(Iqro.fresh(book, n, Random.nextInt())).let { Hijaiyah.questions(it, pool = pool + it.items) }
-        }, { score = it; index++ }, onExit, overline = title)
+        // Taken again (Try again, or a lesson already done): Book 1 chains single-letter audio and Books 5–6 draw from fixed book words,
+        // while Books 2–4 reuse the basic set so every item stays backed by bundled audio.
+        Step.Quiz -> {
+            QuizStep({ attempt ->
+                val fresh = (attempt > 0 || Hijaiyah.lessonDone(context, book, n)) && (book == 1 || book >= 5)
+                val asked = if (fresh) Iqro.shown(Iqro.fresh(book, n, Random.nextInt())) else lesson
+                IqroQuiz.quiz(book, asked, lessons.take(n - 1).map(Iqro::shown), Random.Default, if (fresh) pool + asked.items else pool, hasClip)
+            }, { score = it; index++ }, onExit, overline = title,
+                onShow = { Audio.stop() }, onPick = { q, _ -> playItem(context, q) }, aside = itemSound,
+                latin = Latin.NEVER)
+        }
         else -> Column(page) {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeaderIcon(R.drawable.ic_chevron_left, stringResource(R.string.hafalan_back), onExit, Modifier.offset(x = (-10).dp))
@@ -155,20 +203,57 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
                     Text(stringArrayResource(R.array.iqro_hints)[book - 1], fontSize = 12.sp, lineHeight = 16.sp, color = c.onSurfaceVariant,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                // Syllables read while reading; practice steps done (before the quiz) after.
-                val rows = lesson.items.size
-                val (done, of) = if (s is Step.Card) index to rows else index - rows to steps.size - 1 - rows
+                // The card shown (Iqro 1) or syllables read while reading; practice steps done (before the quiz) after.
+                val rows = cards.size
+                val (done, of) = if (s is Step.Card) (if (book == 1) index + 1 else index) to rows else index - rows to steps.size - 1 - rows
                 Text(stringResource(R.string.pray_step_count, done, of), fontSize = 12.sp, color = c.onSurfaceVariant)
             }
             val next = { index++; Unit }
-            when (s) {
-                is Step.Card -> Rows(lesson.items, index, next) { index = lesson.items.size }
+            Box(Modifier.weight(1f)) { when (s) {
+                is Step.Card -> if (book == 1) Slides(cards, { index = it }) { index = cards.size }
+                    else Rows(cards, index, next) { index = cards.size }
                 is Step.Choose -> ChooseStep(s, next)
                 is Step.YesNo -> YesNoStep(s, next)
                 is Step.Match -> MatchStep(s, next)
-                else -> {}
+                is Step.Order -> OrderStep(s.task, next)
+                Step.Quiz -> {}
+            } }
+        }
+    }
+}
+
+private fun playItem(context: Context, q: Question) { q.item?.takeIf { IqroAudio.has(context, it) }?.let { IqroAudio.play(context, listOf(it)) } }
+
+/** The asked item's sound, beside the question once it is answered. */
+private val itemSound: @Composable (Question, String?, Boolean) -> Unit = { q, option, answered ->
+    if (option == null && answered) q.item?.let { IqroSound(it.ar, it.read) }
+}
+
+/** Iqro 1's letters one big card at a time: swipe to go on or back, each is heard as it comes up and again on a tap. */
+@Composable
+private fun Slides(items: List<Item>, onPage: (Int) -> Unit, onPractice: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val pager = rememberPagerState { items.size }
+    fun play(i: Item) { if (IqroAudio.has(context, i.ar, i.read)) IqroAudio.play(context, i.ar, i.read) }
+    LaunchedEffect(pager.currentPage) { onPage(pager.currentPage) }
+    LaunchedEffect(pager.settledPage) { play(items[pager.settledPage]) }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 22.dp), pageSpacing = 10.dp) { p ->
+            val item = items[p]
+            Box(Modifier.fillMaxSize().flat(c.onSurface.copy(alpha = .03f), c.onSurface.copy(alpha = .08f), 24.dp).clickable { play(item) }, Alignment.Center) {
+                Column(Modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val sp = when (Hijaiyah.letterCount(item)) { 1 -> 150; 2 -> 92; else -> 64 }
+                    Text(item.ar, fontSize = sp.sp, lineHeight = (sp * 1.6f).sp, textAlign = TextAlign.Center)
+                    if (item.note.isNotEmpty()) Text(item.note, Modifier.padding(top = 12.dp), fontSize = 14.sp, color = c.onSurfaceVariant)
+                }
+                IqroSound(item.ar, item.read, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }
         }
+        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(items.size) { Box(Modifier.size(7.dp).clip(CircleShape).background(if (it == pager.currentPage) c.primary else c.onSurface.copy(alpha = .15f))) }
+        }
+        PillButton(stringResource(R.string.learn_practice), { Audio.stop(); onPractice() }, Modifier.padding(top = 18.dp), filled = pager.currentPage == items.lastIndex)
     }
 }
 
@@ -179,27 +264,48 @@ fun LessonScreen(book: Int, n: Int, onNext: () -> Unit, onExit: () -> Unit) {
 @Composable
 private fun Rows(items: List<Item>, active: Int, onRead: () -> Unit, onPractice: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    var finishingLast by remember(items) { mutableStateOf(false) }
+    if (finishingLast) LaunchedEffect(items) {
+        Audio.awaitIdle(); delay(150); finishingLast = false; onRead()
+    }
+    // Whole verses leave no room beside them, so their notes go underneath, for all rows of the lesson alike.
+    val arabic = LocalTextStyle.current.copy(fontSize = 34.sp, lineHeight = 50.sp, letterSpacing = 1.sp)
+    val measurer = rememberTextMeasurer()
+    val room = LocalWindowInfo.current.containerSize.width * .4f
+    val wide = remember(items, arabic, room) { items.any { measurer.measure(it.ar, arabic).size.width > room } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items.forEachIndexed { i, item ->
-                val now = i == active
+                val now = i == active && !finishingLast
                 Row(Modifier.fillMaxWidth().rise(150 + 70 * i).heightIn(min = 66.dp)
                     .flat(if (now) c.primary.copy(alpha = .07f) else c.onSurface.copy(alpha = .02f), if (now) c.primary else c.onSurface.copy(alpha = .07f),
                         width = if (now) 1.5.dp else 1.dp)
-                    .clickable(enabled = now, onClick = onRead).padding(horizontal = 18.dp, vertical = 6.dp),
+                    .clickable(enabled = now) {
+                        val hasAudio = IqroAudio.has(context, item.ar, item.read)
+                        if (hasAudio) IqroAudio.play(context, item.ar, item.read)
+                        if (i == items.lastIndex && hasAudio) finishingLast = true else onRead()
+                    }.padding(horizontal = 18.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(18.dp), Alignment.Center) {
-                        if (i < active) Icon(painterResource(R.drawable.ic_check), stringResource(R.string.done), Modifier.size(16.dp), tint = c.primary)
+                        if (i < active || (finishingLast && i == items.lastIndex))
+                            Icon(painterResource(R.drawable.ic_check), stringResource(R.string.done), Modifier.size(16.dp), tint = c.primary)
                     }
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text(item.read, fontSize = 13.sp, color = if (now) c.onSurface else c.onSurfaceVariant)
-                        if (item.note.isNotEmpty()) Text(item.note, fontSize = 11.sp, lineHeight = 14.sp, color = c.onSurfaceVariant)
+                    val note = @Composable {
+                        // A reading is heard; a waqaf sign has no sound, but a meaning.
+                        if (!IqroAudio.has(context, item)) Text(item.read, fontSize = 13.sp, color = if (now) c.onSurface else c.onSurfaceVariant)
+                        if (item.note.isNotEmpty()) Text(item.note, fontSize = if (wide) 12.sp else 11.sp, lineHeight = if (wide) 16.sp else 14.sp, color = c.onSurfaceVariant)
                     }
-                    Text(item.ar, Modifier.padding(start = 12.dp).widthIn(max = 220.dp), fontSize = 34.sp, lineHeight = 50.sp, letterSpacing = 1.sp)
+                    if (wide) Column(Modifier.weight(1f).padding(start = 10.dp), horizontalAlignment = Alignment.End) { Text(item.ar, style = arabic, textAlign = TextAlign.Right); note() }
+                    else {
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) { note() }
+                        Text(item.ar, Modifier.padding(start = 12.dp), style = arabic)
+                    }
+                    IqroSound(item.ar, item.read, Modifier.padding(start = 4.dp))
                 }
             }
         }
-        PillButton(stringResource(R.string.learn_practice), onPractice, Modifier.padding(top = 18.dp), filled = false)
+        PillButton(stringResource(R.string.learn_practice), { Audio.stop(); onPractice() }, Modifier.padding(top = 18.dp), filled = false)
     }
 }
 
@@ -215,13 +321,72 @@ private fun Tile(text: String, size: Int, state: Boolean?, modifier: Modifier = 
     }
 }
 
+/** A tile with the sound of [items] to play and what to do with it. */
+@Composable
+private fun SoundTile(items: List<Item>, hint: String, modifier: Modifier = Modifier, below: @Composable () -> Unit = {}) {
+    val c = MaterialTheme.colorScheme
+    Box(modifier.fillMaxWidth().flat(c.onSurface.copy(alpha = .03f), c.onSurface.copy(alpha = .08f), 20.dp).padding(16.dp), Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            IqroSounds(items)
+            below()
+            Text(hint, fontSize = 13.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Tap the pieces of [t] into order, from the right; a wrong one flashes and stays. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OrderStep(t: Arrange, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    var placed by remember(t) { mutableStateOf(listOf<Int>()) }  // positions in the bank
+    var wrong by remember(t) { mutableStateOf<Int?>(null) }
+    val done = placed.size == t.answer.size
+    val items = t.clips.ifEmpty { listOfNotNull(t.shown) }
+    if (done) LaunchedEffect(t) {
+        if (items.all { IqroAudio.has(context, it) }) IqroAudio.play(context, items)
+        finishAfterAudio(); delay(500); onDone()
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (t.shown != null) {
+            Tile(t.shown.ar, 72, null, Modifier.fillMaxWidth().heightIn(min = 180.dp))
+            Text(stringResource(R.string.learn_ask_split), Modifier.padding(top = 12.dp), fontSize = 13.sp, color = c.onSurfaceVariant)
+        } else SoundTile(items, stringResource(R.string.learn_ask_order), Modifier.heightIn(min = 180.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val gap = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+            FlowRow(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = gap, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                t.answer.forEachIndexed { i, piece ->
+                    Tile(if (i < placed.size) piece else "${i + 1}", if (i < placed.size) 30 else 14, if (i < placed.size) true else null,
+                        Modifier.widthIn(min = 72.dp).heightIn(min = 72.dp), shrink = false)
+                }
+            }
+            FlowRow(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalArrangement = gap, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                t.bank.forEachIndexed { i, piece ->
+                    // A placed piece leaves its room, so the others don't shift.
+                    Tile(piece, 30, if (wrong == i) false else null, Modifier.widthIn(min = 72.dp).heightIn(min = 72.dp).alpha(if (i in placed) 0f else 1f), shrink = false,
+                        onClick = if (done || i in placed) null else ({ if (piece == t.answer[placed.size]) { placed = placed + i; wrong = null } else wrong = i }))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChooseStep(s: Step.Choose, onDone: () -> Unit) {
+    val context = LocalContext.current
     var wrong by remember(s) { mutableStateOf<String?>(null) }
     var right by remember(s) { mutableStateOf(false) }
-    if (right) LaunchedEffect(s) { delay(600); onDone() }
+    if (right) LaunchedEffect(s) {
+        if (IqroAudio.has(context, s.item)) IqroAudio.play(context, listOf(s.item))
+        finishAfterAudio(); onDone()
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Tile(s.prompt + "\n" + if (right) s.reveal else "?", 72, null, Modifier.fillMaxWidth().heightIn(min = 280.dp))
+        if (s.heard && !right) SoundTile(listOf(s.item), stringResource(R.string.learn_ask_listen), Modifier.heightIn(min = 280.dp))
+        else Box(Modifier.fillMaxWidth()) {
+            Tile(if (s.heard) s.reveal else s.prompt + "\n" + if (right) s.reveal else "?", 72, null, Modifier.fillMaxWidth().heightIn(min = 280.dp))
+            if (!arabic(s.prompt) || right) IqroSound(s.item.ar, s.item.read, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        }
         Row(Modifier.padding(top = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             s.options.forEach { o ->
                 // Rule names wrap at words instead of shrinking letter by letter.
@@ -236,12 +401,21 @@ private fun ChooseStep(s: Step.Choose, onDone: () -> Unit) {
 
 @Composable
 private fun YesNoStep(s: Step.YesNo, onDone: () -> Unit) {
+    val context = LocalContext.current
     var wrong by remember(s) { mutableStateOf<Boolean?>(null) }
     var right by remember(s) { mutableStateOf<Boolean?>(null) }
-    if (right != null) LaunchedEffect(s) { delay(600); onDone() }
+    if (right != null) LaunchedEffect(s) {
+        val sound = if (s.heard) s.asked else s.shown
+        if (IqroAudio.has(context, sound)) IqroAudio.play(context, listOf(sound))
+        finishAfterAudio(); onDone()
+    }
     val truth = s.shown.ar == s.asked.ar
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Tile(s.asked.read + "\n=\n" + s.shown.ar, 44, null, Modifier.fillMaxWidth().heightIn(min = 240.dp))
+        // By ear, a "no" ends with what was heard.
+        if (s.heard && right == null) SoundTile(listOf(s.asked), stringResource(R.string.learn_ask_same), Modifier.heightIn(min = 240.dp)) {
+            Text(s.shown.ar, fontSize = fit(s.shown.ar, 56).sp, lineHeight = (fit(s.shown.ar, 56) * 1.5f).sp, textAlign = TextAlign.Center)
+        }
+        else Tile(if (!s.heard) s.asked.read + "\n=\n" + s.shown.ar else if (truth) s.shown.ar else s.asked.ar + "\n≠\n" + s.shown.ar, 44, null, Modifier.fillMaxWidth().heightIn(min = 240.dp))
         Row(Modifier.padding(top = 28.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf(true to R.string.learn_yes, false to R.string.learn_no).forEach { (answer, label) ->
                 Tile(stringResource(label), 24, if (right == answer) true else if (wrong == answer) false else null, Modifier.weight(1f).height(80.dp)) {
@@ -252,20 +426,25 @@ private fun YesNoStep(s: Step.YesNo, onDone: () -> Unit) {
     }
 }
 
-/** Drag each Arabic chip onto the slot carrying its reading; a wrong drop snaps back. */
+/** Drag each Arabic chip onto the slot with its sound (or the meaning of a waqaf sign); a wrong drop snaps back. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MatchStep(s: Step.Match, onDone: () -> Unit) {
+    val context = LocalContext.current
     val slots = remember(s) { mutableStateMapOf<Item, Rect>() }
     val filled = remember(s) { mutableStateListOf<Item>() }
     val chips = remember(s) { s.items.shuffled() }
-    if (filled.size == s.items.size) LaunchedEffect(s) { delay(600); onDone() }
+    if (filled.size == s.items.size) LaunchedEffect(s) { finishAfterAudio(); onDone() }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         s.items.chunked(2).forEach { row ->
             Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 row.forEach { item ->
-                    Tile(item.read + "\n" + if (item in filled) item.ar else "?", 40, if (item in filled) true else null,
-                        Modifier.weight(1f).heightIn(min = 140.dp).onGloballyPositioned { slots[item] = it.boundsInRoot() })
+                    Box(Modifier.weight(1f), Alignment.Center) {
+                        val sound = IqroAudio.has(context, item); val heard = sound && item !in filled
+                        Tile(if (heard) "" else if (sound) item.ar else item.read + "\n" + if (item in filled) item.ar else "?", 40, if (item in filled) true else null,
+                            Modifier.fillMaxWidth().heightIn(min = 140.dp).onGloballyPositioned { slots[item] = it.boundsInRoot() })
+                        if (heard) IqroSounds(listOf(item), 64.dp, auto = false)
+                    }
                 }
             }
         }
@@ -273,7 +452,14 @@ private fun MatchStep(s: Step.Match, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // A placed chip stays as an invisible placeholder so the others don't shift.
             chips.forEach { item ->
-                key(item.ar) { Chip(item, placed = item in filled) { center -> if (slots[item]?.contains(center) == true) filled += item } }
+                key(item.ar) {
+                    Chip(item, placed = item in filled) { center ->
+                        if (slots[item]?.contains(center) == true) {
+                            filled += item
+                            if (IqroAudio.has(context, item.ar, item.read)) IqroAudio.play(context, item.ar, item.read)
+                        }
+                    }
+                }
             }
         }
     }
@@ -321,6 +507,7 @@ internal fun QuizStep(
     onLatin: ((Latin) -> Unit)? = null,
     verses: (Question) -> IntRange? = { null },
 ) {
+    val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
     val questions = remember(attempt) { makeQuestions(attempt) }
     var index by remember(attempt) { mutableIntStateOf(0) }
@@ -338,10 +525,12 @@ internal fun QuizStep(
     }
     val c = MaterialTheme.colorScheme
     val q = questions.getOrNull(index)
+    var selected by remember(attempt, index) { mutableStateOf<String?>(null) }  // the recording being considered (Ask.PICK)
     val last = index + 1 == questions.size
     // A right pick moves on by itself (never on the last question, which waits for Finish).
     val auto = autoNext && q != null && chosen == q.answer && !last
     val segments = minOf(questions.size, 10)
+    fun pick(q: Question, option: String) { chosen = option; if (option == q.answer) score++; onPick(q, option == q.answer) }
     Column(Modifier.fillMaxSize().padding(top = 16.dp, bottom = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HeaderIcon(R.drawable.ic_close, stringResource(R.string.learn_quiz_exit), onExit, Modifier.offset(x = (-10).dp))
@@ -370,7 +559,20 @@ internal fun QuizStep(
                         Text(if (it.first == it.last) stringResource(R.string.murottal_ayah, it.first) else stringResource(R.string.hafalan_part, it.first, it.last),
                             fontSize = 11.sp, color = c.onSurfaceVariant)
                     }
-                    Text(q.prompt, fontSize = promptSp.sp, lineHeight = (promptSp * 1.7f).sp, textAlign = TextAlign.Center)
+                    // Direction from the text, not the screen: a "…" that starts or ends an Arabic verse would land on the wrong side.
+                    // By ear the writing stays away until it is answered.
+                    val heard = q.item.takeIf { q.ask != Ask.READ && q.ask != Ask.PICK && chosen == null }
+                    if (heard != null) IqroSounds(listOf(heard))
+                    else Text(q.prompt, fontSize = promptSp.sp, lineHeight = (promptSp * 1.7f).sp, textAlign = TextAlign.Center,
+                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+                    if (chosen == null) when (q.ask) {
+                        Ask.READ -> null
+                        Ask.LISTEN -> R.string.learn_ask_listen
+                        Ask.LENGTH -> R.string.learn_ask_length
+                        Ask.TRAP -> R.string.learn_ask_trap
+                        Ask.RULE -> R.string.learn_ask_rule
+                        Ask.PICK -> R.string.learn_ask_pick
+                    }?.let { Text(stringResource(it), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center) }
                     latinOf(q.prompt)?.let { Text(it, fontSize = 13.sp, fontStyle = FontStyle.Italic, color = c.onSurfaceVariant, textAlign = TextAlign.Center) }
                     // The recitation, if the caller has one: a thin ring around it; nothing when it draws nothing.
                     val ring = c.onSurface.copy(alpha = .1f)
@@ -386,9 +588,14 @@ internal fun QuizStep(
                             option == chosen -> false
                             else -> null
                         }
-                        Option(option, latinOf(option), state, 250 + 80 * i,
-                            { if (chosen == null) { chosen = option; if (option == q.answer) score++; onPick(q, option == q.answer) } }) {
-                            if (chosen != null && !auto) aside(q, option, true)
+                        val clip = q.clips[option].takeIf { q.ask == Ask.PICK }
+                        Option(if (clip != null && chosen == null) stringResource(R.string.learn_recording, 'A' + i) else option, latinOf(option), state, 250 + 80 * i,
+                            { if (chosen == null) { if (clip != null) { selected = option; IqroAudio.play(context, listOf(clip)) } else pick(q, option) } },
+                            selected = clip != null && chosen == null && selected == option,
+                            arabicSize = if (q.ask == Ask.READ) 21 else 32) {  // by ear the signs have to be told apart
+                            if (clip != null && chosen == null) Icon(painterResource(R.drawable.ic_play), null, Modifier.size(20.dp), tint = c.primary)
+                            else if (clip != null) IqroSound(clip.ar, clip.read)
+                            else if (chosen != null && !auto) aside(q, option, true)
                         }
                     }
                 }
@@ -400,8 +607,10 @@ internal fun QuizStep(
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when {
                 q == null -> PillButton(stringResource(R.string.learn_again), { attempt++ })
-                chosen == null -> Box(Modifier.height(52.dp), Alignment.Center) {
-                    Text(stringResource(R.string.learn_pick), fontSize = 12.sp, color = c.onSurfaceVariant)
+                chosen == null -> {
+                    val choice = selected.takeIf { q.ask == Ask.PICK }
+                    if (choice != null) PillButton(stringResource(R.string.learn_check), { pick(q, choice) })
+                    else Box(Modifier.height(52.dp), Alignment.Center) { Text(stringResource(R.string.learn_pick), fontSize = 12.sp, color = c.onSurfaceVariant) }
                 }
                 else -> {
                     val right = chosen == q.answer
@@ -421,7 +630,7 @@ internal fun QuizStep(
  * turns mint with a glow spreading out and the wrong pick rose with a shake; [end] sits at its far side.
  */
 @Composable
-private fun Option(text: String, latin: String?, state: Boolean?, delayMs: Int, onClick: () -> Unit, end: @Composable () -> Unit) {
+private fun Option(text: String, latin: String?, state: Boolean?, delayMs: Int, onClick: () -> Unit, selected: Boolean = false, arabicSize: Int = 21, end: @Composable () -> Unit) {
     val c = MaterialTheme.colorScheme
     val still = reduceMotion()
     val shake = remember { Animatable(0f) }
@@ -444,8 +653,8 @@ private fun Option(text: String, latin: String?, state: Boolean?, delayMs: Int, 
             }
         }
         .heightIn(min = 64.dp)
-        .flat(tint?.copy(alpha = if (state == true) .08f else .07f) ?: c.onSurface.copy(alpha = .02f), tint ?: c.onSurface.copy(alpha = .08f),
-            width = if (tint != null) 1.5.dp else 1.dp)
+        .flat(tint?.copy(alpha = if (state == true) .08f else .07f) ?: c.onSurface.copy(alpha = .02f), tint ?: if (selected) c.primary else c.onSurface.copy(alpha = .08f),
+            width = if (tint != null || selected) 1.5.dp else 1.dp)
         .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(22.dp), Alignment.Center) {
@@ -454,7 +663,7 @@ private fun Option(text: String, latin: String?, state: Boolean?, delayMs: Int, 
         }
         // Start alignment follows the text: Arabic to the right, Latin to the left.
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text, Modifier.fillMaxWidth(), fontSize = if (isArabic) 21.sp else 16.sp, lineHeight = if (isArabic) 34.sp else 22.sp)
+            Text(text, Modifier.fillMaxWidth(), fontSize = if (isArabic) arabicSize.sp else 16.sp, lineHeight = if (isArabic) (arabicSize * 1.6f).sp else 22.sp)
             latin?.let { Text(it, Modifier.fillMaxWidth(), fontSize = 12.sp, fontStyle = FontStyle.Italic, color = c.onSurfaceVariant) }
         }
         end()

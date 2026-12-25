@@ -132,14 +132,6 @@ open class QuranWidget : AppWidgetProvider() {
             }
         }
 
-        /** [prefix] followed by "● ○ ○" ("3 / 13" when dots would get too long); just [prefix] for a single page. */
-        private fun dots(current: Int, count: Int, prefix: String = ""): String {
-            if (count <= 1) return prefix
-            val gap = if (prefix.isEmpty()) "" else "   "
-            if (count > 12) return "$prefix$gap${current + 1} / $count"
-            return prefix + gap + List(count) { if (it == current) "●" else "○" }.joinToString(" ")
-        }
-
         // Text sizes in w_quran_line / w_quran_tr / w_quran_compact's meta line, before the 4x1 scales them down.
         private const val AR_SP = 22f
         private const val LAT_SP = 12f
@@ -222,7 +214,7 @@ open class QuranWidget : AppWidgetProvider() {
             val pages = pager.pages(Quran.verse(c, s, a))
             val current = (if (random) Quran.randomPage(c) else Quran.page(c)) % pages.size
             // 4x1: "Al-Fatihah 1:7  ● ○ ○" centred under the verse, which is centred too.
-            if (compact) v.setTextViewText(R.id.q_meta, dots(current, pages.size, "${surah.getString("namaLatin")} $s:$a"))
+            if (compact) v.setTextViewText(R.id.q_meta, Quran.dots(current, pages.size, "${surah.getString("namaLatin")} $s:$a"))
             val gravity = if (compact) Gravity.CENTER_HORIZONTAL else null
             for (block in pages[current]) v.addView(R.id.q_body, when (block) {
                 is Pager.Line -> RemoteViews(c.packageName, R.layout.w_quran_line).apply {
@@ -241,7 +233,7 @@ open class QuranWidget : AppWidgetProvider() {
                     if (pages[current].size > 1) setViewPadding(R.id.q_item, 0, (6 * c.resources.displayMetrics.density).toInt(), 0, 0)
                 }
             })
-            v.setTextViewText(R.id.q_dots, dots(current, pages.size))
+            v.setTextViewText(R.id.q_dots, Quran.dots(current, pages.size))
             v.setViewVisibility(R.id.q_dots, if (pages.size > 1) View.VISIBLE else View.GONE)
             return v
         }

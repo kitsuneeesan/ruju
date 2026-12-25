@@ -19,5 +19,5 @@ object Qibla {
     }
 
     /** How far to turn from [heading] to face [target], in -180..180 (negative is to the left). */
-    fun turn(heading: Double, target: Double): Double = ((target - heading + 540) % 360) - 180
+    fun turn(heading: Double, target: Double): Double = ((((target - heading) % 360.0) + 540.0) % 360.0) - 180.0
 }

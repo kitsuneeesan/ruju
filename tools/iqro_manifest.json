@@ -1,0 +1,3682 @@
+[
+  {
+    "id": "df2430b57310",
+    "book": 1,
+    "lesson": 1,
+    "ar": "اَ",
+    "read": "a",
+    "note": "Alif · Throat"
+  },
+  {
+    "id": "1561fb0c3f98",
+    "book": 1,
+    "lesson": 1,
+    "ar": "بَ",
+    "read": "ba",
+    "note": "Ba · Lips"
+  },
+  {
+    "id": "031eb96b2c82",
+    "book": 1,
+    "lesson": 1,
+    "ar": "تَ",
+    "read": "ta",
+    "note": "Ta · Tongue"
+  },
+  {
+    "id": "8130c64c4014",
+    "book": 1,
+    "lesson": 1,
+    "ar": "ثَ",
+    "read": "tsa",
+    "note": "Tsa · Tongue"
+  },
+  {
+    "id": "ace7d6e3a99c",
+    "book": 1,
+    "lesson": 3,
+    "ar": "جَ",
+    "read": "ja",
+    "note": "Jim · Tongue"
+  },
+  {
+    "id": "3216ce4823ac",
+    "book": 1,
+    "lesson": 3,
+    "ar": "حَ",
+    "read": "ḥa",
+    "note": "Ḥa · Throat"
+  },
+  {
+    "id": "f10d89ffe675",
+    "book": 1,
+    "lesson": 3,
+    "ar": "خَ",
+    "read": "kha",
+    "note": "Kha · Throat"
+  },
+  {
+    "id": "bf4d3b2ef31c",
+    "book": 1,
+    "lesson": 5,
+    "ar": "دَ",
+    "read": "da",
+    "note": "Dal · Tongue"
+  },
+  {
+    "id": "ca9e975686f2",
+    "book": 1,
+    "lesson": 5,
+    "ar": "ذَ",
+    "read": "dza",
+    "note": "Dzal · Tongue"
+  },
+  {
+    "id": "a94f9d27667e",
+    "book": 1,
+    "lesson": 5,
+    "ar": "رَ",
+    "read": "ra",
+    "note": "Ra · Tongue"
+  },
+  {
+    "id": "fa3fb511d5aa",
+    "book": 1,
+    "lesson": 5,
+    "ar": "زَ",
+    "read": "za",
+    "note": "Zai · Tongue"
+  },
+  {
+    "id": "14a194fd3c0d",
+    "book": 1,
+    "lesson": 7,
+    "ar": "سَ",
+    "read": "sa",
+    "note": "Sin · Tongue"
+  },
+  {
+    "id": "9278b9fdf3e6",
+    "book": 1,
+    "lesson": 7,
+    "ar": "شَ",
+    "read": "sya",
+    "note": "Syin · Tongue"
+  },
+  {
+    "id": "2af1bcb89983",
+    "book": 1,
+    "lesson": 7,
+    "ar": "صَ",
+    "read": "sha",
+    "note": "Shad · Tongue"
+  },
+  {
+    "id": "6f2814a5e3ae",
+    "book": 1,
+    "lesson": 9,
+    "ar": "ضَ",
+    "read": "dha",
+    "note": "Dhad · Tongue"
+  },
+  {
+    "id": "dd1130d62d59",
+    "book": 1,
+    "lesson": 9,
+    "ar": "طَ",
+    "read": "tha",
+    "note": "Tha · Tongue"
+  },
+  {
+    "id": "2472105cceb5",
+    "book": 1,
+    "lesson": 9,
+    "ar": "ظَ",
+    "read": "zha",
+    "note": "Zha · Tongue"
+  },
+  {
+    "id": "a8d020e40af3",
+    "book": 1,
+    "lesson": 9,
+    "ar": "عَ",
+    "read": "'a",
+    "note": "'Ain · Throat"
+  },
+  {
+    "id": "dd25346f3fff",
+    "book": 1,
+    "lesson": 11,
+    "ar": "غَ",
+    "read": "gha",
+    "note": "Ghain · Throat"
+  },
+  {
+    "id": "e270af53a496",
+    "book": 1,
+    "lesson": 11,
+    "ar": "فَ",
+    "read": "fa",
+    "note": "Fa · Lips"
+  },
+  {
+    "id": "dc00f0ca7531",
+    "book": 1,
+    "lesson": 11,
+    "ar": "قَ",
+    "read": "qa",
+    "note": "Qaf · Tongue"
+  },
+  {
+    "id": "5b79938bc77d",
+    "book": 1,
+    "lesson": 13,
+    "ar": "كَ",
+    "read": "ka",
+    "note": "Kaf · Tongue"
+  },
+  {
+    "id": "20d966bc761c",
+    "book": 1,
+    "lesson": 13,
+    "ar": "لَ",
+    "read": "la",
+    "note": "Lam · Tongue"
+  },
+  {
+    "id": "38366e998ecd",
+    "book": 1,
+    "lesson": 13,
+    "ar": "مَ",
+    "read": "ma",
+    "note": "Mim · Lips"
+  },
+  {
+    "id": "c041062a400d",
+    "book": 1,
+    "lesson": 13,
+    "ar": "نَ",
+    "read": "na",
+    "note": "Nun · Tongue"
+  },
+  {
+    "id": "269cb766c8f4",
+    "book": 1,
+    "lesson": 15,
+    "ar": "وَ",
+    "read": "wa",
+    "note": "Wau · Lips"
+  },
+  {
+    "id": "201dcfbd5c32",
+    "book": 1,
+    "lesson": 15,
+    "ar": "هَ",
+    "read": "ha",
+    "note": "Ha · Throat"
+  },
+  {
+    "id": "f3961061235a",
+    "book": 1,
+    "lesson": 15,
+    "ar": "ءَ",
+    "read": "ʾa",
+    "note": "Hamzah · Throat"
+  },
+  {
+    "id": "9d29299d37a5",
+    "book": 1,
+    "lesson": 15,
+    "ar": "يَ",
+    "read": "ya",
+    "note": "Ya · Tongue"
+  },
+  {
+    "id": "8cc204ae3491",
+    "book": 2,
+    "lesson": 1,
+    "ar": "نَظَ",
+    "read": "nazha",
+    "note": "Nun at the start"
+  },
+  {
+    "id": "00290447af6c",
+    "book": 2,
+    "lesson": 1,
+    "ar": "شَنَ",
+    "read": "syana",
+    "note": "Nun at the end"
+  },
+  {
+    "id": "075e81333d5b",
+    "book": 2,
+    "lesson": 1,
+    "ar": "ثَخَ",
+    "read": "tsakha",
+    "note": "Tsa at the start"
+  },
+  {
+    "id": "fe54ed6723af",
+    "book": 2,
+    "lesson": 1,
+    "ar": "مَيَ",
+    "read": "maya",
+    "note": "Ya at the end"
+  },
+  {
+    "id": "ce9e90558cfb",
+    "book": 2,
+    "lesson": 1,
+    "ar": "تَهَ",
+    "read": "taha",
+    "note": "Ta at the start"
+  },
+  {
+    "id": "6e95cfae4ae0",
+    "book": 2,
+    "lesson": 1,
+    "ar": "يَنَ",
+    "read": "yana",
+    "note": "Nun at the end"
+  },
+  {
+    "id": "7935ad575e90",
+    "book": 2,
+    "lesson": 2,
+    "ar": "تَصَبَ",
+    "read": "tashaba",
+    "note": "Ta at the start"
+  },
+  {
+    "id": "57d579d55a83",
+    "book": 2,
+    "lesson": 2,
+    "ar": "يَثَبَ",
+    "read": "yatsaba",
+    "note": "Tsa in the middle"
+  },
+  {
+    "id": "baf431a4d294",
+    "book": 2,
+    "lesson": 2,
+    "ar": "سَعَتَ",
+    "read": "sa'ata",
+    "note": "Ta at the end"
+  },
+  {
+    "id": "c9a309eb9cb3",
+    "book": 2,
+    "lesson": 2,
+    "ar": "يَغَزَ",
+    "read": "yaghaza",
+    "note": "Ya at the start"
+  },
+  {
+    "id": "fbbbf6d7ccc1",
+    "book": 2,
+    "lesson": 2,
+    "ar": "صَتَبَ",
+    "read": "shataba",
+    "note": "Ta in the middle"
+  },
+  {
+    "id": "be47e2a49f21",
+    "book": 2,
+    "lesson": 2,
+    "ar": "تَثَثَ",
+    "read": "tatsatsa",
+    "note": "Tsa at the end"
+  },
+  {
+    "id": "9a7235fe0e2b",
+    "book": 2,
+    "lesson": 3,
+    "ar": "حَبَ",
+    "read": "ḥaba",
+    "note": "Ḥa at the start"
+  },
+  {
+    "id": "9d5d67692aa2",
+    "book": 2,
+    "lesson": 3,
+    "ar": "بَعَ",
+    "read": "ba'a",
+    "note": "'Ain at the end"
+  },
+  {
+    "id": "6265308a0a51",
+    "book": 2,
+    "lesson": 3,
+    "ar": "خَضَ",
+    "read": "khadha",
+    "note": "Kha at the start"
+  },
+  {
+    "id": "e42b4b83ac83",
+    "book": 2,
+    "lesson": 3,
+    "ar": "طَخَ",
+    "read": "thakha",
+    "note": "Kha at the end"
+  },
+  {
+    "id": "5a168b1e68dc",
+    "book": 2,
+    "lesson": 3,
+    "ar": "جَصَ",
+    "read": "jasha",
+    "note": "Jim at the start"
+  },
+  {
+    "id": "6d68b4bbca9a",
+    "book": 2,
+    "lesson": 3,
+    "ar": "فَحَ",
+    "read": "faḥa",
+    "note": "Ḥa at the end"
+  },
+  {
+    "id": "e391437e3163",
+    "book": 2,
+    "lesson": 4,
+    "ar": "غَشَشَ",
+    "read": "ghasyasya",
+    "note": "Ghain at the start"
+  },
+  {
+    "id": "a54b84a79c34",
+    "book": 2,
+    "lesson": 4,
+    "ar": "قَخَثَ",
+    "read": "qakhatsa",
+    "note": "Kha in the middle"
+  },
+  {
+    "id": "6726ff908abb",
+    "book": 2,
+    "lesson": 4,
+    "ar": "جَمَجَ",
+    "read": "jamaja",
+    "note": "Jim at the end"
+  },
+  {
+    "id": "1dd3710460a8",
+    "book": 2,
+    "lesson": 4,
+    "ar": "خَفَصَ",
+    "read": "khafasha",
+    "note": "Kha at the start"
+  },
+  {
+    "id": "9ea669c238fc",
+    "book": 2,
+    "lesson": 4,
+    "ar": "غَعَذَ",
+    "read": "gha'adza",
+    "note": "'Ain in the middle"
+  },
+  {
+    "id": "ff22171b8508",
+    "book": 2,
+    "lesson": 4,
+    "ar": "غَسَغَ",
+    "read": "ghasagha",
+    "note": "Ghain at the end"
+  },
+  {
+    "id": "3986d64851a0",
+    "book": 2,
+    "lesson": 5,
+    "ar": "قَيَ",
+    "read": "qaya",
+    "note": "Qaf at the start"
+  },
+  {
+    "id": "0d19d461f4fe",
+    "book": 2,
+    "lesson": 5,
+    "ar": "قَلَ",
+    "read": "qala",
+    "note": "Lam at the end"
+  },
+  {
+    "id": "c2331d0f9ad3",
+    "book": 2,
+    "lesson": 5,
+    "ar": "لَيَ",
+    "read": "laya",
+    "note": "Lam at the start"
+  },
+  {
+    "id": "a67944ec1173",
+    "book": 2,
+    "lesson": 5,
+    "ar": "عَفَ",
+    "read": "'afa",
+    "note": "Fa at the end"
+  },
+  {
+    "id": "c26ce5b63d18",
+    "book": 2,
+    "lesson": 5,
+    "ar": "كَرَ",
+    "read": "kara",
+    "note": "Kaf at the start"
+  },
+  {
+    "id": "73bc6d359029",
+    "book": 2,
+    "lesson": 5,
+    "ar": "يَفَ",
+    "read": "yafa",
+    "note": "Fa at the end"
+  },
+  {
+    "id": "21493f6fb3b6",
+    "book": 2,
+    "lesson": 6,
+    "ar": "قَخَمَ",
+    "read": "qakhama",
+    "note": "Qaf at the start"
+  },
+  {
+    "id": "9e3bb7b2d5be",
+    "book": 2,
+    "lesson": 6,
+    "ar": "ثَمَدَ",
+    "read": "tsamada",
+    "note": "Mim in the middle"
+  },
+  {
+    "id": "41e94f67e7ab",
+    "book": 2,
+    "lesson": 6,
+    "ar": "يَشَمَ",
+    "read": "yasyama",
+    "note": "Mim at the end"
+  },
+  {
+    "id": "9e9ed290285e",
+    "book": 2,
+    "lesson": 6,
+    "ar": "فَحَمَ",
+    "read": "faḥama",
+    "note": "Fa at the start"
+  },
+  {
+    "id": "f7744dbdd22f",
+    "book": 2,
+    "lesson": 6,
+    "ar": "هَكَسَ",
+    "read": "hakasa",
+    "note": "Kaf in the middle"
+  },
+  {
+    "id": "233a9cab6bdc",
+    "book": 2,
+    "lesson": 6,
+    "ar": "كَحَكَ",
+    "read": "kaḥaka",
+    "note": "Kaf at the end"
+  },
+  {
+    "id": "6f131c97b141",
+    "book": 2,
+    "lesson": 7,
+    "ar": "شَدَ",
+    "read": "syada",
+    "note": "Syin at the start"
+  },
+  {
+    "id": "de802914304b",
+    "book": 2,
+    "lesson": 7,
+    "ar": "فَصَ",
+    "read": "fasha",
+    "note": "Shad at the end"
+  },
+  {
+    "id": "dda696509787",
+    "book": 2,
+    "lesson": 7,
+    "ar": "سَسَ",
+    "read": "sasa",
+    "note": "Sin at the start"
+  },
+  {
+    "id": "96908fb94803",
+    "book": 2,
+    "lesson": 7,
+    "ar": "طَضَ",
+    "read": "thadha",
+    "note": "Dhad at the end"
+  },
+  {
+    "id": "aa65fb3943cb",
+    "book": 2,
+    "lesson": 7,
+    "ar": "شَبَ",
+    "read": "syaba",
+    "note": "Syin at the start"
+  },
+  {
+    "id": "2fc7be96a456",
+    "book": 2,
+    "lesson": 7,
+    "ar": "بَصَ",
+    "read": "basha",
+    "note": "Shad at the end"
+  },
+  {
+    "id": "ec9948efdc65",
+    "book": 2,
+    "lesson": 8,
+    "ar": "صَطَسَ",
+    "read": "shathasa",
+    "note": "Shad at the start"
+  },
+  {
+    "id": "79a609177ad5",
+    "book": 2,
+    "lesson": 8,
+    "ar": "ضَشَسَ",
+    "read": "dhasyasa",
+    "note": "Syin in the middle"
+  },
+  {
+    "id": "8f04cecb3ca6",
+    "book": 2,
+    "lesson": 8,
+    "ar": "بَسَشَ",
+    "read": "basasya",
+    "note": "Syin at the end"
+  },
+  {
+    "id": "bf2a69364568",
+    "book": 2,
+    "lesson": 8,
+    "ar": "صَغَوَ",
+    "read": "shaghawa",
+    "note": "Shad at the start"
+  },
+  {
+    "id": "b7ea45f1c6e1",
+    "book": 2,
+    "lesson": 8,
+    "ar": "خَصَحَ",
+    "read": "khashaḥa",
+    "note": "Shad in the middle"
+  },
+  {
+    "id": "e32abcd907b7",
+    "book": 2,
+    "lesson": 8,
+    "ar": "صَغَسَ",
+    "read": "shaghasa",
+    "note": "Sin at the end"
+  },
+  {
+    "id": "39231087c014",
+    "book": 2,
+    "lesson": 9,
+    "ar": "طَكَ",
+    "read": "thaka",
+    "note": "Tha at the start"
+  },
+  {
+    "id": "a69e8cb042c3",
+    "book": 2,
+    "lesson": 9,
+    "ar": "تَظَ",
+    "read": "tazha",
+    "note": "Zha at the end"
+  },
+  {
+    "id": "fcfd5f4141d1",
+    "book": 2,
+    "lesson": 9,
+    "ar": "هَغَ",
+    "read": "hagha",
+    "note": "Ha at the start"
+  },
+  {
+    "id": "b5f1b0ba3987",
+    "book": 2,
+    "lesson": 9,
+    "ar": "شَظَ",
+    "read": "syazha",
+    "note": "Zha at the end"
+  },
+  {
+    "id": "c8ec61fdebda",
+    "book": 2,
+    "lesson": 9,
+    "ar": "طَصَ",
+    "read": "thasha",
+    "note": "Tha at the start"
+  },
+  {
+    "id": "56d5c3e22d43",
+    "book": 2,
+    "lesson": 9,
+    "ar": "خَظَ",
+    "read": "khazha",
+    "note": "Zha at the end"
+  },
+  {
+    "id": "16f4846c28e3",
+    "book": 2,
+    "lesson": 10,
+    "ar": "ظَزَصَ",
+    "read": "zhazasha",
+    "note": "Zha at the start"
+  },
+  {
+    "id": "1c1c4cd72b7d",
+    "book": 2,
+    "lesson": 10,
+    "ar": "تَظَشَ",
+    "read": "tazhasya",
+    "note": "Zha in the middle"
+  },
+  {
+    "id": "e8fdfcff9554",
+    "book": 2,
+    "lesson": 10,
+    "ar": "كَشَهَ",
+    "read": "kasyaha",
+    "note": "Ha at the end"
+  },
+  {
+    "id": "4c4de1ef712f",
+    "book": 2,
+    "lesson": 10,
+    "ar": "ظَكَصَ",
+    "read": "zhakasha",
+    "note": "Zha at the start"
+  },
+  {
+    "id": "1125ec8f9f96",
+    "book": 2,
+    "lesson": 10,
+    "ar": "جَهَنَ",
+    "read": "jahana",
+    "note": "Ha in the middle"
+  },
+  {
+    "id": "3178db9d203b",
+    "book": 2,
+    "lesson": 10,
+    "ar": "ضَصَهَ",
+    "read": "dhashaha",
+    "note": "Ha at the end"
+  },
+  {
+    "id": "15f4e097ad11",
+    "book": 2,
+    "lesson": 11,
+    "ar": "خَا",
+    "read": "khaa",
+    "note": ""
+  },
+  {
+    "id": "86d227509a93",
+    "book": 2,
+    "lesson": 11,
+    "ar": "جَا",
+    "read": "jaa",
+    "note": ""
+  },
+  {
+    "id": "2c514c687f48",
+    "book": 2,
+    "lesson": 11,
+    "ar": "غَا",
+    "read": "ghaa",
+    "note": ""
+  },
+  {
+    "id": "de1906f69c03",
+    "book": 2,
+    "lesson": 11,
+    "ar": "عَا",
+    "read": "'aa",
+    "note": ""
+  },
+  {
+    "id": "acde297dfb8a",
+    "book": 2,
+    "lesson": 11,
+    "ar": "ظَا",
+    "read": "zhaa",
+    "note": ""
+  },
+  {
+    "id": "0d17c80fa0f7",
+    "book": 2,
+    "lesson": 11,
+    "ar": "صَا",
+    "read": "shaa",
+    "note": ""
+  },
+  {
+    "id": "b71564c74617",
+    "book": 2,
+    "lesson": 12,
+    "ar": "جَامَ",
+    "read": "jaama",
+    "note": ""
+  },
+  {
+    "id": "1cc4536ab330",
+    "book": 2,
+    "lesson": 12,
+    "ar": "اَيَا",
+    "read": "ayaa",
+    "note": ""
+  },
+  {
+    "id": "3fdf1afc275e",
+    "book": 2,
+    "lesson": 12,
+    "ar": "وَاغَ",
+    "read": "waagha",
+    "note": ""
+  },
+  {
+    "id": "af0db00aa9c4",
+    "book": 2,
+    "lesson": 12,
+    "ar": "اَوَا",
+    "read": "awaa",
+    "note": ""
+  },
+  {
+    "id": "146a065d7e68",
+    "book": 2,
+    "lesson": 12,
+    "ar": "جَاشَ",
+    "read": "jaasya",
+    "note": ""
+  },
+  {
+    "id": "c1cce3743529",
+    "book": 2,
+    "lesson": 12,
+    "ar": "اَمَا",
+    "read": "amaa",
+    "note": ""
+  },
+  {
+    "id": "d3344d967e3f",
+    "book": 2,
+    "lesson": 13,
+    "ar": "هٰذَا",
+    "read": "haadzaa",
+    "note": ""
+  },
+  {
+    "id": "0b1baa88032b",
+    "book": 2,
+    "lesson": 13,
+    "ar": "تَعَالٰى",
+    "read": "ta'aalaa",
+    "note": ""
+  },
+  {
+    "id": "c9798eeea76d",
+    "book": 2,
+    "lesson": 13,
+    "ar": "نَصَارٰى",
+    "read": "nashaaraa",
+    "note": ""
+  },
+  {
+    "id": "578b943a6f44",
+    "book": 2,
+    "lesson": 13,
+    "ar": "اٰدَمَ",
+    "read": "aadama",
+    "note": ""
+  },
+  {
+    "id": "1a477e47600d",
+    "book": 2,
+    "lesson": 13,
+    "ar": "عَلَا",
+    "read": "'alaa",
+    "note": ""
+  },
+  {
+    "id": "13db2f06112c",
+    "book": 2,
+    "lesson": 13,
+    "ar": "دَعَا",
+    "read": "da'aa",
+    "note": ""
+  },
+  {
+    "id": "7ad606df8f67",
+    "book": 2,
+    "lesson": 14,
+    "ar": "اَحَاطَ",
+    "read": "aḥaatha",
+    "note": ""
+  },
+  {
+    "id": "4b5e3f92cb88",
+    "book": 2,
+    "lesson": 14,
+    "ar": "بَطَالَ",
+    "read": "bathaala",
+    "note": ""
+  },
+  {
+    "id": "6638fe3f3c0a",
+    "book": 2,
+    "lesson": 14,
+    "ar": "يَكَاظَ",
+    "read": "yakaazha",
+    "note": ""
+  },
+  {
+    "id": "2dd07f1455c9",
+    "book": 2,
+    "lesson": 14,
+    "ar": "رَعَاضَ",
+    "read": "ra'aadha",
+    "note": ""
+  },
+  {
+    "id": "5d96072a04e0",
+    "book": 2,
+    "lesson": 14,
+    "ar": "بَسَبَا",
+    "read": "basabaa",
+    "note": ""
+  },
+  {
+    "id": "e4829ec63693",
+    "book": 2,
+    "lesson": 14,
+    "ar": "جَاقَدَ",
+    "read": "jaaqada",
+    "note": ""
+  },
+  {
+    "id": "375dfab6550b",
+    "book": 3,
+    "lesson": 1,
+    "ar": "لِ",
+    "read": "li",
+    "note": ""
+  },
+  {
+    "id": "d798da40eda8",
+    "book": 3,
+    "lesson": 1,
+    "ar": "حِ",
+    "read": "ḥi",
+    "note": ""
+  },
+  {
+    "id": "9a9cf7cd20e7",
+    "book": 3,
+    "lesson": 1,
+    "ar": "اِ",
+    "read": "i",
+    "note": ""
+  },
+  {
+    "id": "9b6021968dc3",
+    "book": 3,
+    "lesson": 1,
+    "ar": "ذِ",
+    "read": "dzi",
+    "note": ""
+  },
+  {
+    "id": "96afbd856110",
+    "book": 3,
+    "lesson": 1,
+    "ar": "دِ",
+    "read": "di",
+    "note": ""
+  },
+  {
+    "id": "3758c134b4ab",
+    "book": 3,
+    "lesson": 1,
+    "ar": "عِ",
+    "read": "'i",
+    "note": ""
+  },
+  {
+    "id": "8acc61bc2e40",
+    "book": 3,
+    "lesson": 2,
+    "ar": "غَضِ",
+    "read": "ghadhi",
+    "note": ""
+  },
+  {
+    "id": "48552c211901",
+    "book": 3,
+    "lesson": 2,
+    "ar": "دِحَ",
+    "read": "diḥa",
+    "note": ""
+  },
+  {
+    "id": "1a690c90f91c",
+    "book": 3,
+    "lesson": 2,
+    "ar": "هَنِ",
+    "read": "hani",
+    "note": ""
+  },
+  {
+    "id": "93de715ad6b8",
+    "book": 3,
+    "lesson": 2,
+    "ar": "حِمَ",
+    "read": "ḥima",
+    "note": ""
+  },
+  {
+    "id": "d2d57276ea23",
+    "book": 3,
+    "lesson": 2,
+    "ar": "كَثِ",
+    "read": "katsi",
+    "note": ""
+  },
+  {
+    "id": "cd1e56bb3417",
+    "book": 3,
+    "lesson": 2,
+    "ar": "رِدَ",
+    "read": "rida",
+    "note": ""
+  },
+  {
+    "id": "9fb4d66af706",
+    "book": 3,
+    "lesson": 3,
+    "ar": "سُحِتُ",
+    "read": "suḥitu",
+    "note": ""
+  },
+  {
+    "id": "be1d9f15fa6d",
+    "book": 3,
+    "lesson": 3,
+    "ar": "هَسَوِ",
+    "read": "hasawi",
+    "note": ""
+  },
+  {
+    "id": "8cd84b8af343",
+    "book": 3,
+    "lesson": 3,
+    "ar": "بِقِقَ",
+    "read": "biqiqa",
+    "note": ""
+  },
+  {
+    "id": "ec160a2c40a0",
+    "book": 3,
+    "lesson": 3,
+    "ar": "عِيُوُ",
+    "read": "'iyuwu",
+    "note": ""
+  },
+  {
+    "id": "ca9ab54f3837",
+    "book": 3,
+    "lesson": 3,
+    "ar": "رُنِصُ",
+    "read": "runishu",
+    "note": ""
+  },
+  {
+    "id": "0e5c0124f28a",
+    "book": 3,
+    "lesson": 3,
+    "ar": "اُثُغِ",
+    "read": "utsughi",
+    "note": ""
+  },
+  {
+    "id": "f244154c0042",
+    "book": 3,
+    "lesson": 4,
+    "ar": "مِيْ",
+    "read": "mii",
+    "note": ""
+  },
+  {
+    "id": "6d95ae93fa31",
+    "book": 3,
+    "lesson": 4,
+    "ar": "دِيْ",
+    "read": "dii",
+    "note": ""
+  },
+  {
+    "id": "964a2a22e3c6",
+    "book": 3,
+    "lesson": 4,
+    "ar": "غِيْ",
+    "read": "ghii",
+    "note": ""
+  },
+  {
+    "id": "1ca4df1b8d85",
+    "book": 3,
+    "lesson": 4,
+    "ar": "شِيْيَ",
+    "read": "syiiya",
+    "note": ""
+  },
+  {
+    "id": "549f689a6bca",
+    "book": 3,
+    "lesson": 4,
+    "ar": "طَعِيْ",
+    "read": "tha'ii",
+    "note": ""
+  },
+  {
+    "id": "967e144ff97d",
+    "book": 3,
+    "lesson": 4,
+    "ar": "هِيْصَ",
+    "read": "hiisha",
+    "note": ""
+  },
+  {
+    "id": "735924da1d7e",
+    "book": 3,
+    "lesson": 5,
+    "ar": "قِهٖ",
+    "read": "qihii",
+    "note": ""
+  },
+  {
+    "id": "90d92b0968cc",
+    "book": 3,
+    "lesson": 5,
+    "ar": "حُكِهٖ",
+    "read": "ḥukihii",
+    "note": ""
+  },
+  {
+    "id": "684e75f4b6c0",
+    "book": 3,
+    "lesson": 5,
+    "ar": "رِهٖ",
+    "read": "rihii",
+    "note": ""
+  },
+  {
+    "id": "019fd4dcb881",
+    "book": 3,
+    "lesson": 5,
+    "ar": "سِقِهٖ",
+    "read": "siqihii",
+    "note": ""
+  },
+  {
+    "id": "9e6fdcada79a",
+    "book": 3,
+    "lesson": 5,
+    "ar": "اِهٖ",
+    "read": "ihii",
+    "note": ""
+  },
+  {
+    "id": "684f497b6b6d",
+    "book": 3,
+    "lesson": 5,
+    "ar": "تُزِهٖ",
+    "read": "tuzihii",
+    "note": ""
+  },
+  {
+    "id": "d9e3df224eef",
+    "book": 3,
+    "lesson": 6,
+    "ar": "هَفَةِ",
+    "read": "hafati",
+    "note": ""
+  },
+  {
+    "id": "963fff3b6781",
+    "book": 3,
+    "lesson": 6,
+    "ar": "ظَنَةِ",
+    "read": "zhanati",
+    "note": ""
+  },
+  {
+    "id": "75a6b08e4860",
+    "book": 3,
+    "lesson": 6,
+    "ar": "ثَلَةِ",
+    "read": "tsalati",
+    "note": ""
+  },
+  {
+    "id": "5b2e133ef623",
+    "book": 3,
+    "lesson": 6,
+    "ar": "سَثَةِ",
+    "read": "satsati",
+    "note": ""
+  },
+  {
+    "id": "2d3eb2a80055",
+    "book": 3,
+    "lesson": 6,
+    "ar": "نَمَةِ",
+    "read": "namati",
+    "note": ""
+  },
+  {
+    "id": "e0e517433887",
+    "book": 3,
+    "lesson": 6,
+    "ar": "هَسَةِ",
+    "read": "hasati",
+    "note": ""
+  },
+  {
+    "id": "655a11ac2088",
+    "book": 3,
+    "lesson": 7,
+    "ar": "لُ",
+    "read": "lu",
+    "note": ""
+  },
+  {
+    "id": "2f351302492e",
+    "book": 3,
+    "lesson": 7,
+    "ar": "جُ",
+    "read": "ju",
+    "note": ""
+  },
+  {
+    "id": "2743c212e652",
+    "book": 3,
+    "lesson": 7,
+    "ar": "دُ",
+    "read": "du",
+    "note": ""
+  },
+  {
+    "id": "39fd5f4cbdaa",
+    "book": 3,
+    "lesson": 7,
+    "ar": "فُ",
+    "read": "fu",
+    "note": ""
+  },
+  {
+    "id": "9dfbfd7d8439",
+    "book": 3,
+    "lesson": 7,
+    "ar": "يُ",
+    "read": "yu",
+    "note": ""
+  },
+  {
+    "id": "5361b3a84f96",
+    "book": 3,
+    "lesson": 7,
+    "ar": "هُ",
+    "read": "hu",
+    "note": ""
+  },
+  {
+    "id": "47b3473071b3",
+    "book": 3,
+    "lesson": 8,
+    "ar": "اَضُ",
+    "read": "adhu",
+    "note": ""
+  },
+  {
+    "id": "a9f3a129b560",
+    "book": 3,
+    "lesson": 8,
+    "ar": "طُطَ",
+    "read": "thutha",
+    "note": ""
+  },
+  {
+    "id": "c5f713aa03d5",
+    "book": 3,
+    "lesson": 8,
+    "ar": "كَمُ",
+    "read": "kamu",
+    "note": ""
+  },
+  {
+    "id": "0a52c66ed549",
+    "book": 3,
+    "lesson": 8,
+    "ar": "وُسَ",
+    "read": "wusa",
+    "note": ""
+  },
+  {
+    "id": "1bc6e707cbcd",
+    "book": 3,
+    "lesson": 8,
+    "ar": "حَقُ",
+    "read": "ḥaqu",
+    "note": ""
+  },
+  {
+    "id": "f7db2143bd2f",
+    "book": 3,
+    "lesson": 8,
+    "ar": "تُوَ",
+    "read": "tuwa",
+    "note": ""
+  },
+  {
+    "id": "30a76c989f2e",
+    "book": 3,
+    "lesson": 9,
+    "ar": "دِخُصُ",
+    "read": "dikhushu",
+    "note": ""
+  },
+  {
+    "id": "53b35fa8f258",
+    "book": 3,
+    "lesson": 9,
+    "ar": "تُجَوَ",
+    "read": "tujawa",
+    "note": ""
+  },
+  {
+    "id": "bec826079065",
+    "book": 3,
+    "lesson": 9,
+    "ar": "غَحُلُ",
+    "read": "ghaḥulu",
+    "note": ""
+  },
+  {
+    "id": "b88341729f75",
+    "book": 3,
+    "lesson": 9,
+    "ar": "اَطَغُ",
+    "read": "athaghu",
+    "note": ""
+  },
+  {
+    "id": "e44155514336",
+    "book": 3,
+    "lesson": 9,
+    "ar": "اَهُدُ",
+    "read": "ahudu",
+    "note": ""
+  },
+  {
+    "id": "eda96f00efe2",
+    "book": 3,
+    "lesson": 9,
+    "ar": "جُبَفُ",
+    "read": "jubafu",
+    "note": ""
+  },
+  {
+    "id": "274c1aff0a2b",
+    "book": 3,
+    "lesson": 10,
+    "ar": "خُوْ",
+    "read": "khuu",
+    "note": ""
+  },
+  {
+    "id": "968cbce11fad",
+    "book": 3,
+    "lesson": 10,
+    "ar": "زُوْ",
+    "read": "zuu",
+    "note": ""
+  },
+  {
+    "id": "e08aed0c2aa2",
+    "book": 3,
+    "lesson": 10,
+    "ar": "حُوْ",
+    "read": "ḥuu",
+    "note": ""
+  },
+  {
+    "id": "80725ad941ac",
+    "book": 3,
+    "lesson": 10,
+    "ar": "يُوْشَ",
+    "read": "yuusya",
+    "note": ""
+  },
+  {
+    "id": "c7db2db862e3",
+    "book": 3,
+    "lesson": 10,
+    "ar": "طَظُوْ",
+    "read": "thazhuu",
+    "note": ""
+  },
+  {
+    "id": "b6ab3d803ce5",
+    "book": 3,
+    "lesson": 10,
+    "ar": "شُوْدَ",
+    "read": "syuuda",
+    "note": ""
+  },
+  {
+    "id": "f1b570395fec",
+    "book": 3,
+    "lesson": 11,
+    "ar": "حَهٗ",
+    "read": "ḥahuu",
+    "note": ""
+  },
+  {
+    "id": "a2fda39acaa8",
+    "book": 3,
+    "lesson": 11,
+    "ar": "اَلُهٗ",
+    "read": "aluhuu",
+    "note": ""
+  },
+  {
+    "id": "07f40c234895",
+    "book": 3,
+    "lesson": 11,
+    "ar": "شُهٗ",
+    "read": "syuhuu",
+    "note": ""
+  },
+  {
+    "id": "30abcc309ab2",
+    "book": 3,
+    "lesson": 11,
+    "ar": "جُدَهٗ",
+    "read": "judahuu",
+    "note": ""
+  },
+  {
+    "id": "811c020eb5c7",
+    "book": 3,
+    "lesson": 11,
+    "ar": "بُهٗ",
+    "read": "buhuu",
+    "note": ""
+  },
+  {
+    "id": "383b27231020",
+    "book": 3,
+    "lesson": 11,
+    "ar": "دُضَهٗ",
+    "read": "dudhahuu",
+    "note": ""
+  },
+  {
+    "id": "b1e2a202456b",
+    "book": 3,
+    "lesson": 12,
+    "ar": "كِقُجُ",
+    "read": "kiquju",
+    "note": ""
+  },
+  {
+    "id": "0671cce7f10e",
+    "book": 3,
+    "lesson": 12,
+    "ar": "اَخِبَ",
+    "read": "akhiba",
+    "note": ""
+  },
+  {
+    "id": "ac587ea6f119",
+    "book": 3,
+    "lesson": 12,
+    "ar": "سِكِصُ",
+    "read": "sikishu",
+    "note": ""
+  },
+  {
+    "id": "ce98e81d2662",
+    "book": 3,
+    "lesson": 12,
+    "ar": "دَبُوِ",
+    "read": "dabuwi",
+    "note": ""
+  },
+  {
+    "id": "6e98d2ff401f",
+    "book": 3,
+    "lesson": 12,
+    "ar": "اُغَحُ",
+    "read": "ughaḥu",
+    "note": ""
+  },
+  {
+    "id": "503a5aee3b25",
+    "book": 3,
+    "lesson": 12,
+    "ar": "بُحَمِ",
+    "read": "buḥami",
+    "note": ""
+  },
+  {
+    "id": "95374e3dfe2c",
+    "book": 3,
+    "lesson": 13,
+    "ar": "خُوْظُ",
+    "read": "khuuzhu",
+    "note": ""
+  },
+  {
+    "id": "1c432f3dde30",
+    "book": 3,
+    "lesson": 13,
+    "ar": "حِشَسِيْ",
+    "read": "ḥisyasii",
+    "note": ""
+  },
+  {
+    "id": "2bf7dcb8b8c9",
+    "book": 3,
+    "lesson": 13,
+    "ar": "قِيْوِوِ",
+    "read": "qiiwiwi",
+    "note": ""
+  },
+  {
+    "id": "30c38531d350",
+    "book": 3,
+    "lesson": 13,
+    "ar": "مِيْمُ",
+    "read": "miimu",
+    "note": ""
+  },
+  {
+    "id": "5d250ef42929",
+    "book": 3,
+    "lesson": 13,
+    "ar": "بُوْرُ",
+    "read": "buuru",
+    "note": ""
+  },
+  {
+    "id": "c9d9c27f1357",
+    "book": 3,
+    "lesson": 13,
+    "ar": "وِيْكُفِ",
+    "read": "wiikufi",
+    "note": ""
+  },
+  {
+    "id": "feaacdd8b34e",
+    "book": 4,
+    "lesson": 1,
+    "ar": "وًا",
+    "read": "wan",
+    "note": ""
+  },
+  {
+    "id": "bd0d98b30908",
+    "book": 4,
+    "lesson": 1,
+    "ar": "جًا",
+    "read": "jan",
+    "note": ""
+  },
+  {
+    "id": "82d0053805f7",
+    "book": 4,
+    "lesson": 1,
+    "ar": "حًا",
+    "read": "ḥan",
+    "note": ""
+  },
+  {
+    "id": "f9bdb032cf48",
+    "book": 4,
+    "lesson": 1,
+    "ar": "كًا",
+    "read": "kan",
+    "note": ""
+  },
+  {
+    "id": "4ddf313cc6a3",
+    "book": 4,
+    "lesson": 1,
+    "ar": "زًا",
+    "read": "zan",
+    "note": ""
+  },
+  {
+    "id": "7e96d3a39676",
+    "book": 4,
+    "lesson": 1,
+    "ar": "صًا",
+    "read": "shan",
+    "note": ""
+  },
+  {
+    "id": "193fd070caa4",
+    "book": 4,
+    "lesson": 2,
+    "ar": "يِيًا",
+    "read": "yiyan",
+    "note": ""
+  },
+  {
+    "id": "4cd3c9ec488a",
+    "book": 4,
+    "lesson": 2,
+    "ar": "جُلًا",
+    "read": "julan",
+    "note": ""
+  },
+  {
+    "id": "1ee44b3d7354",
+    "book": 4,
+    "lesson": 2,
+    "ar": "صَمًا",
+    "read": "shaman",
+    "note": ""
+  },
+  {
+    "id": "083d7f2864a4",
+    "book": 4,
+    "lesson": 2,
+    "ar": "بَلَجًا",
+    "read": "balajan",
+    "note": ""
+  },
+  {
+    "id": "241656e0b207",
+    "book": 4,
+    "lesson": 2,
+    "ar": "كَضِسًا",
+    "read": "kadhisan",
+    "note": ""
+  },
+  {
+    "id": "1b03dbf2ed1f",
+    "book": 4,
+    "lesson": 2,
+    "ar": "شُحَهًا",
+    "read": "syuḥahan",
+    "note": ""
+  },
+  {
+    "id": "328e7e47db47",
+    "book": 4,
+    "lesson": 3,
+    "ar": "غٍ",
+    "read": "ghin",
+    "note": ""
+  },
+  {
+    "id": "8c78ea6900c6",
+    "book": 4,
+    "lesson": 3,
+    "ar": "دٍ",
+    "read": "din",
+    "note": ""
+  },
+  {
+    "id": "843becbf826d",
+    "book": 4,
+    "lesson": 3,
+    "ar": "نٍ",
+    "read": "nin",
+    "note": ""
+  },
+  {
+    "id": "cc71ed6b6891",
+    "book": 4,
+    "lesson": 3,
+    "ar": "ظُعٍ",
+    "read": "zhu'in",
+    "note": ""
+  },
+  {
+    "id": "ac9af609110d",
+    "book": 4,
+    "lesson": 3,
+    "ar": "جُضٍ",
+    "read": "judhin",
+    "note": ""
+  },
+  {
+    "id": "d43f047007d2",
+    "book": 4,
+    "lesson": 3,
+    "ar": "شِخٍ",
+    "read": "syikhin",
+    "note": ""
+  },
+  {
+    "id": "f7d18f66cd3d",
+    "book": 4,
+    "lesson": 4,
+    "ar": "زٌ",
+    "read": "zun",
+    "note": ""
+  },
+  {
+    "id": "09c5b9813c47",
+    "book": 4,
+    "lesson": 4,
+    "ar": "هٌ",
+    "read": "hun",
+    "note": ""
+  },
+  {
+    "id": "ecea4166f5ca",
+    "book": 4,
+    "lesson": 4,
+    "ar": "ظٌ",
+    "read": "zhun",
+    "note": ""
+  },
+  {
+    "id": "97ed83381821",
+    "book": 4,
+    "lesson": 4,
+    "ar": "اِسٌ",
+    "read": "isun",
+    "note": ""
+  },
+  {
+    "id": "023f1cd92ea1",
+    "book": 4,
+    "lesson": 4,
+    "ar": "ضَزٌ",
+    "read": "dhazun",
+    "note": ""
+  },
+  {
+    "id": "f26a8ade0a81",
+    "book": 4,
+    "lesson": 4,
+    "ar": "اَمٌ",
+    "read": "amun",
+    "note": ""
+  },
+  {
+    "id": "e8f82a750866",
+    "book": 4,
+    "lesson": 5,
+    "ar": "اُخَمًا",
+    "read": "ukhaman",
+    "note": ""
+  },
+  {
+    "id": "623b62ad700f",
+    "book": 4,
+    "lesson": 5,
+    "ar": "فِخَشٍ",
+    "read": "fikhasyin",
+    "note": ""
+  },
+  {
+    "id": "9617e19788e6",
+    "book": 4,
+    "lesson": 5,
+    "ar": "قِشُضٌ",
+    "read": "qisyudhun",
+    "note": ""
+  },
+  {
+    "id": "673dd8742c41",
+    "book": 4,
+    "lesson": 5,
+    "ar": "طِعِصًا",
+    "read": "thi'ishan",
+    "note": ""
+  },
+  {
+    "id": "b2d23143bd96",
+    "book": 4,
+    "lesson": 5,
+    "ar": "عِبُيًا",
+    "read": "'ibuyan",
+    "note": ""
+  },
+  {
+    "id": "1117f2770c30",
+    "book": 4,
+    "lesson": 5,
+    "ar": "لُجِعٌ",
+    "read": "luji'un",
+    "note": ""
+  },
+  {
+    "id": "b15246060191",
+    "book": 4,
+    "lesson": 6,
+    "ar": "غَيْ",
+    "read": "ghay",
+    "note": ""
+  },
+  {
+    "id": "4b1d3be6517e",
+    "book": 4,
+    "lesson": 6,
+    "ar": "تَيْ",
+    "read": "tay",
+    "note": ""
+  },
+  {
+    "id": "2dc6ecfb7bdd",
+    "book": 4,
+    "lesson": 6,
+    "ar": "اَيْ",
+    "read": "ay",
+    "note": ""
+  },
+  {
+    "id": "1543cc64bda2",
+    "book": 4,
+    "lesson": 6,
+    "ar": "ظَيْثَ",
+    "read": "zhaytsa",
+    "note": ""
+  },
+  {
+    "id": "a2e39cfe510b",
+    "book": 4,
+    "lesson": 6,
+    "ar": "صَيْبَ",
+    "read": "shayba",
+    "note": ""
+  },
+  {
+    "id": "9193683e3bc2",
+    "book": 4,
+    "lesson": 6,
+    "ar": "خَيْعَ",
+    "read": "khay'a",
+    "note": ""
+  },
+  {
+    "id": "9a5485355323",
+    "book": 4,
+    "lesson": 7,
+    "ar": "ثَوْ",
+    "read": "tsaw",
+    "note": ""
+  },
+  {
+    "id": "7bfde4fd8a3f",
+    "book": 4,
+    "lesson": 7,
+    "ar": "بَوْ",
+    "read": "baw",
+    "note": ""
+  },
+  {
+    "id": "9a05e400ec35",
+    "book": 4,
+    "lesson": 7,
+    "ar": "كَوْ",
+    "read": "kaw",
+    "note": ""
+  },
+  {
+    "id": "a0b9d35b92b1",
+    "book": 4,
+    "lesson": 7,
+    "ar": "دَوْصَ",
+    "read": "dawsha",
+    "note": ""
+  },
+  {
+    "id": "99fa54fab85b",
+    "book": 4,
+    "lesson": 7,
+    "ar": "غَوْظَ",
+    "read": "ghawzha",
+    "note": ""
+  },
+  {
+    "id": "7d64b2b02a2b",
+    "book": 4,
+    "lesson": 7,
+    "ar": "مَوْصَ",
+    "read": "mawsha",
+    "note": ""
+  },
+  {
+    "id": "e3bff3e0f7c8",
+    "book": 4,
+    "lesson": 8,
+    "ar": "اَوْ",
+    "read": "aw",
+    "note": ""
+  },
+  {
+    "id": "0d7fa0e9b482",
+    "book": 4,
+    "lesson": 8,
+    "ar": "جَيْثَ",
+    "read": "jaytsa",
+    "note": ""
+  },
+  {
+    "id": "5a836e4a3ff2",
+    "book": 4,
+    "lesson": 8,
+    "ar": "جَوْدَ",
+    "read": "jawda",
+    "note": ""
+  },
+  {
+    "id": "735d1a36dc56",
+    "book": 4,
+    "lesson": 8,
+    "ar": "ثَيْثَ",
+    "read": "tsaytsa",
+    "note": ""
+  },
+  {
+    "id": "a36ee3b014d9",
+    "book": 4,
+    "lesson": 8,
+    "ar": "ظَوْجَ",
+    "read": "zhawja",
+    "note": ""
+  },
+  {
+    "id": "40df9e5f4789",
+    "book": 4,
+    "lesson": 9,
+    "ar": "ظَمْ",
+    "read": "zham",
+    "note": ""
+  },
+  {
+    "id": "6de9e94dcb87",
+    "book": 4,
+    "lesson": 9,
+    "ar": "اَمْ",
+    "read": "am",
+    "note": ""
+  },
+  {
+    "id": "892bcde8427d",
+    "book": 4,
+    "lesson": 9,
+    "ar": "اِمْ",
+    "read": "im",
+    "note": ""
+  },
+  {
+    "id": "fc61d968c246",
+    "book": 4,
+    "lesson": 9,
+    "ar": "عُخَمْ",
+    "read": "'ukham",
+    "note": ""
+  },
+  {
+    "id": "65efa3951ad5",
+    "book": 4,
+    "lesson": 9,
+    "ar": "صِمَمْ",
+    "read": "shimam",
+    "note": ""
+  },
+  {
+    "id": "7bcf0a9df469",
+    "book": 4,
+    "lesson": 9,
+    "ar": "ظُحُمْ",
+    "read": "zhuḥum",
+    "note": ""
+  },
+  {
+    "id": "0f300ec72520",
+    "book": 4,
+    "lesson": 10,
+    "ar": "مِنْ",
+    "read": "min",
+    "note": ""
+  },
+  {
+    "id": "1db74052c66d",
+    "book": 4,
+    "lesson": 10,
+    "ar": "ثُنْ",
+    "read": "tsun",
+    "note": ""
+  },
+  {
+    "id": "cf3bb60318a3",
+    "book": 4,
+    "lesson": 10,
+    "ar": "اِنْ",
+    "read": "in",
+    "note": ""
+  },
+  {
+    "id": "d88d89ba4b1d",
+    "book": 4,
+    "lesson": 10,
+    "ar": "حِغَنْ",
+    "read": "ḥighan",
+    "note": ""
+  },
+  {
+    "id": "16a63842a04c",
+    "book": 4,
+    "lesson": 10,
+    "ar": "مِوَنْ",
+    "read": "miwan",
+    "note": ""
+  },
+  {
+    "id": "cc5a6818961d",
+    "book": 4,
+    "lesson": 10,
+    "ar": "جِعُنْ",
+    "read": "ji'un",
+    "note": ""
+  },
+  {
+    "id": "6d6ffb7b5012",
+    "book": 4,
+    "lesson": 11,
+    "ar": "اِحْ",
+    "read": "iḥ",
+    "note": ""
+  },
+  {
+    "id": "9de0fb63a0ac",
+    "book": 4,
+    "lesson": 11,
+    "ar": "اِطْ",
+    "read": "ith",
+    "note": ""
+  },
+  {
+    "id": "6c057e0d9054",
+    "book": 4,
+    "lesson": 11,
+    "ar": "اَرْ",
+    "read": "ar",
+    "note": ""
+  },
+  {
+    "id": "e61be43e0b47",
+    "book": 4,
+    "lesson": 11,
+    "ar": "اُصْوَ",
+    "read": "ushwa",
+    "note": ""
+  },
+  {
+    "id": "1c710ad16eef",
+    "book": 4,
+    "lesson": 11,
+    "ar": "اِسْمِ",
+    "read": "ismi",
+    "note": ""
+  },
+  {
+    "id": "ec622d297876",
+    "book": 4,
+    "lesson": 11,
+    "ar": "اَصْظُ",
+    "read": "ashzhu",
+    "note": ""
+  },
+  {
+    "id": "6697a19f7266",
+    "book": 4,
+    "lesson": 12,
+    "ar": "اَظْ",
+    "read": "azh",
+    "note": ""
+  },
+  {
+    "id": "37110f1aff0f",
+    "book": 4,
+    "lesson": 12,
+    "ar": "جُخْ",
+    "read": "jukh",
+    "note": ""
+  },
+  {
+    "id": "2833ef684f4d",
+    "book": 4,
+    "lesson": 12,
+    "ar": "عُقْ",
+    "read": "'uq",
+    "note": ""
+  },
+  {
+    "id": "953e35410556",
+    "book": 4,
+    "lesson": 12,
+    "ar": "دِلْشُ",
+    "read": "dilsyu",
+    "note": ""
+  },
+  {
+    "id": "14bf1121e6df",
+    "book": 4,
+    "lesson": 12,
+    "ar": "يَكْسِ",
+    "read": "yaksi",
+    "note": ""
+  },
+  {
+    "id": "ce9c6c854f7a",
+    "book": 4,
+    "lesson": 12,
+    "ar": "هُطْبَ",
+    "read": "huthba",
+    "note": ""
+  },
+  {
+    "id": "6f5c2db6fd1c",
+    "book": 4,
+    "lesson": 13,
+    "ar": "تِقْ",
+    "read": "tiq",
+    "note": "Qalqalah"
+  },
+  {
+    "id": "7926413e0725",
+    "book": 4,
+    "lesson": 13,
+    "ar": "تُطْ",
+    "read": "tuth",
+    "note": "Qalqalah"
+  },
+  {
+    "id": "8bb34eb86e36",
+    "book": 4,
+    "lesson": 13,
+    "ar": "قِبْ",
+    "read": "qib",
+    "note": "Qalqalah"
+  },
+  {
+    "id": "19ee9aa61625",
+    "book": 4,
+    "lesson": 13,
+    "ar": "رَجْ",
+    "read": "raj",
+    "note": "Qalqalah"
+  },
+  {
+    "id": "df5de9bc8ff2",
+    "book": 4,
+    "lesson": 13,
+    "ar": "رِدْ",
+    "read": "rid",
+    "note": "Qalqalah"
+  },
+  {
+    "id": "259ebc7dff42",
+    "book": 4,
+    "lesson": 13,
+    "ar": "دُطْصَ",
+    "read": "duthsha",
+    "note": "Qalqalah"
+  },
+  {
+    "id": "d1ec3d548a40",
+    "book": 4,
+    "lesson": 14,
+    "ar": "اَلٌ",
+    "read": "alun",
+    "note": ""
+  },
+  {
+    "id": "fe3a85a551ed",
+    "book": 4,
+    "lesson": 14,
+    "ar": "رِثْهَ",
+    "read": "ritsha",
+    "note": ""
+  },
+  {
+    "id": "5daa23b56355",
+    "book": 4,
+    "lesson": 14,
+    "ar": "فِجْحِتًا",
+    "read": "fijḥitan",
+    "note": ""
+  },
+  {
+    "id": "8d82b638b42a",
+    "book": 4,
+    "lesson": 14,
+    "ar": "صَسٌ",
+    "read": "shasun",
+    "note": ""
+  },
+  {
+    "id": "ccce1626a0f8",
+    "book": 4,
+    "lesson": 14,
+    "ar": "بِجْهَ",
+    "read": "bijha",
+    "note": ""
+  },
+  {
+    "id": "5f7dd956d235",
+    "book": 4,
+    "lesson": 14,
+    "ar": "كِضْجُوٌ",
+    "read": "kidhjuwun",
+    "note": ""
+  },
+  {
+    "id": "2701630a0202",
+    "book": 5,
+    "lesson": 1,
+    "ar": "رَبَّ",
+    "read": "rabba",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "544f8b1997f1",
+    "book": 5,
+    "lesson": 1,
+    "ar": "اِنَّ",
+    "read": "inna",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "4e219cbdb631",
+    "book": 5,
+    "lesson": 1,
+    "ar": "ثُمَّ",
+    "read": "tsumma",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "2f7eeb35cbd7",
+    "book": 5,
+    "lesson": 1,
+    "ar": "اُمِّ",
+    "read": "ummi",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "428ed5690e95",
+    "book": 5,
+    "lesson": 1,
+    "ar": "عَلَّمَ",
+    "read": "'allama",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "5a7d0e8ef7a3",
+    "book": 5,
+    "lesson": 1,
+    "ar": "حَقَّ",
+    "read": "ḥaqqa",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "18bfb101ad9e",
+    "book": 5,
+    "lesson": 2,
+    "ar": "كَبَّرَ",
+    "read": "kabbara",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "236c2c6120a8",
+    "book": 5,
+    "lesson": 2,
+    "ar": "يُكَبِّرُ",
+    "read": "yukabbiru",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "85053b0e3560",
+    "book": 5,
+    "lesson": 2,
+    "ar": "رَتَّلَ",
+    "read": "rattala",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "7a3269c264e0",
+    "book": 5,
+    "lesson": 2,
+    "ar": "يُرَتِّلُ",
+    "read": "yurattilu",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "746e5320c328",
+    "book": 5,
+    "lesson": 2,
+    "ar": "اَذَّنَ",
+    "read": "adzdzana",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "dbf759a2652a",
+    "book": 5,
+    "lesson": 2,
+    "ar": "يُؤَذِّنُ",
+    "read": "yu'adzdzinu",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "2b68adb69d86",
+    "book": 5,
+    "lesson": 2,
+    "ar": "قَدَّمَ",
+    "read": "qaddama",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "591ac4231fc0",
+    "book": 5,
+    "lesson": 2,
+    "ar": "نَزَّلَ",
+    "read": "nazzala",
+    "note": "Tasydid: the letter is read twice"
+  },
+  {
+    "id": "665d5dba9aeb",
+    "book": 5,
+    "lesson": 3,
+    "ar": "اَلْحَمْدُ",
+    "read": "al-ḥamdu",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "e3dde2657b05",
+    "book": 5,
+    "lesson": 3,
+    "ar": "اَلْقَمَرُ",
+    "read": "al-qamaru",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "44b666c9815b",
+    "book": 5,
+    "lesson": 3,
+    "ar": "اَلْكِتَابُ",
+    "read": "al-kitaabu",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "d909fc2a2952",
+    "book": 5,
+    "lesson": 3,
+    "ar": "اَلْبَيْتُ",
+    "read": "al-baitu",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "2c7418d212d1",
+    "book": 5,
+    "lesson": 3,
+    "ar": "اَلْعَلِيْمُ",
+    "read": "al-'aliimu",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "e4e12e0a265f",
+    "book": 5,
+    "lesson": 3,
+    "ar": "اَلْمَلِكُ",
+    "read": "al-maliku",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "bf8fd2820723",
+    "book": 5,
+    "lesson": 4,
+    "ar": "اَلشَّمْسُ",
+    "read": "asy-syamsu",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "9bc4df0ad233",
+    "book": 5,
+    "lesson": 4,
+    "ar": "اَلنَّاسُ",
+    "read": "an-naasu",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "021fa1bd99ed",
+    "book": 5,
+    "lesson": 4,
+    "ar": "اَلرَّحْمٰنُ",
+    "read": "ar-raḥmaanu",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "da20b68e6b19",
+    "book": 5,
+    "lesson": 4,
+    "ar": "اَلتَّوَّابُ",
+    "read": "at-tawwaabu",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "d79e3b202d9a",
+    "book": 5,
+    "lesson": 4,
+    "ar": "اَلدِّيْنُ",
+    "read": "ad-diinu",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "8bdc86553049",
+    "book": 5,
+    "lesson": 4,
+    "ar": "اَلسَّمَاۤءُ",
+    "read": "as-samaa'u",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "84e10803f31d",
+    "book": 5,
+    "lesson": 5,
+    "ar": "اَلْفَلَقُ",
+    "read": "al-falaqu",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "d622f3dac2db",
+    "book": 5,
+    "lesson": 5,
+    "ar": "اَلصِّرَاطُ",
+    "read": "ash-shiraathu",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "4976dc804ce3",
+    "book": 5,
+    "lesson": 5,
+    "ar": "اَلْيَوْمُ",
+    "read": "al-yaumu",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "feb84c3c61f1",
+    "book": 5,
+    "lesson": 5,
+    "ar": "اَلنُّوْرُ",
+    "read": "an-nuuru",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "9e6a1da32ffa",
+    "book": 5,
+    "lesson": 5,
+    "ar": "اَلْغَفُوْرُ",
+    "read": "al-ghafuuru",
+    "note": "Alif lam qamariyah"
+  },
+  {
+    "id": "357adc5b885f",
+    "book": 5,
+    "lesson": 5,
+    "ar": "اَلظّٰلِمِيْنَ",
+    "read": "azh-zhaalimiina",
+    "note": "Alif lam syamsiyah"
+  },
+  {
+    "id": "71e3c451c0f6",
+    "book": 5,
+    "lesson": 6,
+    "ar": "اللّٰهُ",
+    "read": "allaahu",
+    "note": ""
+  },
+  {
+    "id": "31fd6efdad3b",
+    "book": 5,
+    "lesson": 6,
+    "ar": "وَاللّٰهُ",
+    "read": "wallaahu",
+    "note": ""
+  },
+  {
+    "id": "c8d549d08957",
+    "book": 5,
+    "lesson": 6,
+    "ar": "بِسْمِ اللّٰهِ",
+    "read": "bismillaahi",
+    "note": ""
+  },
+  {
+    "id": "d490e22b5fc0",
+    "book": 5,
+    "lesson": 6,
+    "ar": "رَسُوْلُ اللّٰهِ",
+    "read": "rasuulullaahi",
+    "note": ""
+  },
+  {
+    "id": "2ad4a133b72d",
+    "book": 5,
+    "lesson": 6,
+    "ar": "اَلْحَمْدُ لِلّٰهِ",
+    "read": "al-ḥamdu lillaahi",
+    "note": ""
+  },
+  {
+    "id": "0409f7ec1790",
+    "book": 5,
+    "lesson": 6,
+    "ar": "اِنَّ اللّٰهَ",
+    "read": "innallaaha",
+    "note": ""
+  },
+  {
+    "id": "f7e85d6c7b55",
+    "book": 5,
+    "lesson": 7,
+    "ar": "نَسْتَعِيْنُ",
+    "read": "nasta'iin",
+    "note": "At a stop the last vowel is dropped"
+  },
+  {
+    "id": "2c43199d5a5c",
+    "book": 5,
+    "lesson": 7,
+    "ar": "اَلْعٰلَمِيْنَ",
+    "read": "al-'aalamiin",
+    "note": "At a stop the last vowel is dropped"
+  },
+  {
+    "id": "bdbf9ab0d2c5",
+    "book": 5,
+    "lesson": 7,
+    "ar": "اَلصَّمَدُ",
+    "read": "ash-shamad",
+    "note": "At a stop the last vowel is dropped"
+  },
+  {
+    "id": "9323392aa387",
+    "book": 5,
+    "lesson": 7,
+    "ar": "خَلَقَ",
+    "read": "khalaq",
+    "note": "At a stop the last vowel is dropped"
+  },
+  {
+    "id": "0019b13deb5b",
+    "book": 5,
+    "lesson": 7,
+    "ar": "اَكْبَرُ",
+    "read": "akbar",
+    "note": "At a stop the last vowel is dropped"
+  },
+  {
+    "id": "a0a043bae730",
+    "book": 5,
+    "lesson": 7,
+    "ar": "يَقُوْلُ",
+    "read": "yaquul",
+    "note": "At a stop the last vowel is dropped"
+  },
+  {
+    "id": "5d655ffe7138",
+    "book": 5,
+    "lesson": 8,
+    "ar": "رَحِيْمٌ",
+    "read": "raḥiim",
+    "note": "At a stop the tanwin is dropped"
+  },
+  {
+    "id": "80245d631fe4",
+    "book": 5,
+    "lesson": 8,
+    "ar": "اَحَدٌ",
+    "read": "aḥad",
+    "note": "At a stop the tanwin is dropped"
+  },
+  {
+    "id": "620359b93589",
+    "book": 5,
+    "lesson": 8,
+    "ar": "قَدِيْرٌ",
+    "read": "qadiir",
+    "note": "At a stop the tanwin is dropped"
+  },
+  {
+    "id": "3a57865855e6",
+    "book": 5,
+    "lesson": 8,
+    "ar": "كَبِيْرٌ",
+    "read": "kabiir",
+    "note": "At a stop the tanwin is dropped"
+  },
+  {
+    "id": "aebee0cc2585",
+    "book": 5,
+    "lesson": 8,
+    "ar": "رَحْمَةٌ",
+    "read": "raḥmah",
+    "note": "At a stop ta marbuthah reads h"
+  },
+  {
+    "id": "c757d13fe43b",
+    "book": 5,
+    "lesson": 8,
+    "ar": "نِعْمَةٌ",
+    "read": "ni'mah",
+    "note": "At a stop ta marbuthah reads h"
+  },
+  {
+    "id": "ccc41dca3e2b",
+    "book": 5,
+    "lesson": 8,
+    "ar": "عَلِيْمًا",
+    "read": "'aliimaa",
+    "note": "At a stop fathatain reads a long a"
+  },
+  {
+    "id": "c3c917d2881e",
+    "book": 5,
+    "lesson": 9,
+    "ar": "جَاۤءَ",
+    "read": "jaa'a",
+    "note": "Mad wajib muttasil"
+  },
+  {
+    "id": "531ec16a92ff",
+    "book": 5,
+    "lesson": 9,
+    "ar": "سَوَاۤءٌ",
+    "read": "sawaa'un",
+    "note": "Mad wajib muttasil"
+  },
+  {
+    "id": "e75937d6244c",
+    "book": 5,
+    "lesson": 9,
+    "ar": "اَلسَّمَاۤءِ",
+    "read": "as-samaa'i",
+    "note": "Mad wajib muttasil"
+  },
+  {
+    "id": "315ade6f1948",
+    "book": 5,
+    "lesson": 9,
+    "ar": "سُوْۤءٌ",
+    "read": "suu'un",
+    "note": "Mad wajib muttasil"
+  },
+  {
+    "id": "8a52979ec84f",
+    "book": 5,
+    "lesson": 9,
+    "ar": "جِيْۤءَ",
+    "read": "jii'a",
+    "note": "Mad wajib muttasil"
+  },
+  {
+    "id": "bbbf44d01ac0",
+    "book": 5,
+    "lesson": 9,
+    "ar": "شَاۤءَ",
+    "read": "syaa'a",
+    "note": "Mad wajib muttasil"
+  },
+  {
+    "id": "f73e2f5ed646",
+    "book": 5,
+    "lesson": 10,
+    "ar": "يٰۤاَيُّهَا",
+    "read": "yaa ayyuhaa",
+    "note": "Mad jaiz munfasil"
+  },
+  {
+    "id": "696be7c58add",
+    "book": 5,
+    "lesson": 10,
+    "ar": "اِنَّاۤ اَعْطَيْنٰكَ",
+    "read": "innaa a'thainaaka",
+    "note": "Mad jaiz munfasil"
+  },
+  {
+    "id": "f39995dd0260",
+    "book": 5,
+    "lesson": 10,
+    "ar": "قُوْۤا اَنْفُسَكُمْ",
+    "read": "quu anfusakum",
+    "note": "Mad jaiz munfasil"
+  },
+  {
+    "id": "23b9677d3ee3",
+    "book": 5,
+    "lesson": 10,
+    "ar": "بِمَاۤ اُنْزِلَ",
+    "read": "bimaa unzila",
+    "note": "Mad jaiz munfasil"
+  },
+  {
+    "id": "c93a80a5b520",
+    "book": 5,
+    "lesson": 10,
+    "ar": "فِيْۤ اَنْفُسِكُمْ",
+    "read": "fii anfusikum",
+    "note": "Mad jaiz munfasil"
+  },
+  {
+    "id": "2c3fbac4e1fc",
+    "book": 5,
+    "lesson": 10,
+    "ar": "لَاۤ اِلٰهَ",
+    "read": "laa ilaaha",
+    "note": "Mad jaiz munfasil"
+  },
+  {
+    "id": "3c2b096b6244",
+    "book": 5,
+    "lesson": 11,
+    "ar": "اَلرَّحِيْمِ",
+    "read": "ar-raḥiim",
+    "note": "Mad 'aridh lissukun"
+  },
+  {
+    "id": "64bc13e62f38",
+    "book": 5,
+    "lesson": 11,
+    "ar": "يَعْلَمُوْنَ",
+    "read": "ya'lamuun",
+    "note": "Mad 'aridh lissukun"
+  },
+  {
+    "id": "b75f36e61c1b",
+    "book": 5,
+    "lesson": 11,
+    "ar": "اَلْمُتَّقِيْنَ",
+    "read": "al-muttaqiin",
+    "note": "Mad 'aridh lissukun"
+  },
+  {
+    "id": "6db6ff4c005b",
+    "book": 5,
+    "lesson": 11,
+    "ar": "اَلْمُسْتَقِيْمَ",
+    "read": "al-mustaqiim",
+    "note": "Mad 'aridh lissukun"
+  },
+  {
+    "id": "b2a3065501a4",
+    "book": 5,
+    "lesson": 11,
+    "ar": "اَلدِّيْنِ",
+    "read": "ad-diin",
+    "note": "Mad 'aridh lissukun"
+  },
+  {
+    "id": "be606f4e255b",
+    "book": 5,
+    "lesson": 11,
+    "ar": "يُؤْمِنُوْنَ",
+    "read": "yu'minuun",
+    "note": "Mad 'aridh lissukun"
+  },
+  {
+    "id": "04bfba9ca14b",
+    "book": 5,
+    "lesson": 13,
+    "ar": "اَلضَّاۤلِّيْنَ",
+    "read": "adh-dhaalliin",
+    "note": ""
+  },
+  {
+    "id": "9b0487c6e771",
+    "book": 5,
+    "lesson": 13,
+    "ar": "اَلصَّاۤخَّةُ",
+    "read": "ash-shaakhkhatu",
+    "note": ""
+  },
+  {
+    "id": "b2a8e0f6f2d1",
+    "book": 5,
+    "lesson": 13,
+    "ar": "اَلْحَاۤقَّةُ",
+    "read": "al-ḥaaqqatu",
+    "note": ""
+  },
+  {
+    "id": "404137579037",
+    "book": 5,
+    "lesson": 13,
+    "ar": "اَلطَّاۤمَّةُ",
+    "read": "ath-thaammatu",
+    "note": ""
+  },
+  {
+    "id": "cb45a9b84366",
+    "book": 5,
+    "lesson": 13,
+    "ar": "دَاۤبَّةٍ",
+    "read": "daabbatin",
+    "note": ""
+  },
+  {
+    "id": "2c888e306648",
+    "book": 5,
+    "lesson": 13,
+    "ar": "تُحَاۤجُّوْنَ",
+    "read": "tuḥaajjuun",
+    "note": ""
+  },
+  {
+    "id": "070bb65e2556",
+    "book": 6,
+    "lesson": 1,
+    "ar": "مَنْ اٰمَنَ",
+    "read": "man aamana",
+    "note": "Izhar"
+  },
+  {
+    "id": "5db67b833dc8",
+    "book": 6,
+    "lesson": 1,
+    "ar": "مِنْ عِلْمٍ",
+    "read": "min 'ilmin",
+    "note": "Izhar"
+  },
+  {
+    "id": "1482a5bcf7b8",
+    "book": 6,
+    "lesson": 1,
+    "ar": "يَنْهَوْنَ",
+    "read": "yanhauna",
+    "note": "Izhar"
+  },
+  {
+    "id": "b5cf48304c5d",
+    "book": 6,
+    "lesson": 1,
+    "ar": "مِنْهُمْ",
+    "read": "minhum",
+    "note": "Izhar"
+  },
+  {
+    "id": "6b00d68b1592",
+    "book": 6,
+    "lesson": 1,
+    "ar": "عَذَابٌ اَلِيْمٌ",
+    "read": "'adzaabun aliimun",
+    "note": "Izhar"
+  },
+  {
+    "id": "f35fb85d5720",
+    "book": 6,
+    "lesson": 1,
+    "ar": "مِنْ خَيْرٍ",
+    "read": "min khairin",
+    "note": "Izhar"
+  },
+  {
+    "id": "751074fd8d4e",
+    "book": 6,
+    "lesson": 2,
+    "ar": "مَنْ يَّقُوْلُ",
+    "read": "may yaquulu",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "9b752ea2d6ba",
+    "book": 6,
+    "lesson": 2,
+    "ar": "مِنْ نِّعْمَةٍ",
+    "read": "min ni'matin",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "799db5044dee",
+    "book": 6,
+    "lesson": 2,
+    "ar": "مِنْ مَّاۤءٍ",
+    "read": "mim maa'in",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "b2cac6f45fb4",
+    "book": 6,
+    "lesson": 2,
+    "ar": "مِنْ وَّالٍ",
+    "read": "miw waalin",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "c1291510eb59",
+    "book": 6,
+    "lesson": 2,
+    "ar": "وُجُوْهٌ يَّوْمَىِٕذٍ",
+    "read": "wujuuhuy yaumaidzin",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "651e6924fe2b",
+    "book": 6,
+    "lesson": 2,
+    "ar": "مِنْ نُّوْرٍ",
+    "read": "min nuurin",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "a7d44e861396",
+    "book": 6,
+    "lesson": 3,
+    "ar": "مِنْ رَّبِّهِمْ",
+    "read": "mir rabbihim",
+    "note": "Idgham bilaghunnah"
+  },
+  {
+    "id": "519349429f25",
+    "book": 6,
+    "lesson": 3,
+    "ar": "مِنْ لَّدُنْهُ",
+    "read": "mil ladunhu",
+    "note": "Idgham bilaghunnah"
+  },
+  {
+    "id": "8656d3f4db26",
+    "book": 6,
+    "lesson": 3,
+    "ar": "غَفُوْرٌ رَّحِيْمٌ",
+    "read": "ghafuurur raḥiimun",
+    "note": "Idgham bilaghunnah"
+  },
+  {
+    "id": "449f77a3183a",
+    "book": 6,
+    "lesson": 3,
+    "ar": "مِنْ رَّسُوْلٍ",
+    "read": "mir rasuulin",
+    "note": "Idgham bilaghunnah"
+  },
+  {
+    "id": "5952a5e7b742",
+    "book": 6,
+    "lesson": 3,
+    "ar": "مِنْ لَّدُنْكَ",
+    "read": "mil ladunka",
+    "note": "Idgham bilaghunnah"
+  },
+  {
+    "id": "5e7d0485d753",
+    "book": 6,
+    "lesson": 3,
+    "ar": "هُدًى لِّلْمُتَّقِيْنَ",
+    "read": "hudal lil-muttaqiina",
+    "note": "Idgham bilaghunnah"
+  },
+  {
+    "id": "1cde81c0ba72",
+    "book": 6,
+    "lesson": 4,
+    "ar": "مِنْۢ بَعْدِ",
+    "read": "mim ba'di",
+    "note": "Iqlab"
+  },
+  {
+    "id": "23a139e9785d",
+    "book": 6,
+    "lesson": 4,
+    "ar": "اَنْۢبِئْهُمْ",
+    "read": "ambi'hum",
+    "note": "Iqlab"
+  },
+  {
+    "id": "50c3aa1797d7",
+    "book": 6,
+    "lesson": 4,
+    "ar": "سَمِيْعٌۢ بَصِيْرٌ",
+    "read": "samii'um bashiirun",
+    "note": "Iqlab"
+  },
+  {
+    "id": "00d694b5aaf9",
+    "book": 6,
+    "lesson": 4,
+    "ar": "مَنْۢ بَخِلَ",
+    "read": "mam bakhila",
+    "note": "Iqlab"
+  },
+  {
+    "id": "9b203374c6b1",
+    "book": 6,
+    "lesson": 4,
+    "ar": "لَيُنْۢبَذَنَّ",
+    "read": "layumbadzanna",
+    "note": "Iqlab"
+  },
+  {
+    "id": "f52c93ac006b",
+    "book": 6,
+    "lesson": 4,
+    "ar": "اَنْۢبَتَتْ",
+    "read": "ambatat",
+    "note": "Iqlab"
+  },
+  {
+    "id": "d79fc6317e59",
+    "book": 6,
+    "lesson": 5,
+    "ar": "مِنْ قَبْلِ",
+    "read": "ming qabli",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "79addbbb5a2f",
+    "book": 6,
+    "lesson": 5,
+    "ar": "اَنْتُمْ",
+    "read": "antum",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "1ac8b0ec801f",
+    "book": 6,
+    "lesson": 5,
+    "ar": "يَنْصُرُكُمْ",
+    "read": "yanshurukum",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "735cb1c9ca77",
+    "book": 6,
+    "lesson": 5,
+    "ar": "مَنْ ذَا",
+    "read": "man dzaa",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "863c470f2648",
+    "book": 6,
+    "lesson": 5,
+    "ar": "اَنْفُسَكُمْ",
+    "read": "anfusakum",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "4259c44a2237",
+    "book": 6,
+    "lesson": 5,
+    "ar": "عَنْ صَلَاتِهِمْ",
+    "read": "'an shalaatihim",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "22fae42d43d1",
+    "book": 6,
+    "lesson": 6,
+    "ar": "مِنْ جُوْعٍ",
+    "read": "min juu'in",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "b203add59ffc",
+    "book": 6,
+    "lesson": 6,
+    "ar": "مِنْ دُوْنِهَا",
+    "read": "min duunihaa",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "7eb7f8155e1c",
+    "book": 6,
+    "lesson": 6,
+    "ar": "مِنْ ذُرِّيَّةٍ",
+    "read": "min dzurriyyatin",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "07bb8d5f5cf4",
+    "book": 6,
+    "lesson": 6,
+    "ar": "مَنْ صَلَحَ",
+    "read": "man shalaḥa",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "58355f772e75",
+    "book": 6,
+    "lesson": 6,
+    "ar": "مِنْ شَرِّ",
+    "read": "min syarri",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "4d469fa4bcc3",
+    "book": 6,
+    "lesson": 6,
+    "ar": "مِنْ كُلِّ",
+    "read": "ming kulli",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "77f1fac71c3e",
+    "book": 6,
+    "lesson": 7,
+    "ar": "اَنْعَمْتَ",
+    "read": "an'amta",
+    "note": "Izhar"
+  },
+  {
+    "id": "b330c34d91ba",
+    "book": 6,
+    "lesson": 7,
+    "ar": "فَمَنْ يَّعْمَلْ",
+    "read": "famay ya'mal",
+    "note": "Idgham bighunnah"
+  },
+  {
+    "id": "5a2cb690ce8e",
+    "book": 6,
+    "lesson": 7,
+    "ar": "مِنْۢ بَيْنِ",
+    "read": "mim baini",
+    "note": "Iqlab"
+  },
+  {
+    "id": "50e491def2a8",
+    "book": 6,
+    "lesson": 8,
+    "ar": "عَلِيْمٌ حَكِيْمٌ",
+    "read": "'aliimun ḥakiimun",
+    "note": "Izhar"
+  },
+  {
+    "id": "b338641c8808",
+    "book": 6,
+    "lesson": 8,
+    "ar": "مِنْ فَضْلِهٖ",
+    "read": "min fadhlihii",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "d67637ca5e0b",
+    "book": 6,
+    "lesson": 8,
+    "ar": "يَنْطِقُوْنَ",
+    "read": "yanthiquuna",
+    "note": "Ikhfa"
+  },
+  {
+    "id": "4e7a2905a106",
+    "book": 6,
+    "lesson": 8,
+    "ar": "سَمِيْعٌ عَلِيْمٌ",
+    "read": "samii'un 'aliimun",
+    "note": "Izhar"
+  },
+  {
+    "id": "162e3c797bdc",
+    "book": 6,
+    "lesson": 10,
+    "ar": "لَهُنَّ",
+    "read": "lahunn",
+    "note": "At a stop: press the tasydid and hold it 2 counts"
+  },
+  {
+    "id": "17cac242c5e1",
+    "book": 6,
+    "lesson": 10,
+    "ar": "ثُمَّ",
+    "read": "tsumm",
+    "note": "At a stop: press the tasydid and hold it 2 counts"
+  },
+  {
+    "id": "dcaadcda2fb1",
+    "book": 6,
+    "lesson": 10,
+    "ar": "حَقًّا",
+    "read": "ḥaqqaa",
+    "note": "At a stop fathatain reads a long a; hold the tasydid"
+  },
+  {
+    "id": "2987f16b0fb5",
+    "book": 6,
+    "lesson": 10,
+    "ar": "تَبَّ",
+    "read": "tabb",
+    "note": "At a stop: hold the tasydid, then echo (qalqalah)"
+  },
+  {
+    "id": "693c0df2e675",
+    "book": 6,
+    "lesson": 10,
+    "ar": "اَلْحَقِّ",
+    "read": "al-ḥaqq",
+    "note": "At a stop: hold the tasydid, then echo (qalqalah)"
+  },
+  {
+    "id": "57c4b34d5b06",
+    "book": 6,
+    "lesson": 10,
+    "ar": "حَجَّ",
+    "read": "ḥajj",
+    "note": "At a stop: hold the tasydid, then echo (qalqalah)"
+  },
+  {
+    "id": "85b83af6d2a8",
+    "book": 6,
+    "lesson": 11,
+    "ar": "الٓمٓ",
+    "read": "alif laam miim",
+    "note": "Al-Baqarah 1"
+  },
+  {
+    "id": "e0aac3e1105d",
+    "book": 6,
+    "lesson": 11,
+    "ar": "الٓرٰ",
+    "read": "alif laam raa",
+    "note": "Yunus 1"
+  },
+  {
+    "id": "1751943b9546",
+    "book": 6,
+    "lesson": 11,
+    "ar": "يسٓ",
+    "read": "yaa siin",
+    "note": "Yasin 1"
+  },
+  {
+    "id": "f36ce55045e6",
+    "book": 6,
+    "lesson": 11,
+    "ar": "طٰهٰ",
+    "read": "thaa haa",
+    "note": "Taha 1"
+  },
+  {
+    "id": "c8a47750ffd0",
+    "book": 6,
+    "lesson": 11,
+    "ar": "حٰمٓ",
+    "read": "ḥaa miim",
+    "note": "Ghafir 1"
+  },
+  {
+    "id": "9f5e50f87c22",
+    "book": 6,
+    "lesson": 11,
+    "ar": "كٓهٰيٰعٓصٓ",
+    "read": "kaaf haa yaa 'ain shaad",
+    "note": "Maryam 1"
+  },
+  {
+    "id": "dd2403534e47",
+    "book": 6,
+    "lesson": 11,
+    "ar": "طٰسٓمٓ",
+    "read": "thaa siin miim",
+    "note": "Asy-Syu'ara 1"
+  },
+  {
+    "id": "0bc4e5c8ecb5",
+    "book": 6,
+    "lesson": 11,
+    "ar": "قٓ",
+    "read": "qaaf",
+    "note": "Qaf 1"
+  },
+  {
+    "id": "f2d1f471eb2b",
+    "book": 6,
+    "lesson": 12,
+    "ar": "قُلْ هُوَ اللّٰهُ اَحَدٌ",
+    "read": "qul huwallaahu aḥad",
+    "note": "Al-Ikhlas 1"
+  },
+  {
+    "id": "d46bc0b7fb65",
+    "book": 6,
+    "lesson": 12,
+    "ar": "اَللّٰهُ الصَّمَدُ",
+    "read": "allaahush shamad",
+    "note": "Al-Ikhlas 2"
+  },
+  {
+    "id": "71f0cc4049c5",
+    "book": 6,
+    "lesson": 12,
+    "ar": "لَمْ يَلِدْ وَلَمْ يُوْلَدْ",
+    "read": "lam yalid wa lam yuulad",
+    "note": "Al-Ikhlas 3"
+  },
+  {
+    "id": "f5fae75933cb",
+    "book": 6,
+    "lesson": 12,
+    "ar": "وَلَمْ يَكُنْ لَّهٗ كُفُوًا اَحَدٌ",
+    "read": "wa lam yakul lahuu kufuwan aḥad",
+    "note": "Al-Ikhlas 4"
+  },
+  {
+    "id": "da58a60158a5",
+    "book": 6,
+    "lesson": 13,
+    "ar": "اِنَّاۤ اَعْطَيْنٰكَ الْكَوْثَرَ",
+    "read": "innaa a'thainaakal kautsar",
+    "note": "Al-Kautsar 1"
+  },
+  {
+    "id": "d7467a0ef6ff",
+    "book": 6,
+    "lesson": 13,
+    "ar": "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
+    "read": "fashalli lirabbika wanḥar",
+    "note": "Al-Kautsar 2"
+  },
+  {
+    "id": "ade41816d114",
+    "book": 6,
+    "lesson": 13,
+    "ar": "اِنَّ شَانِئَكَ هُوَ الْاَبْتَرُ",
+    "read": "inna syaani'aka huwal abtar",
+    "note": "Al-Kautsar 3"
+  },
+  {
+    "id": "03e4541d59ff",
+    "book": 6,
+    "lesson": 13,
+    "ar": "مٰلِكِ يَوْمِ الدِّيْنِ",
+    "read": "maaliki yaumid diin",
+    "note": "Al-Fatihah 4"
+  },
+  {
+    "id": "59739c5d0dc0",
+    "book": 6,
+    "lesson": 13,
+    "ar": "اِيَّاكَ نَعْبُدُ وَاِيَّاكَ نَسْتَعِيْنُ",
+    "read": "iyyaaka na'budu wa iyyaaka nasta'iin",
+    "note": "Al-Fatihah 5"
+  },
+  {
+    "id": "30ab31913e8c",
+    "book": 0,
+    "lesson": 0,
+    "ar": "بِ",
+    "read": "bi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "e301f83aed3e",
+    "book": 0,
+    "lesson": 0,
+    "ar": "بُ",
+    "read": "bu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "67e9e59ead0c",
+    "book": 0,
+    "lesson": 0,
+    "ar": "تِ",
+    "read": "ti",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "0b4732c8226d",
+    "book": 0,
+    "lesson": 0,
+    "ar": "تُ",
+    "read": "tu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "d1bb90fe6437",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ثِ",
+    "read": "tsi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "ad006aae6ae8",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ثُ",
+    "read": "tsu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "071c6b43681d",
+    "book": 0,
+    "lesson": 0,
+    "ar": "جِ",
+    "read": "ji",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "b07530ad9c75",
+    "book": 0,
+    "lesson": 0,
+    "ar": "حُ",
+    "read": "ḥu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "fd6f689b28ba",
+    "book": 0,
+    "lesson": 0,
+    "ar": "خِ",
+    "read": "khi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "2dc899a2c55a",
+    "book": 0,
+    "lesson": 0,
+    "ar": "خُ",
+    "read": "khu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "2ce0d3766212",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ذُ",
+    "read": "dzu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "fbeb81f1af8e",
+    "book": 0,
+    "lesson": 0,
+    "ar": "رِ",
+    "read": "ri",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "0606ad997a6b",
+    "book": 0,
+    "lesson": 0,
+    "ar": "رُ",
+    "read": "ru",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "4a9c5655b5ec",
+    "book": 0,
+    "lesson": 0,
+    "ar": "زِ",
+    "read": "zi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "e736ca53e9fb",
+    "book": 0,
+    "lesson": 0,
+    "ar": "زُ",
+    "read": "zu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "1a4c0b6d2c99",
+    "book": 0,
+    "lesson": 0,
+    "ar": "سِ",
+    "read": "si",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "549afa46add8",
+    "book": 0,
+    "lesson": 0,
+    "ar": "سُ",
+    "read": "su",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "69bb12374ce6",
+    "book": 0,
+    "lesson": 0,
+    "ar": "شِ",
+    "read": "syi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "517c4698801c",
+    "book": 0,
+    "lesson": 0,
+    "ar": "شُ",
+    "read": "syu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "a45305030095",
+    "book": 0,
+    "lesson": 0,
+    "ar": "صِ",
+    "read": "shi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "a31e2d459625",
+    "book": 0,
+    "lesson": 0,
+    "ar": "صُ",
+    "read": "shu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "f6267eecde93",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ضِ",
+    "read": "dhi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "b48c7609f56f",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ضُ",
+    "read": "dhu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "22b21737ddd4",
+    "book": 0,
+    "lesson": 0,
+    "ar": "طِ",
+    "read": "thi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "857616daf509",
+    "book": 0,
+    "lesson": 0,
+    "ar": "طُ",
+    "read": "thu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "a786bb71f304",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ظِ",
+    "read": "zhi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "af8bcb3448bb",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ظُ",
+    "read": "zhu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "ef58cff8b69a",
+    "book": 0,
+    "lesson": 0,
+    "ar": "عُ",
+    "read": "'u",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "65b77be539f4",
+    "book": 0,
+    "lesson": 0,
+    "ar": "غِ",
+    "read": "ghi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "b28eb0aafd62",
+    "book": 0,
+    "lesson": 0,
+    "ar": "غُ",
+    "read": "ghu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "2a1588e102bc",
+    "book": 0,
+    "lesson": 0,
+    "ar": "فِ",
+    "read": "fi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "7a4d53160fda",
+    "book": 0,
+    "lesson": 0,
+    "ar": "قِ",
+    "read": "qi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "bb2ca6516a53",
+    "book": 0,
+    "lesson": 0,
+    "ar": "قُ",
+    "read": "qu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "30b00e4869d7",
+    "book": 0,
+    "lesson": 0,
+    "ar": "كِ",
+    "read": "ki",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "a3f26e3be896",
+    "book": 0,
+    "lesson": 0,
+    "ar": "كُ",
+    "read": "ku",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "0bf0d30cf6cd",
+    "book": 0,
+    "lesson": 0,
+    "ar": "مِ",
+    "read": "mi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "651dc4cb1cf3",
+    "book": 0,
+    "lesson": 0,
+    "ar": "مُ",
+    "read": "mu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "53f29e5d94ae",
+    "book": 0,
+    "lesson": 0,
+    "ar": "نِ",
+    "read": "ni",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "300e857b0184",
+    "book": 0,
+    "lesson": 0,
+    "ar": "نُ",
+    "read": "nu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "ca8130f01930",
+    "book": 0,
+    "lesson": 0,
+    "ar": "وِ",
+    "read": "wi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "f892fc88e219",
+    "book": 0,
+    "lesson": 0,
+    "ar": "وُ",
+    "read": "wu",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "ff2b653e12c6",
+    "book": 0,
+    "lesson": 0,
+    "ar": "هِ",
+    "read": "hi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "a0678920bac2",
+    "book": 0,
+    "lesson": 0,
+    "ar": "يِ",
+    "read": "yi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "ab093114c713",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ءِ",
+    "read": "ʾi",
+    "note": "Hijaiyah Chart"
+  },
+  {
+    "id": "10a3ec9f7e2a",
+    "book": 0,
+    "lesson": 0,
+    "ar": "ءُ",
+    "read": "ʾu",
+    "note": "Hijaiyah Chart"
+  }
+]

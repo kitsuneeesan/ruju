@@ -63,4 +63,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // The real org.json, since Android's is only a stub in unit tests (for the fasting record's stored format).
     testImplementation("org.json:json:20250517")
+    // On-device Quran recitation tracker (debug test build only, keeping closed-testing releases untouched).
+    debugImplementation("dev.tilawa:tilawa-android:2.5.1")
 }

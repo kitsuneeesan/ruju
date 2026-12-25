@@ -1,5 +1,15 @@
 package com.kitsuneeesan.ruju
 
+import org.json.JSONObject
+import org.json.JSONArray
+import androidx.compose.foundation.layout.Spacer
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.collectAsState
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.pm.PackageManager
+import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.items
@@ -268,6 +278,7 @@ private fun Recite(items: List<Pair<Int, Int>>, all: Map<Int, List<Ayah>>, names
     val queue = remember(round) { items.toMutableStateList() }
     var pos by remember(round) { mutableIntStateOf(0) }
     val first = remember(round) { mutableListOf<Rating>() }
+    var mic by remember { mutableIntStateOf(0) }  // 0 = off; stays on from verse to verse, a new number restarts it
     var open by remember(round, pos) { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     if (pos >= queue.size) {
@@ -291,52 +302,78 @@ private fun Recite(items: List<Pair<Int, Int>>, all: Map<Int, List<Ayah>>, names
     val a = all.getValue(s)
     val audio = rememberSurahAudio(s, a.size)
     LaunchedEffect(open) { if (open && audio.ready) audio.play(v, false) }
-    @Composable fun Arabic(text: String, color: androidx.compose.ui.graphics.Color = c.onSurface) =
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Text(text, Modifier.fillMaxWidth(), fontSize = 26.sp, lineHeight = 46.sp, color = color) }
+    fun rate(r: Rating) {
+        if (pos < items.size) first += r
+        if (r == Rating.FORGOT) queue += queue[pos]
+        onRate(s, v, r); audio.stop(); pos++
+    }
+    // Reciting into the microphone: the covered verse opens word by word as it is heard, and a verse heard to its end
+    // counts as fluent and moves on by itself. Only where the model is built in.
+    val context = LocalContext.current
+    val follow by RecitationFollow.state.collectAsState()
+    var passed by remember(round, pos) { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) mic++ }
+    DisposableEffect(round, pos) { onDispose { RecitationFollow.stop() } }
+    LifecycleResumeEffect(Unit) { onPauseOrDispose { mic = 0; RecitationFollow.stop() } }
+    LaunchedEffect(open) { if (open) RecitationFollow.stop() }  // or the microphone would hear the verse's recitation
+    LaunchedEffect(round, pos, mic) {
+        if (mic == 0 || open) return@LaunchedEffect
+        audio.stop()
+        RecitationFollow.start(context, s, v + 1, v + 1)  // resets the state, so the last verse's words don't count
+        RecitationFollow.state.first { it.heard >= a[v].words.size }
+        passed = true
+        RecitationFollow.stop()
+        delay(1200)  // long enough to see the whole verse
+        rate(Rating.FLUENT)
+    }
+    val page = remember(s) { JSONArray(a.map { verse -> JSONObject().put("w", JSONArray(verse.words.map { JSONArray().put(it) })) }) }
+    // Still to recite, so covered on the page; the verse just before the current one stays open as its cue.
+    val covered = queue.drop(pos).filter { it.first == s }.map { it.second }.toSet() - (v - 1)
     // The verses scroll (a long one can fill the screen); Reveal and the ratings stay at the bottom, always in reach.
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(remember(round, pos) { ScrollState(0) })) {
+        Column(Modifier.weight(1f).verticalScroll(remember(round, s) { ScrollState(0) })) {
             Text("${names[s]} · ${v + 1}   (${pos + 1} / ${queue.size})", color = c.onSurfaceVariant)
             if (pos >= items.size) Text(stringResource(R.string.hafalan_setor_again), color = c.tertiary, style = MaterialTheme.typography.labelLarge)
-            // The cue: the verse before (or the start of the surah, with the basmala except in Al-Fatihah, whose first verse it is).
-            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.surfaceVariant)) {
-                Column(Modifier.padding(16.dp)) {
-                    if (v == 0) {
-                        Text(stringResource(R.string.hafalan_setor_start), color = c.primary, style = MaterialTheme.typography.labelLarge)
-                        if (s != 1) all[1]?.first()?.let { Arabic(it.text, c.onSurfaceVariant) }
-                    } else {
-                        Text("${v}", color = c.primary, style = MaterialTheme.typography.labelLarge)
-                        Arabic(a[v - 1].text, c.onSurfaceVariant)
-                        if (latin == Latin.ALWAYS) Text(a[v - 1].latin, fontStyle = FontStyle.Italic, fontSize = 14.sp, color = c.onSurfaceVariant)
-                    }
-                }
+            Spacer(Modifier.height(16.dp))
+            MushafRecite(page, v, 27, basmala = s != 1) { ayah, word ->
+                ayah !in covered || (ayah == v && (open || passed || word < follow.heard))
             }
-            Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = c.secondaryContainer)) {
-                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (!open) {
-                        Text(stringResource(R.string.hafalan_setor_cover, v + 1), Modifier.padding(vertical = 24.dp), textAlign = TextAlign.Center)
-                    } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${v + 1}", Modifier.weight(1f), color = c.primary, style = MaterialTheme.typography.labelLarge)
-                            VerseSound(audio, v)
-                        }
-                        Arabic(a[v].text)
-                        if (latin != Latin.NEVER) Text(a[v].latin, Modifier.fillMaxWidth().padding(top = 6.dp), fontStyle = FontStyle.Italic, fontSize = 14.sp)
-                        Text(a[v].meaning, Modifier.fillMaxWidth().padding(top = 6.dp), color = c.onSurfaceVariant, fontSize = 14.sp)
-                    }
+            if (open) {
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${v + 1}", Modifier.weight(1f), color = c.primary, style = MaterialTheme.typography.labelLarge)
+                    VerseSound(audio, v)
                 }
+                if (latin != Latin.NEVER) Text(a[v].latin, Modifier.fillMaxWidth().padding(top = 6.dp), fontStyle = FontStyle.Italic, fontSize = 14.sp)
+                Text(a[v].meaning, Modifier.fillMaxWidth().padding(top = 6.dp), color = c.onSurfaceVariant, fontSize = 14.sp)
             }
         }
-        if (!open) Button({ open = true }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(stringResource(R.string.hafalan_setor_reveal)) }
-        else {
+        if (passed) Text("✓ " + stringResource(R.string.hafalan_setor_fluent), Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center, color = c.primary, style = MaterialTheme.typography.titleMedium)
+        else if (!open) {
+            if (follow.stage == FollowStage.IDLE) Text(stringResource(R.string.hafalan_setor_cover, v + 1), Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center, color = c.onSurfaceVariant, fontSize = 13.sp)
+            if (RecitationFollow.supported) {
+                val status = when (follow.stage) {
+                    FollowStage.PREPARING -> stringResource(R.string.hafalan_mic_preparing, (follow.progress * 100).toInt())
+                    FollowStage.LISTENING -> stringResource(R.string.hafalan_mic_listening, follow.heard, a[v].words.size)
+                    FollowStage.ERROR -> follow.detail
+                    FollowStage.IDLE -> null
+                }
+                if (status != null) Text(status, Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center, color = c.onSurfaceVariant, fontSize = 13.sp)
+                val stoppable = follow.stage == FollowStage.PREPARING || follow.stage == FollowStage.LISTENING
+                OutlinedButton({
+                    if (stoppable) { mic = 0; RecitationFollow.stop() }
+                    else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) mic++
+                    else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Icon(painterResource(R.drawable.ic_mic), null, Modifier.padding(end = 8.dp).size(18.dp))
+                    Text(stringResource(if (stoppable) R.string.hafalan_mic_stop else R.string.hafalan_mic))
+                }
+            }
+            Button({ open = true }, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.hafalan_setor_reveal)) }
+        } else {
             Text(stringResource(R.string.hafalan_setor_how), Modifier.padding(top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Rating.FLUENT to R.string.hafalan_setor_fluent, Rating.UNSURE to R.string.hafalan_setor_unsure, Rating.FORGOT to R.string.hafalan_setor_forgot).forEach { (r, label) ->
-                    OutlinedButton({
-                        if (pos < items.size) first += r
-                        if (r == Rating.FORGOT) queue += queue[pos]
-                        onRate(s, v, r); audio.stop(); pos++
-                    }, Modifier.weight(1f).heightIn(min = 56.dp), contentPadding = PaddingValues(4.dp)) { Text(stringResource(label), textAlign = TextAlign.Center) }
+                    OutlinedButton({ rate(r) }, Modifier.weight(1f).heightIn(min = 56.dp), contentPadding = PaddingValues(4.dp)) { Text(stringResource(label), textAlign = TextAlign.Center) }
                 }
             }
         }

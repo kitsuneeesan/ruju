@@ -1,7 +1,12 @@
 package com.kitsuneeesan.ruju
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import android.content.Context
 import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,25 +42,60 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+
+/** Reciters hosted on Quran Foundation's public audio CDN (`verses.quran.com/{folder}/mp3/...`). */
+enum class Reciter(val id: String, val folder: String, val displayName: String) {
+    ALAFASY("Alafasy", "Alafasy", "Mishary Rashid Alafasy"),
+    ABDULBASET("AbdulBaset_Murattal", "AbdulBaset/Murattal", "AbdulBaset AbdulSamad · Murattal"),
+    MINSHAWI("Minshawi_Murattal", "Minshawi/Murattal", "Mohamed Siddiq Al-Minshawi · Murattal"),
+    SUDAIS("Sudais", "Sudais", "Abdur-Rahman As-Sudais"),
+    SHURAYM("Shuraym", "Shuraym", "Sa'ud Ash-Shuraym"),
+    SHATRI("Shatri", "Shatri", "Abu Bakr Al-Shatri"),
+    RIFAI("Rifai", "Rifai", "Hani Ar-Rifai"),
+}
 
 /**
  * Verse recitation from Quran Foundation's public audio host. Files are fetched only when the user asks and kept in the
  * app's private storage (never bundled or committed); the source needs no API credentials.
  */
 object Audio {
-    const val RECITER = "Alafasy"
-    const val CREDIT = "Audio: Quran Foundation · Mishary Alafasy"
+    var reciter by mutableStateOf(Reciter.ALAFASY); private set
+    private var loaded = false
 
-    fun url(n: Int, i: Int) = "https://verses.quran.com/$RECITER/mp3/%03d%03d.mp3".format(n, i)
-    fun file(c: Context, n: Int, i: Int) = File(c.filesDir, "audio/$RECITER/%03d/%03d.mp3".format(n, i))
+    private fun prefs(c: Context) = c.getSharedPreferences("murottal", Context.MODE_PRIVATE)
+
+    fun restore(c: Context): Reciter {
+        val id = prefs(c).getString("reciter", null)
+        val r = Reciter.entries.firstOrNull { it.id == id } ?: Reciter.ALAFASY
+        reciter = r
+        loaded = true
+        return r
+    }
+
+    fun reciter(c: Context): Reciter = if (loaded) reciter else restore(c)
+
+    fun setReciter(c: Context, r: Reciter) {
+        reciter = r
+        loaded = true
+        prefs(c).edit().putString("reciter", r.id).apply()
+    }
+
+    fun credit(c: Context) = "Audio: Quran Foundation · ${reciter(c).displayName}"
+
+    fun url(c: Context, n: Int, i: Int) = "https://verses.quran.com/${reciter(c).folder}/mp3/%03d%03d.mp3".format(n, i)
+    fun file(c: Context, n: Int, i: Int) = File(c.filesDir, "audio/${reciter(c).folder}/%03d/%03d.mp3".format(n, i))
     fun ready(c: Context, n: Int, count: Int) = (1..count).all { file(c, n, it).length() > 0 }
 
     /**
@@ -66,7 +106,7 @@ object Audio {
         for (i in verses) {
             ensureActive()
             val f = file(c, n, i)
-            if (f.length() == 0L && !fetch(url(n, i), f)) return@withContext false
+            if (f.length() == 0L && !fetch(url(c, n, i), f)) return@withContext false
             onProgress(i)
         }
         true
@@ -89,17 +129,38 @@ object Audio {
     }
 
     fun delete(c: Context, n: Int) {
-        File(c.filesDir, "audio/$RECITER/%03d".format(n)).deleteRecursively()
+        File(c.filesDir, "audio/${reciter(c).folder}/%03d".format(n)).deleteRecursively()
         Murottal.onDeleted?.invoke(n)  // a queued surah shows ⇣ again; the one playing stops and says why
     }
 
     private var player: MediaPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var pending: Runnable? = null
+    private val idleWaiters = mutableListOf<CancellableContinuation<Unit>>()
     /** Told when the verse playing is cut off (by another verse, a screen closing, or the murottal starting). */
     private var onStop: (() -> Unit)? = null
 
+    private fun notifyIdle() {
+        if (player != null || pending != null) return
+        val waiters = idleWaiters.toList()
+        idleWaiters.clear()
+        waiters.forEach { if (it.isActive) it.resume(Unit) }
+    }
+
+    /** Suspends until any active clip or chained Iqro sequence finishes or is stopped. */
+    suspend fun awaitIdle() {
+        if (player == null && pending == null) return
+        suspendCancellableCoroutine { cont ->
+            idleWaiters += cont
+            cont.invokeOnCancellation { idleWaiters -= cont }
+        }
+    }
+
     fun stop() {
+        pending?.let(handler::removeCallbacks); pending = null
         player?.release(); player = null
         onStop?.also { onStop = null }?.invoke()
+        notifyIdle()
     }
 
     /**
@@ -113,11 +174,115 @@ object Audio {
         try {
             player = MediaPlayer().apply {
                 setDataSource(f.path)
-                setOnCompletionListener { this@Audio.onStop = null; onDone() }
-                setOnErrorListener { _, _, _ -> this@Audio.onStop = null; onDone(); true }
+                setOnCompletionListener {
+                    player?.release(); player = null
+                    this@Audio.onStop = null; onDone(); notifyIdle()
+                }
+                setOnErrorListener { _, _, _ ->
+                    player?.release(); player = null
+                    this@Audio.onStop = null; onDone(); notifyIdle(); true
+                }
                 prepare(); start()
             }
         } catch (_: Exception) { stop(); onDone() }
+    }
+
+    /** Plays bundled asset paths (relative to assets/, e.g. "iqro_audio/...") one after another with [gapMs] between chained clips. */
+    fun playAssets(c: Context, paths: List<String>, gapMs: Long = 90L, onDone: () -> Unit = {}, onStop: () -> Unit = {}) {
+        if (paths.isEmpty()) { onDone(); return }
+        stop()
+        Murottal.onVerse?.invoke()
+        this.onStop = onStop
+        fun startStep(idx: Int) {
+            player?.release(); player = null
+            try {
+                val p = MediaPlayer()
+                player = p
+                c.assets.openFd(paths[idx]).use { afd ->
+                    p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                }
+                p.setOnCompletionListener {
+                    if (idx + 1 < paths.size) {
+                        player?.release(); player = null
+                        val next = Runnable { pending = null; startStep(idx + 1) }
+                        pending = next
+                        handler.postDelayed(next, gapMs)
+                    } else {
+                        player?.release(); player = null
+                        this@Audio.onStop = null
+                        onDone()
+                        notifyIdle()
+                    }
+                }
+                p.setOnErrorListener { _, _, _ ->
+                    player?.release(); player = null
+                    this@Audio.onStop = null; onDone(); notifyIdle(); true
+                }
+                p.prepare(); p.start()
+            } catch (_: Exception) { stop(); onDone() }
+        }
+        startStep(0)
+    }
+}
+
+private fun assetHashId(key: String): String {
+    val bytes = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
+    return bytes.take(6).joinToString("") { "%02x".format(it) }
+}
+
+/** Bundled Iqro audio clips under assets/iqro_audio/, keyed by SHA-256 of "ar|read". */
+object IqroAudio {
+    @Volatile private var available: Set<String>? = null
+
+    private fun assets(c: Context): Set<String> = available ?: synchronized(this) {
+        available ?: (c.assets.list("iqro_audio")?.toSet().orEmpty()).also { available = it }
+    }
+
+    fun id(ar: String, read: String) = assetHashId("$ar|$read")
+
+    /** Resolves an Iqro item to asset paths; multi-letter Book 1 runs chain the 29 single-letter clips. */
+    fun files(c: Context, ar: String, read: String): List<String> {
+        val set = assets(c)
+        val single = "${id(ar, read)}.mp3"
+        if (single in set) return listOf("iqro_audio/$single")
+        if (' ' !in ar) return emptyList()
+        val ars = ar.split(' ')
+        val reads = read.split(' ')
+        if (ars.size != reads.size) return emptyList()
+        val names = ars.zip(reads).map { (a, r) -> "${id(a, r)}.mp3" }
+        return if (names.all { it in set }) names.map { "iqro_audio/$it" } else emptyList()
+    }
+
+    fun has(c: Context, ar: String, read: String) = files(c, ar, read).isNotEmpty()
+
+    fun play(c: Context, ar: String, read: String, onDone: () -> Unit = {}, onStop: () -> Unit = {}) {
+        Audio.playAssets(c, files(c, ar, read), onDone = onDone, onStop = onStop)
+    }
+
+    fun has(c: Context, i: Item) = has(c, i.ar, i.read)
+
+    /** [items] one after another, with a clear pause between them. */
+    fun play(c: Context, items: List<Item>, onDone: () -> Unit = {}, onStop: () -> Unit = {}) =
+        Audio.playAssets(c, items.flatMap { files(c, it.ar, it.read) }, if (items.size > 1) 380L else 90L, onDone, onStop)
+}
+
+/** Bundled prayer/wudhu/dzikir audio clips under assets/pray_audio/, keyed by SHA-256 of [arabic]. */
+object PrayAudio {
+    @Volatile private var available: Set<String>? = null
+
+    private fun assets(c: Context): Set<String> = available ?: synchronized(this) {
+        available ?: (c.assets.list("pray_audio")?.toSet().orEmpty()).also { available = it }
+    }
+
+    private fun path(c: Context, ar: String): String? {
+        val name = "${assetHashId(ar)}.mp3"
+        return if (name in assets(c)) "pray_audio/$name" else null
+    }
+
+    fun has(c: Context, ar: String) = ar.isNotEmpty() && path(c, ar) != null
+
+    fun play(c: Context, ar: String, onDone: () -> Unit = {}, onStop: () -> Unit = {}) {
+        path(c, ar)?.let { Audio.playAssets(c, listOf(it), onDone = onDone, onStop = onStop) } ?: onDone()
     }
 }
 
@@ -150,7 +315,8 @@ class SurahAudio(private val c: Context, private val scope: CoroutineScope, priv
 fun rememberSurahAudio(surah: Int, count: Int): SurahAudio {
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
-    val audio = remember(surah, count) { SurahAudio(c, scope, surah, count) }
+    val reciter = Audio.reciter
+    val audio = remember(surah, count, reciter) { SurahAudio(c, scope, surah, count) }
     DisposableEffect(audio) { onDispose { audio.stop() } }
     return audio
 }
@@ -160,7 +326,7 @@ fun rememberSurahAudio(surah: Int, count: Int): SurahAudio {
  * delete (asks first), a thin bar for download or verse progress, and the credit the audio's terms ask for.
  */
 @Composable
-fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier, onBackground: (() -> Unit)? = null) {
+fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier) {
     var confirm by remember { mutableStateOf(false) }
     val busy = a.progress >= 0
     val c = MaterialTheme.colorScheme
@@ -183,14 +349,11 @@ fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier, onBackground: ((
                 Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodySmall,
                 color = if (a.failed) c.error else c.onSurfaceVariant,
             )
-            if (onBackground != null) TextButton(onBackground, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-                Text(stringResource(R.string.murottal_background), style = MaterialTheme.typography.labelMedium)
-            }
             if (a.ready) IconButton({ confirm = true }, Modifier.size(40.dp)) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.audio_delete), Modifier.size(20.dp), tint = c.onSurfaceVariant) }
         }
         val done = when { busy -> a.progress.toFloat() / a.count; a.playing >= 0 -> (a.playing + 1f) / a.count; else -> null }
         if (done != null) LinearProgressIndicator({ done }, Modifier.fillMaxWidth().padding(top = 8.dp).height(2.dp), drawStopIndicator = {})
-        Text(Audio.CREDIT, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant.copy(alpha = 0.7f))
+        Text(Audio.credit(LocalContext.current), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant.copy(alpha = 0.7f))
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -205,16 +368,17 @@ fun AudioControls(a: SurahAudio, modifier: Modifier = Modifier, onBackground: ((
  * on the phone (▶/■ to replay or stop); otherwise a download button that saves just those verses, then plays them.
  */
 @Composable
-fun VerseRunSound(n: Int, from: Int, count: Int) {
+fun VerseRunSound(n: Int, from: Int, count: Int, autoPlay: Boolean = true) {
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
+    val reciter = Audio.reciter
     val verses = from + 1..from + count
-    var ready by remember(n, from) { mutableStateOf(verses.all { Audio.file(c, n, it).length() > 0 }) }
-    var busy by remember(n, from) { mutableStateOf(false) }
-    var playing by remember(n, from) { mutableIntStateOf(-1) }
+    var ready by remember(n, from, count, reciter) { mutableStateOf(verses.all { Audio.file(c, n, it).length() > 0 }) }
+    var busy by remember(n, from, count, reciter) { mutableStateOf(false) }
+    var playing by remember(n, from, count, reciter) { mutableIntStateOf(-1) }
     fun play(v: Int) { playing = v; Audio.play(Audio.file(c, n, v), { if (v < verses.last) play(v + 1) else playing = -1 }, { if (playing == v) playing = -1 }) }
-    LaunchedEffect(n, from) { if (ready) play(verses.first) }
-    DisposableEffect(n, from) { onDispose { Audio.stop() } }
+    LaunchedEffect(n, from, count, reciter) { if (autoPlay && ready) play(verses.first) }
+    DisposableEffect(n, from, count, reciter) { onDispose { Audio.stop() } }
     when {
         ready -> IconButton({ if (playing >= 0) { Audio.stop(); playing = -1 } else play(verses.first) }) {
             Icon(painterResource(if (playing >= 0) R.drawable.ic_stop else R.drawable.ic_play),
@@ -250,4 +414,43 @@ fun PlayButton(a: SurahAudio, i: Int, chain: Boolean) {
         Icon(painterResource(if (a.playing == i) R.drawable.ic_stop else R.drawable.ic_play),
             stringResource(if (a.playing == i) R.string.audio_stop else R.string.audio_play_verse), tint = MaterialTheme.colorScheme.primary)
     }
+}
+
+@Composable
+private fun AssetSound(key: Any, ready: Boolean, play: (onDone: () -> Unit, onStop: () -> Unit) -> Unit, modifier: Modifier = Modifier, auto: Boolean = false, icon: Dp = 24.dp) {
+    if (!ready) return
+    var playing by remember(key) { mutableStateOf(false) }
+    if (auto) LaunchedEffect(key) { playing = true; play({ playing = false }, { playing = false }) }
+    DisposableEffect(key) { onDispose { if (playing) Audio.stop() } }
+    IconButton({
+        if (playing) { Audio.stop(); playing = false }
+        else { playing = true; play({ playing = false }, { playing = false }) }
+    }, modifier) {
+        Icon(painterResource(if (playing) R.drawable.ic_stop else R.drawable.ic_play),
+            stringResource(if (playing) R.string.audio_stop else R.string.audio_play_verse), Modifier.size(icon), tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** The big round button of a question by ear: [items] one after another, by themselves at first when [auto]. */
+@Composable
+fun IqroSounds(items: List<Item>, size: Dp = 84.dp, auto: Boolean = true) {
+    val c = LocalContext.current
+    AssetSound(items, true, { onDone, onStop -> IqroAudio.play(c, items, onDone, onStop) },
+        Modifier.size(size).background(MaterialTheme.colorScheme.primary.copy(alpha = .12f), CircleShape), auto, size * .4f)
+}
+
+/** Play/stop button for a bundled Iqro clip (or chained Book 1 syllable run); renders nothing if audio isn't bundled yet. */
+@Composable
+fun IqroSound(ar: String, read: String, modifier: Modifier = Modifier) {
+    val c = LocalContext.current
+    val ready = remember(ar, read) { IqroAudio.has(c, ar, read) }
+    AssetSound(ar to read, ready, { onDone, onStop -> IqroAudio.play(c, ar, read, onDone, onStop) }, modifier)
+}
+
+/** Play/stop button for a bundled prayer/wudhu/dzikir clip; renders nothing if audio isn't bundled. */
+@Composable
+fun PraySound(ar: String, modifier: Modifier = Modifier) {
+    val c = LocalContext.current
+    val ready = remember(ar) { PrayAudio.has(c, ar) }
+    AssetSound(ar, ready, { onDone, onStop -> PrayAudio.play(c, ar, onDone, onStop) }, modifier)
 }

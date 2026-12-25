@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Microphone access for live Mushaf recitation follow-along (debug test builds only). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application>
-        <!-- adb shell am start -n com.kitsuneeesan.ruju/.PreviewActivity -->
+        <!-- adb shell am start -n com.kitsuneeesan.ruju.debug/com.kitsuneeesan.ruju.PreviewActivity -->
         <activity android:name=".PreviewActivity" android:exported="true" />
         <!-- Marketing shots; usage in ShowcaseActivity.kt -->
         <activity android:name=".ShowcaseActivity" android:exported="true"

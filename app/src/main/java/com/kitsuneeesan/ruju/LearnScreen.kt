@@ -29,7 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,20 +77,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /** Hub: how to pray, learn to read (Iqro 1–6), memorise Juz Amma, or view the hijaiyah chart. */
 @Composable
-fun LearnScreen(onDeep: (Boolean) -> Unit = {}) {
+fun LearnScreen(onDeep: (Boolean) -> Unit = {}, onSpace: (Boolean) -> Unit = {}) {
     var section by remember { mutableIntStateOf(0) }  // 0 = hub, 1 = Iqro, 2 = how to pray, 3 = Juz Amma
     var directSurah by remember { mutableIntStateOf(0) }
+    var surahFrom by remember { mutableIntStateOf(4) }  // where a surah opened directly goes back to
+    var planet by rememberSaveable { mutableIntStateOf(-1) }  // where the solar system was left, or the open book of the plain page; -1 = not opened yet
+    val list = rememberLazyListState()  // how far the plain page was scrolled
     // Only the hub has the dock, as in the mockups; lessons, quizzes and guides get the whole screen.
     LaunchedEffect(section) { onDeep(section != 0) }
     DisposableEffect(Unit) { onDispose { onDeep(false) } }
-    Box(Modifier.fillMaxSize().padding(bottom = if (section == 0) 0.dp else LocalDockPadding.current)) {
+    Box(Modifier.fillMaxSize().padding(bottom = if (section < 2) 0.dp else LocalDockPadding.current)) {
         when (section) {
-            1 -> Iqro(onBack = { section = 0 })
+            1 -> Iqro(planet, list, { planet = it }, onSpace, onBack = { section = 0 }, onSurah = { directSurah = it; surahFrom = 1; section = 3 })
             2 -> PrayerGuideScreen(onBack = { section = 0 })
-            3 -> HafalanScreen(onBack = { if (directSurah > 0) section = 4 else section = 0; directSurah = 0 }, initialSurah = directSurah)
+            3 -> HafalanScreen(onBack = { section = if (directSurah > 0) surahFrom else 0; directSurah = 0; surahFrom = 4 }, initialSurah = directSurah)
             4 -> JuzAmmaRoadmap(onBack = { section = 0 }, onList = { section = 3 }, onSurah = { directSurah = it; section = 3 })
             // -2 opens Hafalan straight into today's review.
             else -> Hub(onOpen = { section = it }, onReview = { directSurah = -2; section = 3 }, onSurah = { directSurah = it; section = 3 })
@@ -105,7 +112,7 @@ private fun Hub(onOpen: (Int) -> Unit, onReview: () -> Unit, onSurah: (Int) -> U
     val c = MaterialTheme.colorScheme
     val lessons = Iqro.BOOKS.withIndex().sumOf { (b, book) -> book.lessons.indices.count { Hijaiyah.lessonDone(context, b + 1, it + 1) } }
     val allLessons = Iqro.BOOKS.sumOf { it.lessons.size }
-    val book = (1..Iqro.BOOKS.size).firstOrNull { b -> Iqro.BOOKS[b - 1].lessons.indices.any { !Hijaiyah.lessonDone(context, b, it + 1) } } ?: Iqro.BOOKS.size
+    val book = Hijaiyah.current(context)
     val surahs = Hafalan.SURAHS.count { Hafalan.done(context, it) }
     val allSurahs = Hafalan.SURAHS.count()
     val guides = GuideProgress.done(context)
@@ -325,16 +332,20 @@ private fun ConstellationCard(packIndex: Int, pack: List<Int>, initiallyExpanded
     }
 }
 
-/** Iqro 1–6: pick a book, then its lessons one after another; finishing every lesson opens the next book. */
+/** Iqro 1–6 as planets, or as a plain page (see [IqroView]); finishing every lesson opens the next book. */
 @Composable
-private fun Iqro(onBack: () -> Unit) {
-    var book by remember { mutableIntStateOf(0) }    // 0 = book list
-    var lesson by remember { mutableIntStateOf(0) }  // 0 = lesson list, n = playing lesson n
+private fun Iqro(planet: Int, list: LazyListState, onPlanet: (Int) -> Unit, onSpace: (Boolean) -> Unit, onBack: () -> Unit, onSurah: (Int) -> Unit) {
+    val context = LocalContext.current
+    var simple by remember { mutableStateOf(IqroView.simple(context)) }
+    LifecycleResumeEffect(Unit) { simple = IqroView.simple(context); onPauseOrDispose {} }  // it may have been changed in Settings
+    var book by remember { mutableIntStateOf(0) }
+    var lesson by remember { mutableIntStateOf(0) }  // 0 = picking one, n = playing lesson n of [book]
+    val play = { b: Int, l: Int -> book = b; lesson = l }
     var chart by remember { mutableStateOf(false) }
     when {
         chart -> { BackHandler { chart = false }; HijaiyahChartScreen(onBack = { chart = false }) }
-        book == 0 -> { BackHandler(onBack = onBack); Books(onBack, onPick = { book = it; lesson = 0 }, onChart = { chart = true }) }
-        lesson == 0 -> { BackHandler { book = 0 }; Lessons(book, onBack = { book = 0 }, onLesson = { lesson = it }) }
+        lesson == 0 && simple -> SimpleIqro(planet, list, onPlanet, onBack, play, onChart = { chart = true })
+        lesson == 0 -> SolarScreen(planet, onPlanet, onSpace, onBack, play, onSurah, onChart = { chart = true }, onSimple = { IqroView.set(context, IqroView.SIMPLE); simple = true })
         else -> { BackHandler { lesson = 0 }; LessonScreen(book, lesson, onNext = { lesson++ }, onExit = { lesson = 0 }) }
     }
 }
@@ -356,68 +367,13 @@ internal fun ListCard(title: String, subtitle: String, end: String, open: Boolea
     }
 }
 
-@Composable
-private fun Books(onBack: () -> Unit, onPick: (Int) -> Unit, onChart: () -> Unit) {
-    val context = LocalContext.current
-    val hints = stringArrayResource(R.array.iqro_hints)
-    val c = MaterialTheme.colorScheme
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            IconButton(onBack, Modifier.offset(x = (-12).dp)) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.hafalan_back), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(stringResource(R.string.learn_title), style = MaterialTheme.typography.headlineLarge)
-            Text(stringResource(R.string.learn_intro), color = c.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-            Text(stringResource(R.string.learn_teacher), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
-        }
-        item {
-            // Hijaiyah chart card — sits above the Iqro books as a reference table
-            Row(Modifier.fillMaxWidth().flat(c.surfaceVariant.copy(alpha = .72f), c.outline, 20.dp).clickable(onClick = onChart).padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).background(c.primary.copy(alpha = .08f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                    Text("ح", fontSize = 26.sp, color = c.primary)
-                }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(stringResource(R.string.hijaiyah_chart_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.hijaiyah_chart_subtitle), style = MaterialTheme.typography.bodySmall,
-                        color = c.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-                }
-                Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(18.dp), tint = c.onSurfaceVariant)
-            }
-        }
-        items(Iqro.BOOKS.indices.toList()) { i ->
-            val n = i + 1
-            val done = Iqro.BOOKS[i].lessons.indices.all { Hijaiyah.lessonDone(context, n, it + 1) }
-            val open = Hijaiyah.bookOpen(context, n)
-            ListCard(stringResource(R.string.learn_book, n), hints[i], if (!open) stringResource(R.string.learn_locked) else if (done) "✓" else "", open) { onPick(n) }
-        }
-    }
-}
-
-@Composable
-private fun Lessons(book: Int, onBack: () -> Unit, onLesson: (Int) -> Unit) {
-    val context = LocalContext.current
-    val lessons = Iqro.BOOKS[book - 1].lessons
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            IconButton(onBack, Modifier.offset(x = (-12).dp)) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.hafalan_back), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(stringResource(R.string.learn_book, book), style = MaterialTheme.typography.headlineLarge)
-            Text(stringArrayResource(R.array.iqro_hints)[book - 1], color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        }
-        items(lessons.indices.toList()) { i ->
-            val n = i + 1
-            val open = Hijaiyah.lessonOpen(context, book, n)
-            ListCard(stringResource(R.string.learn_lesson, n), lessons[i].items.take(4).joinToString("  •  ") { it.ar },
-                if (Hijaiyah.lessonDone(context, book, n)) "✓" else if (!open) stringResource(R.string.learn_locked) else "", open) { onLesson(n) }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Hijaiyah chart
 // ---------------------------------------------------------------------------
 
 /**
- * Table of all 28 hijaiyah letters. Columns: letter glyph | name | with fathah (a) | with kasrah (i) | with dhammah (u).
- * Each harakat cell shows the Arabic form above and the Latin reading below.
+ * Table of all 28 hijaiyah letters. Columns: letter glyph | name | with fathah | with kasrah | with dhammah.
+ * Each harakat cell is heard with a tap.
  * Alif (ا) and Hamzah (ء) are shown with fathah only since they don't combine with kasrah/dhammah the same way as other
  * letters at this introductory level; their i/u cells are left blank.
  */
@@ -425,6 +381,9 @@ private fun Lessons(book: Int, onBack: () -> Unit, onLesson: (Int) -> Unit) {
 fun HijaiyahChartScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val c = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    var playingCell by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) { onDispose { Audio.stop() } }
 
     // Build row data from Hijaiyah.LETTERS, skipping Hamzah (shown as variant of Alif in the txt).
     // For letters without a consonant (alif, hamzah), only show the fathah form.
@@ -453,14 +412,13 @@ fun HijaiyahChartScreen(onBack: () -> Unit) {
     val rowOdd    = c.surfaceContainerHigh
     val divider   = c.outlineVariant
     val arabicColor = c.onSurface
-    val latinColor  = c.onSurfaceVariant
 
     Column(Modifier.fillMaxSize()) {
         // ---- Title bar ----
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(stringResource(R.string.hijaiyah_chart_title), style = MaterialTheme.typography.headlineLarge)
             Text(stringResource(R.string.hijaiyah_chart_subtitle), color = c.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium)
+                modifier = Modifier.padding(top = 2.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium)
         }
 
         // ---- Table ----
@@ -481,9 +439,9 @@ fun HijaiyahChartScreen(onBack: () -> Unit) {
             ) {
                 ChartHeaderCell(stringResource(R.string.hijaiyah_col_letter), headerFg, colWeights[0])
                 ChartHeaderCell(stringResource(R.string.hijaiyah_col_name),   headerFg, colWeights[1])
-                ChartHeaderCell(stringResource(R.string.hijaiyah_col_a),      headerFg, colWeights[2])
-                ChartHeaderCell(stringResource(R.string.hijaiyah_col_i),      headerFg, colWeights[3])
-                ChartHeaderCell(stringResource(R.string.hijaiyah_col_u),      headerFg, colWeights[4])
+                ChartHeaderCell("Fathah", headerFg, colWeights[2])
+                ChartHeaderCell("Kasrah", headerFg, colWeights[3])
+                ChartHeaderCell("Dhammah", headerFg, colWeights[4])
             }
 
             HorizontalDivider(color = divider, thickness = 1.dp)
@@ -514,16 +472,43 @@ fun HijaiyahChartScreen(onBack: () -> Unit) {
                     // Harakat cells
                     row.cells.forEachIndexed { ci, cell ->
                         if (ci > 0) VerticalDivider(color = divider, thickness = 0.5.dp)
-                        Box(Modifier.weight(colWeights[ci + 2]).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        val hasAudio = cell != null && remember(cell) { IqroAudio.has(context, cell.first, cell.second) }
+                        val isPlaying = cell != null && playingCell == cell.first
+                        Box(
+                            Modifier
+                                .weight(colWeights[ci + 2])
+                                .fillMaxHeight()
+                                .background(if (isPlaying) c.primary.copy(alpha = .14f) else Color.Transparent)
+                                .let { m ->
+                                    if (!hasAudio || cell == null) m
+                                    else m.semantics { contentDescription = cell.second }.clickable(role = Role.Button) {
+                                        if (isPlaying) {
+                                            Audio.stop()
+                                            playingCell = null
+                                        } else {
+                                            playingCell = cell.first
+                                            IqroAudio.play(
+                                                context, cell.first, cell.second,
+                                                onDone = { if (playingCell == cell.first) playingCell = null },
+                                                onStop = { if (playingCell == cell.first) playingCell = null },
+                                            )
+                                        }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
                             if (cell != null) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier.padding(vertical = 6.dp)) {
                                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                        Text(cell.first, fontSize = 20.sp, color = arabicColor, textAlign = TextAlign.Center)
+                                        Text(cell.first, fontSize = 24.sp, color = if (isPlaying) c.primary else arabicColor, textAlign = TextAlign.Center)
                                     }
-                                    Text(cell.second, fontSize = 11.sp, color = latinColor,
-                                        fontStyle = FontStyle.Italic, textAlign = TextAlign.Center,
-                                        lineHeight = 14.sp)
+                                    if (hasAudio) Icon(
+                                        painterResource(if (isPlaying) R.drawable.ic_stop else R.drawable.ic_play),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(12.dp),
+                                        tint = c.primary.copy(alpha = if (isPlaying) 1f else .65f),
+                                    )
                                 }
                             }
                         }

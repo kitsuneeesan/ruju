@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.AlertDialog
-import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -14,9 +13,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
@@ -26,12 +23,11 @@ import java.time.temporal.ChronoField
 import java.time.LocalTime
 import kotlin.concurrent.thread
 
-/** Settings: shown when a prayer widget is added and from the widget's "Settings" (reconfigure). */
+/** Settings, for the app and all its widgets at once. */
 class MainActivity : Activity() {
     private val ui by lazy { Ui(this) }
     private lateinit var place: TextView
     private lateinit var status: TextView
-    private lateinit var today: LinearLayout
     private lateinit var auto: Switch
     private lateinit var debt: TextView
     private lateinit var province: TextView
@@ -49,11 +45,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Accept up front so leaving with Back still adds the widget.
-        val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-
-        // Header: where, then today's times with the next prayer picked out.
+        // Header: where the times are for.
         val page = ui.page()
         page.addView(ui.title(R.string.app_name))
         place = ui.text(Shalat.location(this).let { (p, k) -> "$k, $p" }, 15f, R.color.ui_muted).apply {
@@ -66,12 +58,6 @@ class MainActivity : Activity() {
         page.addView(place)
         status = ui.text("", 13f, R.color.w_accent).apply { setPadding(ui.px(8), ui.px(6), ui.px(8), 0); visibility = View.GONE }
         page.addView(status)
-        today = LinearLayout(this).apply {
-            setPadding(ui.px(8), ui.px(8), ui.px(8), ui.px(8))
-            background = ui.rounded(R.color.ui_card)
-            visibility = View.GONE // until the times are in
-        }
-        page.addView(today, ui.spaced(20))
 
         val location = ui.section(page, R.string.section_location)
         auto = Switch(this).apply {
@@ -186,12 +172,40 @@ class MainActivity : Activity() {
         })
         page.addView(ui.footer(getString(R.string.translation_hint)))
 
+        // Without OpenGL ES 3 there is nothing to choose.
+        if (hasSolar(this)) {
+            val learn = ui.section(page, R.string.learn_title)
+            val views = listOf(R.string.iqro_view_auto, R.string.iqro_view_solar, R.string.iqro_view_simple).map(::getString)
+            val view = ui.value().apply { text = views[IqroView.get(this@MainActivity).ordinal] }
+            learn.addView(ui.row(getString(R.string.iqro_view), end = view) {
+                AlertDialog.Builder(this).setTitle(R.string.iqro_view)
+                    .setSingleChoiceItems(views.toTypedArray(), IqroView.get(this).ordinal) { d, i ->
+                        IqroView.set(this, IqroView.entries[i])
+                        view.text = views[i]
+                        d.dismiss()
+                    }.show()
+            })
+            page.addView(ui.footer(getString(R.string.iqro_view_hint)))
+        }
+
+        val quranAudio = ui.section(page, R.string.murottal_reciter_section)
+        val reciterLabel = ui.value().apply { text = Audio.reciter(this@MainActivity).displayName }
+        quranAudio.addView(ui.row(getString(R.string.murottal_set_reciter), end = reciterLabel) {
+            val names = Reciter.entries.map { it.displayName }.toTypedArray()
+            AlertDialog.Builder(this).setTitle(R.string.murottal_set_reciter)
+                .setSingleChoiceItems(names, Audio.reciter(this).ordinal) { d, i ->
+                    val r = Reciter.entries[i]
+                    Audio.setReciter(this, r)
+                    MurottalService.instance?.reciterChanged()
+                    reciterLabel.text = r.displayName
+                    d.dismiss()
+                }.show()
+        })
+
         val about = ui.section(page, R.string.about_section)
         about.addView(ui.row(getString(R.string.privacy_policy), end = ui.value()) {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
         })
-
-        page.addView(ui.pill(getString(R.string.done)) { finish() }, ui.spaced(32))
     }
 
     override fun onResume() {
@@ -320,34 +334,16 @@ class MainActivity : Activity() {
         }, ui.spaced(12))
     }
 
-    private fun showTimes(times: List<LocalTime>) {
+    /** The next prayer, on the sample widget. */
+    private fun showNext(times: List<LocalTime>) {
         val (next, minutes) = Shalat.next(times, times[0], LocalTime.now())
         val left = if (minutes >= 60) getString(R.string.countdown_hm, minutes / 60, minutes % 60) else getString(R.string.countdown_m, minutes)
         mockName.text = getString(labels[next])
         mockTime.text = "%02d:%02d".format(times[next].hour, times[next].minute)
         mockIn.text = getString(R.string.time_in, left)
-        today.removeAllViews()
-        today.visibility = View.VISIBLE
-        times.forEachIndexed { i, t ->
-            val on = i == next
-            today.addView(ui.column().apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, ui.px(12), 0, ui.px(12))
-                if (on) background = ui.rounded(R.color.ui_accent_soft, 18)
-                addView(ImageView(context).apply {
-                    setImageResource(icons[i])
-                    imageTintList = getColorStateList(if (on) R.color.w_accent else R.color.ui_muted)
-                }, LinearLayout.LayoutParams(ui.px(22), ui.px(22)))
-                // Full-width lines (a vertical LinearLayout's default), so centre the text itself.
-                addView(ui.text(getString(labels[i]), 12f, if (on) R.color.w_accent else R.color.ui_muted, medium = on)
-                    .apply { gravity = Gravity.CENTER; setPadding(0, ui.px(6), 0, 0) })
-                addView(ui.text("%02d:%02d".format(t.hour, t.minute), 16f, if (on) R.color.w_accent else R.color.ui_text, medium = true)
-                    .apply { gravity = Gravity.CENTER; setPadding(0, ui.px(2), 0, 0) })
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        }
     }
 
-    /** Re-render the widgets and show the (new) location and today's times. */
+    /** Re-render the widgets and show the (new) location and the next prayer. */
     private fun refresh(note: String = "") = thread {
         val (p, k) = Shalat.location(this)
         val times = runCatching {
@@ -361,7 +357,7 @@ class MainActivity : Activity() {
             place.text = "$k, $p"
             province.text = p
             city.text = k
-            times.onSuccess(::showTimes)
+            times.onSuccess(::showNext)
             setStatus(times.exceptionOrNull()?.let { getString(R.string.schedule_failed, it.message) } ?: note)
         }
     }

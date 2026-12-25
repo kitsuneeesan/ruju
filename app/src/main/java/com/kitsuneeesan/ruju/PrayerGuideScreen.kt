@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -129,6 +130,16 @@ private fun PrayerGuideCard(guide: Guide, hint: String, onClick: () -> Unit) {
     }
 }
 
+private fun quranPassages(titleEn: String): Triple<Int, Int, Int>? = when {
+    titleEn == "Al-Fatihah" -> Triple(1, 0, 7)
+    titleEn == "Al-Ikhlas" -> Triple(112, 0, 4)
+    titleEn == "Al-Falaq" -> Triple(113, 0, 5)
+    titleEn == "An-Nas" -> Triple(114, 0, 6)
+    titleEn.startsWith("Ayat Kursi") -> Triple(2, 254, 1)
+    titleEn.contains("Al-Baqarah 201") -> Triple(2, 200, 1)
+    else -> null
+}
+
 /**
  * One step at a time (Sholat mockup): the pose in its orbit, the movement, and the reading card. Tap the left or right
  * half, or the ‹ › buttons, to move between steps.
@@ -137,10 +148,17 @@ private fun PrayerGuideCard(guide: Guide, hint: String, onClick: () -> Unit) {
 private fun GuideDetail(guide: Guide, onEnd: () -> Unit, onBack: () -> Unit) {
     val steps = remember(guide) { guide.sections.flatMap { section -> section.steps.map { section.title.text to it } } }
     var index by remember(guide) { mutableIntStateOf(0) }
+    var shortSurah by remember(guide) { mutableIntStateOf(Hafalan.PACKS[1].random()) }
     LaunchedEffect(index) { if (index == steps.lastIndex) onEnd() }
+    DisposableEffect(guide, index) { onDispose { Audio.stop() } }
     val (sectionName, step) = steps[index]
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val isShortSurah = step.title.en == "A short surah"
+    val shortAyahs = remember(isShortSurah, shortSurah) { if (isShortSurah) Hafalan.all(context).getValue(shortSurah) else null }
+    val shortName = remember(isShortSurah, shortSurah) {
+        if (isShortSurah) Surahs.all(context).firstOrNull { it.n == shortSurah }?.latin.orEmpty() else ""
+    }
     val still = reduceMotion()
     val denominator = steps.size.coerceAtLeast(1)
     val activeSegment = ((index + 1) * 10f / denominator).toInt().coerceIn(0, 9)
@@ -201,24 +219,37 @@ private fun GuideDetail(guide: Guide, onEnd: () -> Unit, onBack: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Overline(stringResource(R.string.pray_movement), spacing = .18f)
                 Text(step.title.text, Modifier.padding(top = 4.dp), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                val instruction = step.note?.text.orEmpty()
+                val rawNote = step.note?.text.orEmpty()
+                val instruction = if (isShortSurah && shortName.isNotEmpty()) rawNote.replace("Al-Ikhlas", shortName) else rawNote
                 if (instruction.isNotBlank()) Text(instruction, Modifier.padding(top = 4.dp).widthIn(max = 300.dp), fontSize = 13.sp, lineHeight = 20.sp,
                     color = c.onSurfaceVariant, textAlign = TextAlign.Center)
             }
+            val displayArabic = shortAyahs?.joinToString("\n") { it.text } ?: step.arabic
+            val displayRead = shortAyahs?.joinToString("\n") { it.latin } ?: step.read
+            val displayMeaning = shortAyahs?.joinToString("\n") { it.meaning } ?: step.meaning?.tr(context)
             // No repeat count in the data, so the card names the step's section instead.
-            if (step.arabic.isNotEmpty() || step.read.isNotEmpty() || step.meaning != null) Column(
+            if (displayArabic.isNotEmpty() || displayRead.isNotEmpty() || displayMeaning != null) Column(
                 Modifier.padding(top = 18.dp).fillMaxWidth().flat(c.onSurface.copy(alpha = .03f), c.onSurface.copy(alpha = .07f), 20.dp).padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Overline(stringResource(R.string.pray_reading), Modifier.weight(1f), fontSize = 11.sp)
-                    Text(sectionName, fontSize = 11.sp, color = c.primary)
+                    Text(if (isShortSurah && shortName.isNotEmpty()) "$sectionName · $shortName" else sectionName, fontSize = 11.sp, color = c.primary)
+                    if (isShortSurah) IconButton({
+                        Audio.stop()
+                        shortSurah = (Hafalan.PACKS[1] - shortSurah).random()
+                    }, Modifier.size(36.dp)) {
+                        Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.murottal_shuffle), Modifier.size(18.dp), tint = c.primary)
+                    }
+                    val quran = if (isShortSurah && shortAyahs != null) Triple(shortSurah, 0, shortAyahs.size) else quranPassages(step.title.en)
+                    if (quran != null) VerseRunSound(quran.first, quran.second, quran.third, autoPlay = false)
+                    else PraySound(displayArabic)
                 }
-                if (step.arabic.isNotEmpty()) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Text(step.arabic, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 26.sp, lineHeight = 44.sp, textAlign = TextAlign.Center)
+                if (displayArabic.isNotEmpty()) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(displayArabic, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 26.sp, lineHeight = 44.sp, textAlign = TextAlign.Center)
                 }
-                if (step.read.isNotEmpty()) Text(step.read, fontSize = 13.sp, lineHeight = 19.sp, fontStyle = FontStyle.Italic,
+                if (displayRead.isNotEmpty()) Text(displayRead, fontSize = 13.sp, lineHeight = 19.sp, fontStyle = FontStyle.Italic,
                     color = c.onSurface.copy(alpha = .8f), textAlign = TextAlign.Center)
-                step.meaning?.let { Text(it.tr(context), fontSize = 12.sp, lineHeight = 18.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center) }
+                displayMeaning?.let { Text(it, fontSize = 12.sp, lineHeight = 18.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {

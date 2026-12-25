@@ -14,13 +14,16 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +49,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -53,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -68,17 +73,23 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -90,15 +101,17 @@ import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** What the player is doing, in a few words: why it stopped, that it is loading, or the reciter. */
 @Composable
-private fun status() = Murottal.message ?: if (Murottal.loading) stringResource(R.string.murottal_loading) else stringResource(R.string.murottal_reciter)
+private fun status() = Murottal.message ?: if (Murottal.loading) stringResource(R.string.murottal_loading) else Audio.reciter.displayName
 
 /** "Verse 12" or "Basmala". */
 @Composable
@@ -131,6 +144,11 @@ private fun OrbitArt(diameter: Dp, progress: Float) {
     val gold = MaterialTheme.colorScheme.secondary
     val border = MaterialTheme.colorScheme.onSurface
     val still = reduceMotion()
+    val smoothProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = if (still) tween(0) else tween(180, easing = LinearEasing),
+        label = "orbit-progress",
+    )
     val orbit = rememberInfiniteTransition(label = "murottal-orbits")
     val outerAngle by orbit.animateFloat(0f, if (still) 0f else 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "outer-dot")
     val innerAngle by orbit.animateFloat(360f, if (still) 360f else 0f, infiniteRepeatable(tween(90_000, easing = LinearEasing)), label = "inner-dot")
@@ -142,7 +160,7 @@ private fun OrbitArt(diameter: Dp, progress: Float) {
         val center = Offset(size.width / 2f, size.height / 2f)
         drawCircle(gold.copy(alpha = .05f), r * .31f, center)
         drawCircle(gold.copy(alpha = .25f), r * .31f, center, style = Stroke(1.dp.toPx()))
-        if (progress > 0f) drawArc(accent.copy(alpha = .18f), -90f, 360f * progress.coerceIn(0f, 1f), true,
+        if (smoothProgress > 0f) drawArc(accent.copy(alpha = .18f), -90f, 360f * smoothProgress, true,
             Offset(center.x - r * .31f, center.y - r * .31f), androidx.compose.ui.geometry.Size(r * .62f, r * .62f))
         rotate(outerAngle, center) {
             val point = Offset(center.x + r * .72f, center.y)
@@ -204,6 +222,96 @@ private fun timerLabel(): String {
     }
 }
 
+/** Paginated verse card for the full murottal player: tap to turn pages when a verse exceeds one card. */
+@Composable
+private fun MurottalVerseCard(surah: Int, ayah: Int, words: List<String>, translation: String?, compact: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val metaPrefix = where(ayah)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val arabicStyle = remember(cs.onSurface) {
+        TextStyle(fontSize = 19.sp, lineHeight = 34.sp, textAlign = TextAlign.Center, color = cs.onSurface)
+    }
+    val trStyle = remember(cs.onSurfaceVariant) {
+        TextStyle(fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, color = cs.onSurfaceVariant)
+    }
+    val dotsStyle = remember(cs.onSurfaceVariant) {
+        TextStyle(fontSize = 10.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, color = cs.onSurfaceVariant.copy(alpha = .75f))
+    }
+    var page by remember(surah, ayah) { mutableIntStateOf(0) }
+
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 14.dp).border(1.dp, cs.outline, RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        color = cs.surfaceVariant.copy(alpha = .55f),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val horizontalPadPx = with(density) { 32.dp.roundToPx() }
+            val contentWidthPx = (with(density) { maxWidth.roundToPx() } - horizontalPadPx).coerceAtLeast(1)
+            val gapPx = with(density) { 6.dp.roundToPx() }
+            val trSample = if (compact) "A\nA" else "A\nA\nA"
+            val maxTotalHeight = remember(contentWidthPx, compact, density.fontScale, density.density) {
+                val boxConstraints = Constraints(maxWidth = contentWidthPx)
+                measurer.measure("ا\nا", arabicStyle, constraints = boxConstraints, layoutDirection = LayoutDirection.Rtl).size.height +
+                    gapPx +
+                    measurer.measure(trSample, trStyle, constraints = boxConstraints).size.height
+            }
+            val pages = remember(words, metaPrefix, translation, contentWidthPx, maxTotalHeight, density.fontScale, density.density) {
+                val boxConstraints = Constraints(maxWidth = contentWidthPx)
+                val singleMetaHeight = measurer.measure(metaPrefix, trStyle, constraints = boxConstraints).size.height
+                val maxArabicHeight = (maxTotalHeight - gapPx - singleMetaHeight).coerceAtLeast(1)
+                fun arHeight(t: String) = measurer.measure(t, arabicStyle, constraints = boxConstraints, layoutDirection = LayoutDirection.Rtl).size.height
+                fun trHeight(t: String) = measurer.measure(t, trStyle, constraints = boxConstraints).size.height
+                Quran.paginateVerse(
+                    arabicWords = words,
+                    metaPrefix = metaPrefix,
+                    translation = translation,
+                    fitsArabic = { arHeight(it) <= maxArabicHeight },
+                    fitsTranslation = { trHeight(it) <= maxTotalHeight },
+                    fitsCombined = { ar, tr -> arHeight(ar) + gapPx + trHeight(tr) <= maxTotalHeight },
+                )
+            }
+            val current = page.coerceIn(0, pages.lastIndex)
+            val shown = pages[current]
+            val minContentHeight = if (pages.size <= 1) 0.dp else with(density) { maxTotalHeight.toDp() }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = pages.size > 1) { page = (current + 1) % pages.size }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().then(if (minContentHeight > 0.dp) Modifier.heightIn(min = minContentHeight) else Modifier),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    shown.arabic?.let { ar ->
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(ar, style = arabicStyle)
+                        }
+                    }
+                    Text(
+                        shown.bottom,
+                        Modifier.padding(top = if (shown.arabic != null) 6.dp else 0.dp),
+                        style = trStyle,
+                    )
+                }
+                if (pages.size > 1) {
+                    val dotPrefix = if (shown.arabic == null && !shown.bottom.startsWith(metaPrefix)) metaPrefix else ""
+                    Text(
+                        Quran.dots(current, pages.size, dotPrefix),
+                        Modifier.padding(top = 8.dp),
+                        style = dotsStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /**
  * The full player (Murottal mockup): the sleep timer and the queue up top, the orbits and the surah's names, the verse
  * being recited (optional), a thin line over its verses, shuffle · previous · play/pause · next · repeat, and the audio
@@ -225,7 +333,8 @@ fun MurottalScreen(onClose: () -> Unit, onQueue: () -> Unit) {
     var timerDialog by remember { mutableStateOf(false) }
     var drag by remember(s) { mutableStateOf<Float?>(null) }
     val cs = MaterialTheme.colorScheme
-    val diameter = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 740) 172.dp else 220.dp
+    val compact = LocalConfiguration.current.screenHeightDp < 740
+    val diameter = if (compact) 172.dp else 220.dp
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClose) { Icon(painterResource(R.drawable.ic_expand_more), stringResource(R.string.murottal_collapse), Modifier.size(22.dp), tint = cs.onSurfaceVariant) }
@@ -240,12 +349,15 @@ fun MurottalScreen(onClose: () -> Unit, onQueue: () -> Unit) {
             }
             IconButton(onQueue) { Icon(painterResource(R.drawable.ic_queue), stringResource(R.string.murottal_queue), Modifier.size(22.dp), tint = cs.onSurfaceVariant) }
         }
+        // One uninterrupted timeline for the surah: the current verse's audio fills its interval.
+        val verseSlots = (count - first + 1).coerceAtLeast(1)
+        val position = (Murottal.pos.ayah - first + Murottal.audioProgress).coerceIn(0f, verseSlots.toFloat())
         Column(Modifier.weight(1f).fillMaxWidth().pointerInput(s) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragEnd = { if (dx < -120f) Murottal.nextSurah(c) else if (dx > 120f) Murottal.prevSurah(c); dx = 0f }) { _, d -> dx += d }
             },
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            OrbitArt(diameter, if (count > 0) Murottal.pos.ayah.toFloat() / count else 0f)
+            key(s) { OrbitArt(diameter, (drag ?: position) / verseSlots) }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(info.ar, Modifier.padding(top = 8.dp), fontSize = 34.sp, lineHeight = 46.sp, color = cs.onSurface, textAlign = TextAlign.Center)
             }
@@ -253,28 +365,20 @@ fun MurottalScreen(onClose: () -> Unit, onQueue: () -> Unit) {
             Text("${info.meaning} · " + stringResource(R.string.hafalan_verses, count), Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val ayah = Murottal.pos.ayah
-            val verse = if (ayah > 0) verses?.optJSONArray("ayat")?.optJSONObject(ayah - 1) else null
-            val text = if (ayah == 0) BISMILLAH else verse?.optJSONArray("w")?.let { w ->
-                List(w.length()) { w.getJSONArray(it).getString(0) }.joinToString(" ")
-            }
-            val translation = verse?.let { Quran.translation(it, Quran.lang(c)) }
-            if (Murottal.showText && text != null) {
-                Surface(Modifier.fillMaxWidth().padding(top = 14.dp).border(1.dp, cs.outline, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp), color = cs.surfaceVariant.copy(alpha = .55f)) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Text(text, fontSize = 19.sp, lineHeight = 34.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center, color = cs.onSurface)
-                        }
-                        Text(where(ayah) + (translation?.let { " · $it" } ?: ""), Modifier.padding(top = 6.dp), fontSize = 12.sp, lineHeight = 18.sp,
-                            maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = cs.onSurfaceVariant)
-                    }
+            val lang = Quran.lang(c)
+            val words = remember(verses, ayah) {
+                if (ayah == 0) BISMILLAH.split(' ').filter { it.isNotEmpty() }
+                else verses?.optJSONArray("ayat")?.optJSONObject(ayah - 1)?.optJSONArray("w")?.let { w ->
+                    List(w.length()) { w.getJSONArray(it).getString(0) }
                 }
             }
+            val translation = remember(verses, ayah, lang) {
+                if (ayah > 0) verses?.optJSONArray("ayat")?.optJSONObject(ayah - 1)?.let { Quran.translation(it, lang) } else null
+            }
+            if (Murottal.showText && words != null) {
+                MurottalVerseCard(s, ayah, words, translation, compact)
+            }
         }
-        // One uninterrupted timeline for the surah: the current verse's audio fills its interval.
-        val verseSlots = (count - first + 1).coerceAtLeast(1)
-        val position = (Murottal.pos.ayah - first + Murottal.audioProgress).coerceIn(0f, verseSlots.toFloat())
         // A thin 2 dp line with a 12 dp dot, as in the mockup; it still drags and seeks like a slider.
         Slider(drag ?: position, { drag = it }, Modifier.fillMaxWidth().padding(top = 16.dp).height(24.dp), enabled = count >= first,
             valueRange = 0f..verseSlots.toFloat(), steps = 0,
@@ -318,7 +422,7 @@ fun MurottalScreen(onClose: () -> Unit, onQueue: () -> Unit) {
                     Modifier.size(20.dp), tint = if (r == Repeat.OFF) cs.onSurfaceVariant else cs.primary)
             }
         }
-        Text(Audio.CREDIT, Modifier.padding(top = 24.dp, bottom = 8.dp), fontSize = 10.sp, letterSpacing = 0.sp, color = cs.onSurfaceVariant)
+        Text(Audio.credit(c), Modifier.padding(top = 24.dp, bottom = 8.dp), fontSize = 10.sp, letterSpacing = 0.sp, color = cs.onSurfaceVariant)
     }
     if (timerDialog) {
         val options = listOf(0, 15, 30, 45, 60, -1)
@@ -405,16 +509,18 @@ fun MurottalQueueScreen(onBack: () -> Unit, onSettings: () -> Unit) {
 /** One downloaded surah: how many of its verses are on the phone and their size. */
 private class Saved(val surah: Int, val files: Int, val bytes: Long)
 
-/** The player's settings, and the downloaded recitations (shared with the reader and Juz Amma) with their sizes. */
+/** The player's settings, styled with grouped rounded cards and accent headings like the widget settings. */
 @Composable
 fun MurottalSettingsScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val c = LocalContext.current
     val surahs = remember { Surahs.all(c) }
     var tick by remember { mutableIntStateOf(0) }
-    val saved by produceState<List<Saved>?>(null, tick) {
+    val reciter = Audio.reciter
+    var translationSetting by remember { mutableStateOf(Quran.setting(c)) }
+    val saved by produceState<List<Saved>?>(null, tick, reciter) {
         value = withContext(Dispatchers.IO) {
-            File(c.filesDir, "audio/${Audio.RECITER}").listFiles().orEmpty().mapNotNull { d ->
+            File(c.filesDir, "audio/${reciter.folder}").listFiles().orEmpty().mapNotNull { d ->
                 val n = d.name.toIntOrNull()?.takeIf { it in 1..114 } ?: return@mapNotNull null
                 val files = d.listFiles { f -> f.name.endsWith(".mp3") && f.length() > 0 }.orEmpty()
                 if (files.isEmpty()) null else Saved(n, files.size, files.sumOf { it.length() })
@@ -422,45 +528,196 @@ fun MurottalSettingsScreen(onBack: () -> Unit) {
         }
     }
     var forget by remember { mutableStateOf<Int?>(null) }  // a surah, or 0 for all
-    val cs = MaterialTheme.colorScheme
-    @Composable fun Toggle(title: Int, hint: Int?, on: Boolean, set: (Boolean) -> Unit) {
-        Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-                hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
-            }
-            Switch(on, set)
+    var pickReciter by remember { mutableStateOf(false) }
+    var pickTranslation by remember { mutableStateOf(false) }
+    val bgColor = colorResource(R.color.ui_bg)
+    val cardColor = colorResource(R.color.ui_card)
+    val textColor = colorResource(R.color.ui_text)
+    val mutedColor = colorResource(R.color.ui_muted)
+    val lineColor = colorResource(R.color.ui_line)
+    val accentColor = colorResource(R.color.w_accent)
+    val onAccentColor = colorResource(R.color.ui_on_accent)
+
+    @Composable fun Heading(res: Int, trailing: (@Composable () -> Unit)? = null) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, top = 24.dp, end = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(res),
+                Modifier.weight(1f),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = accentColor,
+            )
+            trailing?.invoke()
         }
     }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onBack) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.hafalan_back), Modifier.size(24.dp)) }
-                Text(stringResource(R.string.murottal_settings), style = MaterialTheme.typography.titleLarge)
+
+    @Composable fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = cardColor) {
+            Column(Modifier.fillMaxWidth(), content = content)
+        }
+    }
+
+    @Composable fun CardDivider() {
+        HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 1.dp, color = lineColor)
+    }
+
+    @Composable fun SettingsRow(
+        title: String,
+        subtitle: String? = null,
+        end: @Composable (() -> Unit)? = null,
+        onClick: (() -> Unit)? = null,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 16.sp, color = textColor)
+                subtitle?.let { Text(it, Modifier.padding(top = 2.dp), fontSize = 13.sp, color = mutedColor) }
             }
-            Toggle(R.string.murottal_set_basmala, R.string.murottal_set_basmala_hint, Murottal.basmala) { Murottal.setBasmala(c, it); MurottalService.instance?.queueChanged() }
-            Toggle(R.string.murottal_set_wifi, null, Murottal.wifiOnly) { Murottal.setWifiOnly(c, it) }
-            Toggle(R.string.murottal_set_only, R.string.murottal_set_only_hint, Murottal.onlyDownloaded) { Murottal.setOnlyDownloaded(c, it); MurottalService.instance?.queueChanged() }
-            Toggle(R.string.murottal_set_text, null, Murottal.showText) { Murottal.setShowText(c, it) }
-            HorizontalDivider(Modifier.padding(top = 8.dp))
-            val list = saved
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.murottal_downloads), style = MaterialTheme.typography.titleMedium)
-                    Text(if (list == null) "…" else stringResource(R.string.murottal_downloads_total, Formatter.formatShortFileSize(c, list.sumOf { it.bytes })),
-                        style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                }
-                if (!list.isNullOrEmpty()) TextButton({ forget = 0 }) { Text(stringResource(R.string.murottal_delete_all)) }
+            end?.let {
+                Box(Modifier.padding(start = 12.dp)) { it() }
             }
         }
-        items(saved.orEmpty(), key = { it.surah }) { d ->
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("${d.surah}. ${surahs[d.surah - 1].latin}", style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.murottal_downloaded_verses, d.files, Quran.COUNTS[d.surah - 1], Formatter.formatShortFileSize(c, d.bytes)),
-                        style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+    }
+
+    @Composable fun ToggleRow(title: Int, hint: Int?, on: Boolean, set: (Boolean) -> Unit) {
+        SettingsRow(
+            title = stringResource(title),
+            subtitle = hint?.let { stringResource(it) },
+            end = {
+                Switch(
+                    checked = on,
+                    onCheckedChange = set,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = onAccentColor,
+                        checkedTrackColor = accentColor,
+                        uncheckedBorderColor = mutedColor,
+                        uncheckedThumbColor = mutedColor,
+                        uncheckedTrackColor = cardColor,
+                    ),
+                )
+            },
+            onClick = { set(!on) },
+        )
+    }
+
+    @Composable fun ValueChevron(value: String) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                value,
+                Modifier.padding(end = 4.dp),
+                fontSize = 15.sp,
+                color = mutedColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(18.dp), tint = mutedColor)
+        }
+    }
+
+    val translationLabels = listOf(R.string.translation_follow_short, R.string.translation_id_short, R.string.translation_en_short)
+    val list = saved
+    LazyColumn(
+        Modifier.fillMaxSize().background(bgColor),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.hafalan_back), Modifier.size(24.dp), tint = textColor) }
+                Text(stringResource(R.string.murottal_settings), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = textColor)
+            }
+
+            Heading(R.string.translation_section)
+            SettingsCard {
+                SettingsRow(
+                    title = stringResource(R.string.translation_title),
+                    end = { ValueChevron(stringResource(translationLabels[translationSetting.ordinal])) },
+                    onClick = { pickTranslation = true },
+                )
+            }
+            Text(
+                stringResource(R.string.translation_hint),
+                Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                fontSize = 13.sp,
+                color = mutedColor,
+            )
+
+            Heading(R.string.murottal_reciter_section)
+            SettingsCard {
+                SettingsRow(
+                    title = stringResource(R.string.murottal_set_reciter),
+                    end = { ValueChevron(reciter.displayName) },
+                    onClick = { pickReciter = true },
+                )
+                CardDivider()
+                ToggleRow(R.string.murottal_set_basmala, R.string.murottal_set_basmala_hint, Murottal.basmala) {
+                    Murottal.setBasmala(c, it)
+                    MurottalService.instance?.queueChanged()
                 }
-                IconButton({ forget = d.surah }) { Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.audio_delete), Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
+                CardDivider()
+                ToggleRow(R.string.murottal_set_text, null, Murottal.showText) { Murottal.setShowText(c, it) }
+                CardDivider()
+                ToggleRow(R.string.murottal_set_wifi, null, Murottal.wifiOnly) { Murottal.setWifiOnly(c, it) }
+                CardDivider()
+                ToggleRow(R.string.murottal_set_only, R.string.murottal_set_only_hint, Murottal.onlyDownloaded) {
+                    Murottal.setOnlyDownloaded(c, it)
+                    MurottalService.instance?.queueChanged()
+                }
+            }
+
+            Heading(
+                R.string.murottal_downloads,
+                trailing = if (!list.isNullOrEmpty()) {
+                    { TextButton({ forget = 0 }) { Text(stringResource(R.string.murottal_delete_all), color = accentColor) } }
+                } else null,
+            )
+            SettingsCard {
+                if (list.isNullOrEmpty()) {
+                    SettingsRow(
+                        title = if (list == null) "…" else stringResource(R.string.murottal_downloads_empty),
+                    )
+                } else {
+                    list.forEachIndexed { index, d ->
+                        if (index > 0) CardDivider()
+                        SettingsRow(
+                            title = "${d.surah}. ${surahs[d.surah - 1].latin}",
+                            subtitle = stringResource(R.string.murottal_downloaded_verses, d.files, Quran.COUNTS[d.surah - 1], Formatter.formatShortFileSize(c, d.bytes)),
+                            end = {
+                                IconButton({ forget = d.surah }) {
+                                    Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.audio_delete), Modifier.size(20.dp), tint = mutedColor)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            Text(
+                if (list == null) "…" else stringResource(R.string.murottal_downloads_total, Formatter.formatShortFileSize(c, list.sumOf { it.bytes })),
+                Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                fontSize = 13.sp,
+                color = mutedColor,
+            )
+
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 28.dp)
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(accentColor)
+                    .clickable(onClick = onBack)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.done), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = onAccentColor)
             }
         }
     }
@@ -477,6 +734,61 @@ fun MurottalSettingsScreen(onBack: () -> Unit) {
             dismissButton = { TextButton({ forget = null }) { Text(stringResource(R.string.audio_cancel)) } },
         )
     }
+    if (pickTranslation) {
+        val choices = listOf(R.string.translation_follow, R.string.translation_id, R.string.translation_en)
+        AlertDialog(
+            onDismissRequest = { pickTranslation = false },
+            title = { Text(stringResource(R.string.translation_title)) },
+            text = {
+                Column {
+                    choices.forEachIndexed { i, res ->
+                        val option = Quran.Tr.entries[i]
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                Quran.setSetting(c, option)
+                                translationSetting = option
+                                pickTranslation = false
+                                thread { QuranWidget.render(c) }
+                            }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(option == translationSetting, {
+                                Quran.setSetting(c, option)
+                                translationSetting = option
+                                pickTranslation = false
+                                thread { QuranWidget.render(c) }
+                            })
+                            Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ pickTranslation = false }) { Text(stringResource(R.string.audio_cancel)) } },
+        )
+    }
+    if (pickReciter) AlertDialog(
+        onDismissRequest = { pickReciter = false },
+        title = { Text(stringResource(R.string.murottal_set_reciter)) },
+        text = {
+            Column {
+                Reciter.entries.forEach { r ->
+                    Row(Modifier.fillMaxWidth().clickable {
+                        Audio.setReciter(c, r)
+                        MurottalService.instance?.reciterChanged()
+                        pickReciter = false
+                    }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(r == reciter, {
+                            Audio.setReciter(c, r)
+                            MurottalService.instance?.reciterChanged()
+                            pickReciter = false
+                        })
+                        Text(r.displayName, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ pickReciter = false }) { Text(stringResource(R.string.audio_cancel)) } },
+    )
 }
 
 /** A playlist the murottal can start from: its name and the surahs in it; [range] lets the user pick the first and last surah. */
@@ -488,7 +800,7 @@ private class Playlist(val name: String, val surahs: List<Int>, val range: Boole
  * play it from the start.
  */
 @Composable
-fun MurottalLibrary(onBack: () -> Unit, onPlaying: () -> Unit) {
+fun MurottalLibrary(open: Int?, onOpenPack: (Int?) -> Unit, onBack: () -> Unit, onPlaying: () -> Unit) {
     val c = LocalContext.current
     val surahs = remember { Surahs.all(c) }
     val packs = stringArrayResource(R.array.hafalan_packs)
@@ -500,12 +812,11 @@ fun MurottalLibrary(onBack: () -> Unit, onPlaying: () -> Unit) {
         Hafalan.PACKS.forEachIndexed { p, pack -> add(Playlist(stringResource(R.string.hafalan_pack, p, packs[p]), pack)) }
         add(Playlist(rangeName, emptyList(), range = true))
     }
-    var open by rememberSaveable { mutableStateOf<Int?>(null) }
     var from by rememberSaveable { mutableStateOf("1") }
     var to by rememberSaveable { mutableStateOf("114") }
-    BackHandler { if (open != null) open = null else onBack() }
+    BackHandler { if (open != null) onOpenPack(null) else onBack() }
     val cs = MaterialTheme.colorScheme
-    val chosen = open?.let { lists[it] }
+    val chosen = open?.let { lists.getOrNull(it) }
     if (chosen == null) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -515,7 +826,7 @@ fun MurottalLibrary(onBack: () -> Unit, onPlaying: () -> Unit) {
                 }
             }
             itemsIndexed(lists) { i, l ->
-                Row(Modifier.fillMaxWidth().clickable { open = i }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { onOpenPack(i) }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(l.name, style = MaterialTheme.typography.titleMedium)
                         if (!l.range) Text(pluralStringResource(R.plurals.murottal_playlist_count, l.surahs.size, l.surahs.size), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
@@ -533,7 +844,7 @@ fun MurottalLibrary(onBack: () -> Unit, onPlaying: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ open = null }) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.hafalan_back), Modifier.size(24.dp)) }
+                    IconButton({ onOpenPack(null) }) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.hafalan_back), Modifier.size(24.dp)) }
                     Text(chosen.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (chosen.range) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

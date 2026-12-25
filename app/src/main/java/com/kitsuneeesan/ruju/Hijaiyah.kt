@@ -1,6 +1,7 @@
 package com.kitsuneeesan.ruju
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -28,8 +29,12 @@ class Lesson(val items: List<Item>, val rules: List<String> = emptyList())
 class Book(val lessons: List<Lesson>)
 
 /** One multiple-choice quiz question; [answer] is one of [options]. */
-/** [latin] maps a prompt or option text to its transliteration, where there is one to show. */
-class Question(val prompt: String, val options: List<String>, val answer: String, val latin: Map<String, String> = emptyMap(), val verse: Int = -1, val surah: Int = 0)
+/**
+ * [latin] maps a prompt or option text to its transliteration, where there is one to show. Iqro questions have their
+ * [item], and by ear (see [Ask]) the [clips] of their options.
+ */
+class Question(val prompt: String, val options: List<String>, val answer: String, val latin: Map<String, String> = emptyMap(), val verse: Int = -1, val surah: Int = 0,
+               val ask: Ask = Ask.READ, val item: Item? = null, val clips: Map<String, Item> = emptyMap())
 
 /** A harakat: the [sign] written after the letter and the [vowel] it adds to the reading. Long vowels and fathatain carry their letter. */
 enum class Mark(val sign: String, val vowel: String) {
@@ -119,14 +124,17 @@ object Hijaiyah {
     /** Up to [n] quiz questions over [lesson]: read the Arabic, or name its rule in lessons that teach rules. Same [rnd] seed, same quiz.
      * Wrong readings come from [alike] over [pool] (what has been taught so far): same letter count, look-alike letters first. */
     fun questions(lesson: Lesson, rnd: Random = Random.Default, n: Int = QUIZ, pool: List<Item> = lesson.items): List<Question> =
-        lesson.items.shuffled(rnd).take(n).map { item ->
-            val (answer, others) = if (lesson.rules.isNotEmpty() && rnd.nextBoolean()) {
-                item.note to lesson.rules.shuffled(rnd)
-            } else {
-                item.read to alike(item, pool, rnd, 3).map { it.read }
-            }
-            Question(item.ar, (others.distinct().filter { it != answer }.take(3) + answer).shuffled(rnd), answer)
+        lesson.items.shuffled(rnd).take(n).map { read(it, lesson, rnd, pool) }
+
+    /** The question over [item] in [questions]. */
+    fun read(item: Item, lesson: Lesson, rnd: Random, pool: List<Item>): Question {
+        val (answer, others) = if (lesson.rules.isNotEmpty()) {
+            item.note to lesson.rules.shuffled(rnd)
+        } else {
+            item.read to alike(item, pool, rnd, 3).map { it.read }
         }
+        return Question(item.ar, (others.distinct().filter { it != answer }.take(3) + answer).shuffled(rnd), answer, item = item)
+    }
 
     private fun prefs(c: Context) = c.getSharedPreferences("learn", Context.MODE_PRIVATE)
 
@@ -137,9 +145,19 @@ object Hijaiyah {
         Streak.record(c)
     }
 
-    /** Lessons open one after another. */
-    fun lessonOpen(c: Context, book: Int, lesson: Int) = lesson == 1 || lessonDone(c, book, lesson - 1)
+    private fun isDebug(c: Context) = (c.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
-    /** A book opens when every lesson of the previous book is done. */
-    fun bookOpen(c: Context, book: Int) = book == 1 || Iqro.BOOKS[book - 2].lessons.indices.all { lessonDone(c, book - 1, it + 1) }
+    /** The book the level check said to start from, 0 before one: it and every book before it are open. Never goes down, so checking again locks nothing. */
+    fun start(c: Context) = prefs(c).getInt("iqro_start", 0)
+    fun startFrom(c: Context, book: Int) = prefs(c).edit().putInt("iqro_start", maxOf(book, start(c))).apply()
+
+    /** The book being learnt: the first unfinished one from [start] on, else the first one skipped, else the last. */
+    fun current(c: Context): Int = current(start(c)) { b -> Iqro.BOOKS[b - 1].lessons.indices.all { lessonDone(c, b, it + 1) } }
+    fun current(start: Int, finished: (Int) -> Boolean): Int = Iqro.BOOKS.indices.map { it + 1 }.filterNot(finished).let { left -> left.firstOrNull { it >= start } ?: left.firstOrNull() ?: Iqro.BOOKS.size }
+
+    /** Lessons open one after another, all at once in books the level check skipped; in debug builds all lessons stay open for testing. */
+    fun lessonOpen(c: Context, book: Int, lesson: Int) = isDebug(c) || book < start(c) || lesson == 1 || lessonDone(c, book, lesson - 1)
+
+    /** A book opens when every lesson of the previous book is done, or by the level check; in debug builds all books stay open for testing. */
+    fun bookOpen(c: Context, book: Int) = isDebug(c) || book == 1 || book <= start(c) || Iqro.BOOKS[book - 2].lessons.indices.all { lessonDone(c, book - 1, it + 1) }
 }

@@ -1,0 +1,186 @@
+[
+  {
+    "name": "pray_short",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": false,
+    "ids": [
+      "22881671b905",
+      "295665e9a3fb",
+      "f25d56c1c5cb",
+      "248b873ed960",
+      "83b6f297d6f9",
+      "e9f3ad8a46b5",
+      "c821585ec507",
+      "aa0fb87480ef",
+      "9308b3dcf0ff",
+      "c8e1a8b9c3e8",
+      "1acc198d96b8",
+      "14bff4070744",
+      "888e12226ebf",
+      "d8a1964e8197",
+      "c26258d938cc"
+    ],
+    "ars": [
+      "Niat",
+      "Mulai dengan Bismillah",
+      "Istighfar, tiga kali",
+      "Memohon perlindungan dari neraka",
+      "Mohon pertolongan untuk berzikir",
+      "Niat",
+      "Takbiratul ihram",
+      "Ta'awudz",
+      "Rukuk",
+      "Sujud",
+      "Salam",
+      "Niat",
+      "Niat",
+      "Niat",
+      "Niat"
+    ],
+    "prompt": "Read each Arabic Islamic prayer phrase below slowly and clearly with proper tajwid and harakat, with a clear 1-second pause after each one:\nنَوَيْتُ الْوُضُوْءَ لِرَفْعِ الْحَدَثِ الْأَصْغَرِ فَرْضًا لِلّٰهِ تَعَالَى.\nبِسْمِ اللّٰهِ.\nأَسْتَغْفِرُ اللّٰهَ الْعَظِيْمَ.\nاَللّٰهُمَّ أَجِرْنِيْ مِنَ النَّارِ.\nاَللّٰهُمَّ أَعِنِّيْ عَلٰى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ.\nأُصَلِّيْ فَرْضَ الصُّبْحِ رَكْعَتَيْنِ مُسْتَقْبِلَ الْقِبْلَةِ أَدَاءً لِلّٰهِ تَعَالَى.\nاَللّٰهُ أَكْبَرُ.\nأَعُوْذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيْمِ.\nسُبْحَانَ رَبِّيَ الْعَظِيْمِ وَبِحَمْدِهِ.\nسُبْحَانَ رَبِّيَ الْأَعْلٰى وَبِحَمْدِهِ.\nاَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ.\nأُصَلِّيْ فَرْضَ الظُّهْرِ أَرْبَعَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ أَدَاءً لِلّٰهِ تَعَالَى.\nأُصَلِّيْ فَرْضَ الْعَصْرِ أَرْبَعَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ أَدَاءً لِلّٰهِ تَعَالَى.\nأُصَلِّيْ فَرْضَ الْمَغْرِبِ ثَلَاثَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ أَدَاءً لِلّٰهِ تَعَالَى.\nأُصَلِّيْ فَرْضَ الْعِشَاءِ أَرْبَعَ رَكَعَاتٍ مُسْتَقْبِلَ الْقِبْلَةِ أَدَاءً لِلّٰهِ تَعَالَى."
+  },
+  {
+    "name": "pray_doa_wudhu",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "6e19d952ecc4"
+    ],
+    "ars": [
+      "Doa setelah wudhu"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nأَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ. اَللّٰهُمَّ اجْعَلْنِيْ مِنَ التَّوَّابِيْنَ وَاجْعَلْنِيْ مِنَ الْمُتَطَهِّرِيْنَ"
+  },
+  {
+    "name": "pray_antas_salaam",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "26c938debcc2"
+    ],
+    "ars": [
+      "Allaahumma antas salaam"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nاَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ"
+  },
+  {
+    "name": "pray_tahlil",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "b00649d551bc"
+    ],
+    "ars": [
+      "Tahlil"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nلَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِيْ وَيُمِيْتُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ"
+  },
+  {
+    "name": "pray_tasbih_33",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "029a5a7772e1"
+    ],
+    "ars": [
+      "Masing-masing 33 kali"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nسُبْحَانَ اللّٰهِ. اَلْحَمْدُ لِلّٰهِ. اَللّٰهُ أَكْبَرُ"
+  },
+  {
+    "name": "pray_tahlil_100",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "d31848f990b1"
+    ],
+    "ars": [
+      "Penyempurna seratus"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nلَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيْكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ"
+  },
+  {
+    "name": "pray_iftitah",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "a72d19d2b3ea"
+    ],
+    "ars": [
+      "Doa iftitah"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nاللهُ اَكْبَرُ كَبِيْرًا وَالْحَمْدُ لِلهِ كَثِيْرًا وَسُبْحَانَ اللهِ بُكْرَةً وَاَصِيْلًا. اِنِّى وَجَّهْتُ وَجْهِيَ لِلَّذِيْ فَطَرَ السَّمَاوَاتِ وَالْاَرْضَ حَنِيْفًا مُسْلِمًا وَمَا اَنَا مِنَ الْمُشْرِكِيْنَ. اِنَّ صَلَاتِيْ وَنُسُكِيْ وَمَحْيَايَ وَمَمَاتِيْ لِلهِ رَبِّ الْعَالَمِيْنَ. لَا شَرِيْكَ لَهُ وَبِذٰلِكَ اُمِرْتُ وَاَنَا مِنَ الْمُسْلِمِيْنَ"
+  },
+  {
+    "name": "pray_itidal",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "1ea0e5127ca4"
+    ],
+    "ars": [
+      "I'tidal (bangun dari rukuk)"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nسَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ. رَبَّنَا لَكَ الْحَمْدُ مِلْءَ السَّمٰوَاتِ وَمِلْءَ الْأَرْضِ وَمِلْءَ مَا شِئْتَ مِنْ شَيْءٍ بَعْدُ"
+  },
+  {
+    "name": "pray_duduk_sujud",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "12dc4639e6d8"
+    ],
+    "ars": [
+      "Duduk di antara dua sujud"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nرَبِّ اغْفِرْ لِيْ وَارْحَمْنِيْ وَاجْبُرْنِيْ وَارْفَعْنِيْ وَارْزُقْنِيْ وَاهْدِنِيْ وَعَافِنِيْ وَاعْفُ عَنِّيْ"
+  },
+  {
+    "name": "pray_qunut",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "2943962c7de7"
+    ],
+    "ars": [
+      "Qunut (khusus Subuh)"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nاَللّٰهُمَّ اهْدِنِيْ فِيْمَنْ هَدَيْتَ، وَعَافِنِيْ فِيْمَنْ عَافَيْتَ، وَتَوَلَّنِيْ فِيْمَنْ تَوَلَّيْتَ، وَبَارِكْ لِيْ فِيْمَا أَعْطَيْتَ، وَقِنِيْ شَرَّ مَا قَضَيْتَ، فَإِنَّكَ تَقْضِيْ وَلَا يُقْضٰى عَلَيْكَ، وَإِنَّهُ لَا يَذِلُّ مَنْ وَالَيْتَ، تَبَارَكْتَ رَبَّنَا وَتَعَالَيْتَ، فَلَكَ الْحَمْدُ عَلٰى مَا قَضَيْتَ، أَسْتَغْفِرُكَ وَأَتُوْبُ إِلَيْكَ، وَصَلَّى اللّٰهُ عَلٰى سَيِّدِنَا مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلٰى آلِهِ وَصَحْبِهِ وَسَلَّمَ"
+  },
+  {
+    "name": "pray_tasyahud_akhir",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "3585b39808c0"
+    ],
+    "ars": [
+      "Tasyahud akhir"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nاَلتَّحِيَّاتُ الْمُبَارَكَاتُ الصَّلَوَاتُ الطَّيِّبَاتُ لِلّٰهِ، اَلسَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ، اَلسَّلَامُ عَلَيْنَا وَعَلٰى عِبَادِ اللّٰهِ الصَّالِحِيْنَ، أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُوْلُ اللّٰهِ. اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَعَلٰى آلِ سَيِّدِنَا مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلٰى سَيِّدِنَا إِبْرَاهِيْمَ وَعَلٰى آلِ سَيِّدِنَا إِبْرَاهِيْمَ، وَبَارِكْ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَعَلٰى آلِ سَيِّدِنَا مُحَمَّدٍ، كَمَا بَارَكْتَ عَلٰى سَيِّدِنَا إِبْرَاهِيْمَ وَعَلٰى آلِ سَيِّدِنَا إِبْرَاهِيْمَ، فِي الْعَالَمِيْنَ إِنَّكَ حَمِيْدٌ مَجِيْدٌ"
+  },
+  {
+    "name": "pray_setelah_sholat",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "d5a682e09191"
+    ],
+    "ars": [
+      "Setelah sholat"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nأَسْتَغْفِرُ اللّٰهَ. سُبْحَانَ اللّٰهِ. اَلْحَمْدُ لِلّٰهِ. اَللّٰهُ أَكْبَرُ"
+  },
+  {
+    "name": "pray_tasyahud_awal",
+    "out_dir": "app/src/main/assets/pray_audio",
+    "single": true,
+    "ids": [
+      "40a0ad91ef5a"
+    ],
+    "ars": [
+      "Tasyahud awal"
+    ],
+    "prompt": "Read this Arabic Islamic prayer slowly and clearly with proper tajwid and harakat:\nاَلتَّحِيَّاتُ الْمُبَارَكَاتُ الصَّلَوَاتُ الطَّيِّبَاتُ لِلّٰهِ، اَلسَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ، اَلسَّلَامُ عَلَيْنَا وَعَلٰى عِبَادِ اللّٰهِ الصَّالِحِيْنَ، أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُوْلُ اللّٰهِ، اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ"
+  }
+]

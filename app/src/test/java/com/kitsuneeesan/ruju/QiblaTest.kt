@@ -13,5 +13,9 @@ class QiblaTest {
         assertEquals(-20.0, Qibla.turn(10.0, 350.0), 1e-9)  // across north, to the left
         assertEquals(0.0, Qibla.turn(295.0, 295.0), 1e-9)
         assertEquals(-90.0, Qibla.turn(180.0, 90.0), 1e-9)
+        // Unwrapped continuous headings (>360 or negative) must still return -180..180.
+        assertEquals(30.0, Qibla.turn(700.0, 10.0), 1e-9)
+        assertEquals(-10.0, Qibla.turn(-700.0, 10.0), 1e-9)
+        assertEquals(-65.0, Qibla.turn(720.0, 295.0), 1e-9)
     }
 }

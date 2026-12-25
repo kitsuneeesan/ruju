@@ -31,4 +31,34 @@ object Surahs {
     fun arabicSize(c: Context) = prefs(c).getInt("ar_size", 28)
 
     fun setArabicSize(c: Context, sp: Int) = prefs(c).edit().putInt("ar_size", sp.coerceIn(20, 44)).apply()
+
+    fun mushafMode(c: Context) = prefs(c).getBoolean("mushaf_mode", false)
+
+    fun setMushafMode(c: Context, on: Boolean) = prefs(c).edit().putBoolean("mushaf_mode", on).apply()
+
+    internal fun parseBookmarks(raw: String?): List<Pair<Int, Int>> =
+        raw.orEmpty().split(',').mapNotNull { entry ->
+            val parts = entry.trim().split(':')
+            if (parts.size != 2) return@mapNotNull null
+            val s = parts[0].toIntOrNull()?.takeIf { it in 1..114 } ?: return@mapNotNull null
+            val a = parts[1].toIntOrNull()?.takeIf { it in 1..Quran.COUNTS[s - 1] } ?: return@mapNotNull null
+            s to a
+        }.distinct()
+
+    internal fun formatBookmarks(list: List<Pair<Int, Int>>): String =
+        list.distinct().joinToString(",") { "${it.first}:${it.second}" }
+
+    /** Bookmarked verses as (surah, ayah), newest first. */
+    fun bookmarks(c: Context): List<Pair<Int, Int>> = parseBookmarks(prefs(c).getString("bookmarks", null))
+
+    /** Toggle a verse bookmark and return the updated list (newest first). */
+    fun toggleBookmark(c: Context, surah: Int, ayah: Int): List<Pair<Int, Int>> {
+        val current = bookmarks(c).toMutableList()
+        val key = surah to ayah
+        if (!current.remove(key) && surah in 1..114 && ayah in 1..Quran.COUNTS[surah - 1]) {
+            current.add(0, key)
+        }
+        prefs(c).edit().putString("bookmarks", formatBookmarks(current)).apply()
+        return current
+    }
 }

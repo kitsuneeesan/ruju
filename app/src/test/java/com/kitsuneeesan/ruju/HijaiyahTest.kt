@@ -71,6 +71,19 @@ class HijaiyahTest {
         }
     }
 
+    @Test fun lessonsThatIntroduceLettersListOnlyTheLetters() {
+        for ((b, book) in Iqro.BOOKS.withIndex()) for ((k, lesson) in book.lessons.withIndex()) {
+            val where = "Iqro ${b + 1} lesson ${k + 1}"
+            val cards = cards(b + 1, lesson)
+            if (b == 0 && k < 16 && k % 2 == 0) {
+                assertTrue(where, cards.size in 3..4 && cards.all { Hijaiyah.letterCount(it) == 1 && it.note.isNotEmpty() })
+                assertEquals(where, lesson.items.size - 4, cards.size)
+            } else assertEquals(where, lesson.items, cards)
+        }
+        // Between them they introduce every letter once.
+        assertEquals(Hijaiyah.LETTERS.size, Iqro.BOOKS[0].lessons.filterIndexed { k, _ -> k < 16 && k % 2 == 0 }.sumOf { cards(1, it).size })
+    }
+
     @Test fun freshLessonsKeepTheirKindWithOtherSyllables() {
         // Salt 0 is the book itself.
         for (b in 1..4) Iqro.BOOKS[b - 1].lessons.forEachIndexed { k, lesson ->

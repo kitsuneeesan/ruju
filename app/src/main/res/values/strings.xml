@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Ruju</string>
     <string name="widget_card">Prayer Times</string>
+    <string name="widget_orbit">Prayer Orbit</string>
     <string name="widget_row">Prayer Times · Row</string>
     <string name="widget_next">Next Prayer</string>
 
@@ -60,7 +61,7 @@
     <string name="adhan_test">Test adhan</string>
     <string name="section_location">Location</string>
     <string name="auto_location_hint">Follows where your phone is</string>
-    <string name="panel_hint">Applies to the prayer widgets and the Quran widget\'s Glass background. Lock-screen widgets stay transparent.</string>
+    <string name="panel_hint">For all widgets at once: prayer times, reading target, and the Quran widget\'s Glass background. Lock-screen widgets stay transparent.</string>
     <string name="opacity">Opacity</string>
     <string name="imsak">Imsak</string>
     <string name="imsak_hint">Ramadan only: a reminder before the fast starts.</string>
@@ -80,14 +81,10 @@
         <item>Ramadan</item><item>Shawwal</item><item>Dhu al-Qi\'dah</item><item>Dhu al-Hijjah</item>
     </string-array>
     <string name="learn_title">Learn to read</string>
-    <string name="learn_intro">The Iqro method: read each sound straight away, without spelling out the letters. Finish every lesson of a book to open the next one.</string>
     <string name="hijaiyah_chart_title">Hijaiyah chart</string>
     <string name="hijaiyah_chart_subtitle">28 letters with their short vowels</string>
     <string name="hijaiyah_col_letter">Letter</string>
     <string name="hijaiyah_col_name">Name</string>
-    <string name="hijaiyah_col_a">— (a)</string>
-    <string name="hijaiyah_col_i">— (i)</string>
-    <string name="hijaiyah_col_u">— (u)</string>
     <string name="learn_quiz">Quiz %1$d / %2$d</string>
     <string name="learn_quiz_retry">Get %1$d of %2$d right to finish the lesson. Try again!</string>
     <string name="learn_book">Iqro %1$d</string>
@@ -122,13 +119,29 @@
     <string name="home_ramadan_day">Ramadan · day %1$d</string>
     <string name="home_ramadan_in">Ramadan starts in %1$d days</string>
     <string name="home_imsakiyah">Imsakiyah</string>
+    <string name="home_edit_title">Drag to reorder · resize</string>
+    <string name="home_edit_done">Done</string>
+    <string name="home_edit_reset">Reset</string>
+    <string name="home_size_small">Small</string>
+    <string name="home_size_medium">Medium</string>
+    <string name="home_size_large">Large</string>
+    <string name="home_card_streak">Prayer streak</string>
+    <string name="home_card_resize">Resize card</string>
+    <string name="ramadan_imsak_label">Ramadan schedule</string>
     <string name="imsakiyah_title">Imsakiyah %1$d H</string>
     <string name="imsakiyah_day">Day</string>
-    <string name="quran_search">Search a surah</string>
+    <string name="quran_search">Search surah, 2:255, or verse text</string>
+    <string name="quran_bookmarks">Bookmarks</string>
+    <string name="quran_bookmarks_empty">No bookmarked verses yet. Tap the bookmark icon on any verse while reading.</string>
+    <string name="quran_bookmark_add">Bookmark verse</string>
+    <string name="quran_bookmark_remove">Remove bookmark</string>
+    <string name="quran_verse_results">Matching verses</string>
+    <string name="quran_verse_searching">Searching verses…</string>
+    <string name="quran_search_saved_note">Searching %1$d/114 saved surahs</string>
     <string name="quran_continue">Continue reading</string>
     <string name="quran_ayah">verse %1$d</string>
     <string name="quran_download_all">Save all surahs offline (%1$d/114)</string>
-    <string name="quran_downloading">Saving surahs…</string>
+    <string name="quran_downloading">Saving surahs (%1$d/114)…</string>
     <string name="quran_surah_info">%1$d verses, %2$s</string>
     <string name="quran_meccan">Meccan</string>
     <string name="quran_medinan">Medinan</string>
@@ -161,6 +174,8 @@
     <string name="murottal_channel">Murottal</string>
     <string name="murottal_play_button">Play murottal</string>
     <string name="murottal_reciter">Mishary Alafasy</string>
+    <string name="murottal_set_reciter">Reciter (Qari)</string>
+    <string name="murottal_reciter_section">Quran audio</string>
     <string name="murottal_loading">Loading…</string>
     <string name="murottal_basmala">Basmala</string>
     <string name="murottal_ayah">Verse %1$d</string>
@@ -197,6 +212,7 @@
     <string name="murottal_set_text">Show the verse text</string>
     <string name="murottal_downloads">Downloads</string>
     <string name="murottal_downloads_total">%1$s on this phone, shared with the reader and Juz Amma</string>
+    <string name="murottal_downloads_empty">No downloaded surah audio yet</string>
     <string name="murottal_downloaded_verses">%1$d of %2$d verses · %3$s</string>
     <string name="murottal_delete_all">Delete all</string>
     <string name="murottal_delete_all_confirm">Delete all downloaded recitations from your phone? You can download them again later.</string>
@@ -218,7 +234,6 @@
     <string name="murottal_menu_play">Play</string>
     <string name="murottal_menu_next">Play next</string>
     <string name="murottal_menu_add">Add to queue</string>
-    <string name="murottal_background">Play in the background</string>
     <string name="murottal_play_pack">Play this pack</string>
     <string name="puasa_title">Fasting</string>
     <string name="puasa_channel">Fasting record</string>
@@ -321,6 +336,72 @@
     <string name="puasa_period_length">Length</string>
     <string name="puasa_period_days">%1$d days</string>
     <string name="puasa_period_hint">Only changes this Ramadan. The Hijri date correction in Settings stays as it is.</string>
+    <string name="puasa_cal_today">Today</string>
+    <string name="puasa_cal_qadha">Qadha</string>
+    <string name="puasa_cal_planned">Planned</string>
+    <string name="puasa_cal_ramadan">Ramadan</string>
+    <string name="puasa_cal_tap_hint">Tap a future date to plan qadha, or past/Ramadan days to record</string>
+    <string name="puasa_notif_plan_eve">Tomorrow (%1$s) is your planned qadha fast. Don\'t forget your niyyah and sahur.</string>
+    <string name="puasa_notif_plan_day">Did you complete your planned qadha fast today?</string>
+    <string name="puasa_notif_action_done">Done</string>
+    <plurals name="puasa_plan_count">
+        <item quantity="one">%1$d day planned</item>
+        <item quantity="other">%1$d days planned</item>
+    </plurals>
+    <string name="puasa_plan_future_hint">Planned qadha fast. Reminders will arrive the evening before and on the evening of this day.</string>
+    <string name="puasa_plan_past_hint">This planned qadha fast hasn\'t been confirmed yet.</string>
+    <string name="puasa_plan_mark_done">Mark as completed (Qadha)</string>
+    <string name="puasa_plan_move">Move to another date</string>
+    <string name="puasa_plan_remove">Remove plan</string>
+    <string name="puasa_today_plan_action">Plan qadha fast for today</string>
+    <string name="puasa_today_done_action">Already fasted today (Qadha)</string>
+    <string name="puasa_setup_kicker">Start here</string>
+    <string name="puasa_setup_title">Any Ramadan fasts to make up?</string>
+    <string name="puasa_setup_hint">Set the number of days, then tap dates on the calendar so Ruju reminds you.</string>
+    <string name="puasa_setup_cta">Start scheduling</string>
+    <string name="puasa_edit_debt">Edit</string>
+    <string name="puasa_debt_label">Fasts to make up</string>
+    <string name="puasa_debt_remaining">%1$d left</string>
+    <string name="puasa_debt_done_all">All caught up, Alhamdulillah</string>
+    <plurals name="puasa_guide_pick_more">
+        <item quantity="one">Tap 1 future date on the calendar to schedule ↓</item>
+        <item quantity="other">Tap %1$d future dates on the calendar to schedule ↓</item>
+    </plurals>
+    <string name="puasa_guide_all_planned">All days scheduled · Reminders active</string>
+    <string name="puasa_guide_next_plan">All scheduled · Next: %1$s</string>
+    <string name="puasa_legend_done">Done</string>
+    <string name="puasa_legend_planned">Scheduled</string>
+    <string name="puasa_toast_planned">Scheduled for %1$s · H-1 &amp; day-of reminders active</string>
+    <string name="puasa_toast_unplanned">Removed %1$s from schedule</string>
+    <string name="puasa_past_done_prompt">Record a completed qadha fast on this date?</string>
+    <string name="puasa_past_done_btn">Record completed</string>
+    <string name="puasa_done_info">Qadha fast recorded as completed on this date.</string>
+    <string name="puasa_done_undo">Undo record</string>
+    <string name="puasa_ramadan_missed_qadha">Didn\'t fast · to make up</string>
+    <string name="puasa_ramadan_more_options">More options</string>
+    <string name="puasa_settings_advanced">More tools</string>
+    <string name="puasa_view_history">View full history</string>
+    <string name="puasa_edit_schedule">Edit schedule</string>
+    <string name="puasa_edit_schedule_done">Done</string>
+    <string name="puasa_kind_qadha">Qadha</string>
+    <string name="puasa_kind_sunnah">Sunnah</string>
+    <string name="puasa_qadha_limit_reached">All owed fasts are already scheduled. Switch to Sunnah to plan extra fasts.</string>
+    <string name="puasa_plan_pick_title">Schedule a fast?</string>
+    <string name="puasa_plan_pick_qadha">Schedule Qadha fast</string>
+    <string name="puasa_plan_pick_sunnah">Schedule Sunnah fast</string>
+    <string name="puasa_plan_sunnah_future_hint">Planned Sunnah fast. Reminders will arrive the evening before and on the evening of this day.</string>
+    <string name="puasa_plan_sunnah_past_hint">This planned Sunnah fast hasn\'t been confirmed yet.</string>
+    <string name="puasa_plan_mark_done_sunnah">Mark as completed (Sunnah)</string>
+    <string name="puasa_sunnah_done_info">Sunnah fast recorded as completed on this date.</string>
+    <string name="puasa_today_sunnah_done">Fasted today (Sunnah)</string>
+    <string name="puasa_past_sunnah_btn">Record Sunnah</string>
+    <string name="puasa_notif_plan_sunnah_eve">Tomorrow (%1$s) is your planned Sunnah fast. Don\'t forget your niyyah and sahur.</string>
+    <string name="puasa_notif_plan_sunnah_day">Did you complete your planned Sunnah fast today?</string>
+    <string name="puasa_toast_planned_qadha">Qadha scheduled for %1$s · Reminders active</string>
+    <string name="puasa_toast_planned_sunnah">Sunnah scheduled for %1$s · Reminders active</string>
+    <string name="puasa_edit_mode_hint">Tap future dates on the calendar to add or remove</string>
+    <string name="puasa_browse_hint">Tap a date for details, or tap Edit schedule to pick dates</string>
+    <string name="puasa_h_sunnah">%1$s · Sunnah fast</string>
     <string name="puasa_before_card">Ramadan is about %1$d days away. Fasts still to make up: %2$d.</string>
     <plurals name="puasa_tile_remaining">
         <item quantity="one">Remaining: %1$d day</item>
@@ -387,7 +468,6 @@
     <string name="hafalan_full_locked">Opens once every part above is done</string>
     <string name="hafalan_setor">Recite from memory</string>
     <string name="hafalan_setor_hint">Say each verse yourself, then reveal it and rate how it went</string>
-    <string name="hafalan_setor_start">Start of the surah</string>
     <string name="hafalan_setor_cover">Recite verse %1$d from memory, then reveal it</string>
     <string name="hafalan_setor_reveal">Reveal</string>
     <string name="hafalan_setor_how">How did it go?</string>
@@ -566,6 +646,159 @@
     <string name="baca_khatam_label">1 Al-Fatihah → 114 An-Nas</string>
     <string name="baca_juz_name">Juz %1$d</string>
     <string name="baca_next_up">Next: %1$s</string>
+    <string name="mushaf_follow_preparing">Downloading AI model… %1$d%%</string>
+    <string name="mushaf_follow_preparing_init">Preparing AI model…</string>
+    <string name="mushaf_follow_listening">Listening to recitation…</string>
+    <string name="mushaf_follow_searching">Finding position…</string>
+    <string name="mushaf_follow_tracking">%1$s · verse %2$d</string>
+    <string name="mushaf_follow_stop">Stop</string>
+    <string name="mushaf_follow_mic_denied">Microphone permission is needed to follow your recitation.</string>
+    <string name="mushaf_follow_perm_title">Follow your recitation</string>
+    <string name="mushaf_follow_perm_body">Ruju uses the microphone to listen on-device and highlight the word you are reading. Audio is never saved or sent anywhere.</string>
+    <string name="mushaf_follow_perm_ok">Continue</string>
 
     <string name="learn_teacher">Never learn to recite the Qur\'an without a teacher. Your recitation must be heard and corrected in person by a qualified teacher (ustadz or ustadzah). This app does not replace a teacher; it is only a reminder to review between your lessons.</string>
+    <string name="island_listen">Listen</string>
+    <string name="island_follow">Follow me</string>
+    <string name="reader_options">Reading options</string>
+    <string name="reader_show_verses">Show verse by verse</string>
+    <string name="reader_show_mushaf">Show as mushaf</string>
+    <string name="reader_go_to_verse">Go to verse</string>
+    <string name="reader_text_bigger">Larger text</string>
+    <string name="reader_text_smaller">Smaller text</string>
+    <string name="island_download">Download</string>
+    <string name="share_verse">Share</string>
+    <string name="share_look_night">Night</string>
+    <string name="share_look_paper">Paper</string>
+    <string name="share_look_sand">Sand</string>
+    <string name="share_pick_background">Background</string>
+    <string name="share_pick_ink">Text color</string>
+    <string name="share_pick_font">Font</string>
+    <string name="share_ink_white">White</string>
+    <string name="share_ink_dark">Dark</string>
+    <string name="share_ink_blue">Blue</string>
+    <string name="share_ink_gold">Gold</string>
+    <string name="share_ink_brown">Brown</string>
+    <string name="share_ink_mint">Mint</string>
+    <string name="share_from">From verse</string>
+    <string name="share_to">To verse</string>
+    <string name="share_pick_size">Text size</string>
+    <string name="hafalan_mic">Recite with mic</string>
+    <string name="hafalan_mic_stop">Stop listening</string>
+    <string name="hafalan_mic_preparing">Preparing the model… %1$d%%</string>
+    <string name="hafalan_mic_listening">Listening · %1$d of %2$d words</string>
+    <string name="learn_ask_listen">Listen, then pick the writing</string>
+    <string name="learn_ask_length">Short or long? Listen, then pick</string>
+    <string name="learn_ask_trap">Same letters. Mind the signs</string>
+    <string name="learn_ask_rule">Which rule do you hear?</string>
+    <string name="learn_ask_pick">Play the recordings, then pick the one that fits</string>
+    <string name="learn_ask_same">Is this what you hear?</string>
+    <string name="learn_ask_order">Listen, then tap in the order you hear</string>
+    <string name="learn_ask_split">Which letters make this word? Start from the right</string>
+    <string name="learn_recording">Recording %1$s</string>
+    <string name="learn_check">Check</string>
+    <!-- Learn to read as a solar system. Quotes are "words|source", each checked against its source; their order is Stages.quote. -->
+    <string name="level_link_new">Already read some? Check your level</string>
+    <string name="level_link">Check my level</string>
+    <string name="level_title">Level check</string>
+    <string name="level_progress">%1$s · question %2$d</string>
+    <string name="level_result">Your level: %1$s</string>
+    <string name="level_result_open">Everything before it is open too, just not ticked, so you can always go back.</string>
+    <string name="level_result_first">Start with the first letters and take your time.</string>
+    <string name="level_teacher">This checks letters and sounds, not pronunciation. Let a teacher hear you read.</string>
+    <string name="level_start">Start from %1$s</string>
+    <string name="solar_juz_amma">Juz Amma %1$d</string>
+    <string name="solar_moon">The Moon</string>
+    <string name="simple_next">Continue</string>
+    <string name="simple_count">%1$d of %2$d</string>
+    <string name="simple_shown">Open</string>
+    <string name="simple_hidden">Closed</string>
+    <string name="simple_fresh">Already read some? Check your level to find where to start.</string>
+    <string name="simple_offer">Running slowly?</string>
+    <string name="simple_offer_hint">The simple view is lighter for this phone. You can change it in Settings.</string>
+    <string name="simple_switch">Switch</string>
+    <string name="iqro_view">Iqro view</string>
+    <string name="iqro_view_auto">Automatic</string>
+    <string name="iqro_view_solar">3D solar system</string>
+    <string name="iqro_view_simple">Simple</string>
+    <string name="iqro_view_hint">Automatic uses the simple view on phones with little memory. The simple view has the same Iqro lessons, without the planets.</string>
+    <string name="solar_all_done">%1$d of %2$d lessons done</string>
+    <string name="solar_hint">Swipe to fly to a planet, or tap one. There, slide the moons to pick a lesson and tap it to start.</string>
+    <string name="solar_credit">Planet maps: Solar System Scope (CC BY 4.0) · Moon maps: NASA</string>
+    <string name="solar_progress">%1$s · %2$d of %3$d done</string>
+    <string name="solar_finish_first">Finish %1$s first</string>
+    <string name="solar_tap">Tap the moon or the lesson name to start</string>
+    <string name="solar_next_planet">Next planet</string>
+    <string name="solar_previous_planet">Previous planet</string>
+    <string name="solar_next_lesson">Next lesson</string>
+    <string name="solar_previous_lesson">Previous lesson</string>
+    <string-array name="planets">
+        <item>Mercury</item>
+        <item>Venus</item>
+        <item>Earth</item>
+        <item>Mars</item>
+        <item>Jupiter</item>
+        <item>Saturn</item>
+        <item>Uranus</item>
+        <item>Neptune</item>
+    </string-array>
+    <string-array name="solar_quotes">
+        <item>Recite in the name of your Lord who created.|Qur’an 96:1</item>
+        <item>Indeed, with hardship [will be] ease.|Qur’an 94:6</item>
+        <item>My Lord, increase me in knowledge.|Qur’an 20:114</item>
+        <item>Commit yourself to the Qur’an … it is surely more prone to break away than a camel in its bind.|Bukhari 5033</item>
+        <item>Recite the Qur’an with measured recitation.|Qur’an 73:4</item>
+        <item>And We have certainly made the Qur’an easy for remembrance.|Qur’an 54:17</item>
+        <item>The best among you are those who learn the Qur’an and teach it.|Bukhari 5027</item>
+        <item>One who falters in the Qur’an, and finds it difficult, will have two rewards.|Muslim 798</item>
+        <item>The most beloved deed to Allah is the most regular and constant, even if it is little.|Bukhari 6464</item>
+        <item>Knowledge cannot be acquired with sloth.|Yahya ibn Abi Kathir, in Sahih Muslim 612</item>
+        <item>Whoever recites a letter from Allah’s Book receives its reward, and ten the like of it.|Tirmidhi 2910</item>
+        <item>Whoever takes a path in search of knowledge, Allah makes easy for them a path to Paradise.|Muslim 2699</item>
+        <item>A shy person does not gain knowledge, and neither does an arrogant one.|Mujahid, in Sahih al-Bukhari, Book of Knowledge</item>
+    </string-array>
+
+    <!-- Zakat calculator -->
+    <string name="zakat_title">Zakat</string>
+    <string name="zakat_fitrah">Fitrah</string>
+    <string name="zakat_income">Salary</string>
+    <string name="zakat_wealth">Savings</string>
+    <string name="zakat_fitrah_rice">or %1$s kg of rice</string>
+    <string name="zakat_per_person">Amount per person</string>
+    <string name="zakat_fitrah_note">Zakat is the share a Muslim must give to people in need. This one is food: 2.5 kg or 3.5 litres of rice (your staple food) per person, or its value in money. You pay it if you have more than you need for the night and day of Eid. The money amount differs by region, so use the one from your mosque or local BAZNAS, the national zakat agency.</string>
+    <string name="zakat_due">Your zakat</string>
+    <string name="zakat_short">Nothing to pay yet: %1$s below the minimum</string>
+    <string name="zakat_how">2.5%% of %1$s · minimum %2$s</string>
+    <string name="zakat_salary">Salary</string>
+    <string name="zakat_bonus">Other income</string>
+    <string name="zakat_income_nisab">Minimum per month (nisab)</string>
+    <string name="zakat_income_note">The minimum is called the nisab: below it, this zakat is not due. It is counted from income before any deductions. BAZNAS, the national zakat agency, bases it on 85 grams of 14-karat gold; scholars differ on this, and with 24-karat gold the minimum is higher. Change it if you follow another figure. What you type about your income is not saved.</string>
+    <string name="zakat_gold_price">Gold price per gram</string>
+    <string name="zakat_gold_hint">24 karat, today</string>
+    <string name="zakat_need_gold">Fill in the gold price to start</string>
+    <string name="zakat_year">Kept above the minimum for a year</string>
+    <string name="zakat_not_yet">Not due yet</string>
+    <string name="zakat_need_year">Due once you have kept it above the minimum for a year</string>
+    <string name="zakat_money">Cash and savings</string>
+    <string name="zakat_gold">Gold</string>
+    <string name="zakat_silver">Silver, its value</string>
+    <string name="zakat_shares">Shares, securities</string>
+    <string name="zakat_business">Business assets</string>
+    <string name="zakat_debts">Business debts</string>
+    <string name="zakat_wealth_note">The minimum is called the nisab: the value of 85 grams of gold, which is why the gold price is needed. The year is a Hijri (Islamic) year, about 11 days shorter than a calendar year. Farming, livestock, fisheries, mining and found treasure have rules of their own and are not covered here. What you type about your wealth is not saved, only the gold price.</string>
+    <string name="zakat_estimate">An estimate. Your mosque or a zakat office can confirm it.</string>
+    <string name="zakat_baznas">BAZNAS %1$d</string>
+    <string name="zakat_own">Yours, %1$s</string>
+    <string name="zakat_old">Check for this year\'s</string>
+    <string name="zakat_business_hint">Cash, stock, receivables</string>
+    <string name="zakat_debts_hint">Short-term</string>
+    <string name="zakat_more">+ Silver, shares, business</string>
+    <string name="zakat_how_title">What does this mean?</string>
+    <string name="zakat_fitrah_what">Paid once a year at the end of Ramadan, before the Eid prayer, for everyone in your family.</string>
+    <string name="zakat_income_what">2.5% of what you earn in a month, only if it reaches a minimum.</string>
+    <string name="zakat_wealth_what">2.5% of the money, gold and investments you have kept for a year, only if they reach a minimum.</string>
+    <plurals name="zakat_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
 </resources>

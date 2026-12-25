@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Ruju</string>
     <string name="widget_card">Jadwal Shalat</string>
+    <string name="widget_orbit">Orbit Shalat</string>
     <string name="widget_row">Jadwal Shalat · Baris</string>
     <string name="widget_next">Shalat Berikutnya</string>
 
@@ -60,7 +61,7 @@
     <string name="adhan_test">Coba adzan</string>
     <string name="section_location">Lokasi</string>
     <string name="auto_location_hint">Mengikuti posisi HP</string>
-    <string name="panel_hint">Berlaku untuk widget jadwal shalat dan background Glass di widget Quran. Widget di lockscreen tetap transparan.</string>
+    <string name="panel_hint">Berlaku sekaligus untuk semua widget: jadwal shalat, target baca, dan background Glass di widget Quran. Widget di lockscreen tetap transparan.</string>
     <string name="opacity">Opasitas</string>
     <string name="imsak">Imsak</string>
     <string name="imsak_hint">Hanya saat Ramadan: pengingat sebelum puasa dimulai.</string>
@@ -80,14 +81,10 @@
         <item>Ramadan</item><item>Syawal</item><item>Zulkaidah</item><item>Zulhijah</item>
     </string-array>
     <string name="learn_title">Belajar membaca</string>
-    <string name="learn_intro">Metode Iqro: langsung baca bunyinya tanpa mengeja huruf. Selesaikan semua pelajaran sebuah jilid untuk membuka jilid berikutnya.</string>
     <string name="hijaiyah_chart_title">Tabel hijaiyah</string>
     <string name="hijaiyah_chart_subtitle">28 huruf beserta harakat pendeknya</string>
     <string name="hijaiyah_col_letter">Huruf</string>
     <string name="hijaiyah_col_name">Nama</string>
-    <string name="hijaiyah_col_a">— (a)</string>
-    <string name="hijaiyah_col_i">— (i)</string>
-    <string name="hijaiyah_col_u">— (u)</string>
     <string name="learn_quiz">Kuis %1$d / %2$d</string>
     <string name="learn_quiz_retry">Jawab benar %1$d dari %2$d soal untuk menyelesaikan pelajaran. Coba lagi!</string>
     <string name="learn_book">Iqro %1$d</string>
@@ -122,13 +119,29 @@
     <string name="home_ramadan_day">Ramadan · hari ke-%1$d</string>
     <string name="home_ramadan_in">Ramadan dimulai %1$d hari lagi</string>
     <string name="home_imsakiyah">Imsakiyah</string>
+    <string name="home_edit_title">Geser urutan · ubah ukuran</string>
+    <string name="home_edit_done">Selesai</string>
+    <string name="home_edit_reset">Reset</string>
+    <string name="home_size_small">Kecil</string>
+    <string name="home_size_medium">Sedang</string>
+    <string name="home_size_large">Besar</string>
+    <string name="home_card_streak">Rangkaian ibadah</string>
+    <string name="home_card_resize">Ubah ukuran kartu</string>
+    <string name="ramadan_imsak_label">Jadwal puasa</string>
     <string name="imsakiyah_title">Imsakiyah %1$d H</string>
     <string name="imsakiyah_day">Hari</string>
-    <string name="quran_search">Cari surah</string>
+    <string name="quran_search">Cari surah, 2:255, atau kata di ayat</string>
+    <string name="quran_bookmarks">Bookmark</string>
+    <string name="quran_bookmarks_empty">Belum ada ayat yang ditandai. Ketuk ikon bookmark pada ayat saat membaca.</string>
+    <string name="quran_bookmark_add">Simpan bookmark</string>
+    <string name="quran_bookmark_remove">Hapus bookmark</string>
+    <string name="quran_verse_results">Ayat yang cocok</string>
+    <string name="quran_verse_searching">Mencari di ayat…</string>
+    <string name="quran_search_saved_note">Mencari di %1$d/114 surah tersimpan</string>
     <string name="quran_continue">Lanjutkan membaca</string>
     <string name="quran_ayah">ayat %1$d</string>
     <string name="quran_download_all">Simpan semua surah offline (%1$d/114)</string>
-    <string name="quran_downloading">Menyimpan surah…</string>
+    <string name="quran_downloading">Menyimpan surah (%1$d/114)…</string>
     <string name="quran_surah_info">%1$d ayat, %2$s</string>
     <string name="quran_meccan">Makkiyah</string>
     <string name="quran_medinan">Madaniyah</string>
@@ -161,6 +174,8 @@
     <string name="murottal_channel">Murottal</string>
     <string name="murottal_play_button">Putar murottal</string>
     <string name="murottal_reciter">Mishary Alafasy</string>
+    <string name="murottal_set_reciter">Qari</string>
+    <string name="murottal_reciter_section">Audio Al-Quran</string>
     <string name="murottal_loading">Memuat…</string>
     <string name="murottal_basmala">Basmalah</string>
     <string name="murottal_ayah">Ayat %1$d</string>
@@ -197,6 +212,7 @@
     <string name="murottal_set_text">Tampilkan teks ayat</string>
     <string name="murottal_downloads">Kelola unduhan</string>
     <string name="murottal_downloads_total">%1$s di ponsel ini, dipakai bersama pembaca Al-Quran dan Juz Amma</string>
+    <string name="murottal_downloads_empty">Belum ada audio surah yang diunduh</string>
     <string name="murottal_downloaded_verses">%1$d dari %2$d ayat · %3$s</string>
     <string name="murottal_delete_all">Hapus semua</string>
     <string name="murottal_delete_all_confirm">Hapus semua audio bacaan yang sudah diunduh dari ponsel? Nanti bisa diunduh lagi.</string>
@@ -217,7 +233,6 @@
     <string name="murottal_menu_play">Putar</string>
     <string name="murottal_menu_next">Putar berikutnya</string>
     <string name="murottal_menu_add">Tambah ke antrean</string>
-    <string name="murottal_background">Putar di latar belakang</string>
     <string name="murottal_play_pack">Putar paket ini</string>
     <string name="puasa_title">Puasa</string>
     <string name="puasa_channel">Pencatatan puasa</string>
@@ -316,6 +331,70 @@
     <string name="puasa_period_length">Panjang</string>
     <string name="puasa_period_days">%1$d hari</string>
     <string name="puasa_period_hint">Hanya mengubah Ramadan ini. Koreksi tanggal Hijriah di Pengaturan tidak berubah.</string>
+    <string name="puasa_cal_today">Hari ini</string>
+    <string name="puasa_cal_qadha">Qadha</string>
+    <string name="puasa_cal_planned">Rencana</string>
+    <string name="puasa_cal_ramadan">Ramadan</string>
+    <string name="puasa_cal_tap_hint">Ketuk tanggal depan untuk rencanakan qadha, atau tanggal lalu untuk catat</string>
+    <string name="puasa_notif_plan_eve">Besok (%1$s) jadwal rencana puasa qadha kamu. Jangan lupa niat dan sahur ya.</string>
+    <string name="puasa_notif_plan_day">Alhamdulillah, hari ini jadi puasa qadha?</string>
+    <string name="puasa_notif_action_done">Selesai</string>
+    <plurals name="puasa_plan_count">
+        <item quantity="other">%1$d hari direncanakan</item>
+    </plurals>
+    <string name="puasa_plan_future_hint">Rencana puasa qadha. Pengingat akan muncul H-1 malam dan malam hari H.</string>
+    <string name="puasa_plan_past_hint">Rencana puasa qadha ini belum dikonfirmasi.</string>
+    <string name="puasa_plan_mark_done">Tandai selesai (Qadha)</string>
+    <string name="puasa_plan_move">Pindah tanggal</string>
+    <string name="puasa_plan_remove">Hapus rencana</string>
+    <string name="puasa_today_plan_action">Rencanakan puasa qadha hari ini</string>
+    <string name="puasa_today_done_action">Sudah puasa qadha hari ini</string>
+    <string name="puasa_setup_kicker">Mulai di sini</string>
+    <string name="puasa_setup_title">Ada hutang puasa Ramadan?</string>
+    <string name="puasa_setup_hint">Masukkan jumlah harinya, lalu pilih tanggal di kalender biar Ruju ingetin.</string>
+    <string name="puasa_setup_cta">Mulai jadwalkan</string>
+    <string name="puasa_edit_debt">Ubah</string>
+    <string name="puasa_debt_label">Hutang puasa</string>
+    <string name="puasa_debt_remaining">%1$d hari tersisa</string>
+    <string name="puasa_debt_done_all">Alhamdulillah, semua hutang puasa lunas</string>
+    <plurals name="puasa_guide_pick_more">
+        <item quantity="other">Ketuk %1$d tanggal ke depan di kalender untuk dijadwalkan ↓</item>
+    </plurals>
+    <string name="puasa_guide_all_planned">Semua hari sudah dijadwalkan · Pengingat aktif</string>
+    <string name="puasa_guide_next_plan">Semua dijadwalkan · Berikutnya: %1$s</string>
+    <string name="puasa_legend_done">Selesai</string>
+    <string name="puasa_legend_planned">Dijadwalkan</string>
+    <string name="puasa_toast_planned">Dijadwalkan untuk %1$s · Pengingat H-1 &amp; hari H aktif</string>
+    <string name="puasa_toast_unplanned">Jadwal %1$s dilepas</string>
+    <string name="puasa_past_done_prompt">Catat puasa qadha yang sudah dijalankan pada tanggal ini?</string>
+    <string name="puasa_past_done_btn">Catat selesai</string>
+    <string name="puasa_done_info">Puasa qadha tercatat selesai pada tanggal ini.</string>
+    <string name="puasa_done_undo">Batalkan catatan</string>
+    <string name="puasa_ramadan_missed_qadha">Tidak puasa · perlu diganti</string>
+    <string name="puasa_ramadan_more_options">Opsi lainnya</string>
+    <string name="puasa_settings_advanced">Lainnya</string>
+    <string name="puasa_view_history">Lihat riwayat lengkap</string>
+    <string name="puasa_edit_schedule">Atur jadwal</string>
+    <string name="puasa_edit_schedule_done">Selesai</string>
+    <string name="puasa_kind_qadha">Qadha</string>
+    <string name="puasa_kind_sunnah">Sunnah</string>
+    <string name="puasa_qadha_limit_reached">Semua hutang puasa sudah ada jadwalnya. Pilih Sunnah untuk tambah jadwal puasa.</string>
+    <string name="puasa_plan_pick_title">Jadwalkan puasa?</string>
+    <string name="puasa_plan_pick_qadha">Jadwalkan puasa Qadha</string>
+    <string name="puasa_plan_pick_sunnah">Jadwalkan puasa Sunnah</string>
+    <string name="puasa_plan_sunnah_future_hint">Rencana puasa sunnah. Pengingat akan muncul H-1 malam dan malam hari H.</string>
+    <string name="puasa_plan_sunnah_past_hint">Rencana puasa sunnah ini belum dikonfirmasi.</string>
+    <string name="puasa_plan_mark_done_sunnah">Tandai selesai (Sunnah)</string>
+    <string name="puasa_sunnah_done_info">Puasa sunnah tercatat selesai pada tanggal ini.</string>
+    <string name="puasa_today_sunnah_done">Sudah puasa Sunnah hari ini</string>
+    <string name="puasa_past_sunnah_btn">Catat Sunnah</string>
+    <string name="puasa_notif_plan_sunnah_eve">Besok (%1$s) jadwal rencana puasa sunnah kamu. Jangan lupa niat dan sahur ya.</string>
+    <string name="puasa_notif_plan_sunnah_day">Alhamdulillah, hari ini jadi puasa sunnah?</string>
+    <string name="puasa_toast_planned_qadha">Puasa Qadha dijadwalkan %1$s · Pengingat aktif</string>
+    <string name="puasa_toast_planned_sunnah">Puasa Sunnah dijadwalkan %1$s · Pengingat aktif</string>
+    <string name="puasa_edit_mode_hint">Ketuk tanggal ke depan untuk tambah atau lepas jadwal</string>
+    <string name="puasa_browse_hint">Ketuk tanggal untuk lihat detail, atau ketuk Atur jadwal</string>
+    <string name="puasa_h_sunnah">%1$s · Puasa sunnah</string>
     <string name="puasa_before_card">Ramadan sekitar %1$d hari lagi. Puasa yang masih perlu diganti: %2$d hari.</string>
     <plurals name="puasa_tile_remaining">
         <item quantity="other">Sisa %1$d hari</item>
@@ -380,7 +459,6 @@
     <string name="hafalan_full_locked">Terbuka setelah semua bagian di atas selesai</string>
     <string name="hafalan_setor">Setor hafalan</string>
     <string name="hafalan_setor_hint">Baca tiap ayat dari ingatan, lalu buka dan nilai sendiri bacaanmu</string>
-    <string name="hafalan_setor_start">Awal surah</string>
     <string name="hafalan_setor_cover">Baca ayat %1$d dari ingatan, lalu buka</string>
     <string name="hafalan_setor_reveal">Buka</string>
     <string name="hafalan_setor_how">Bagaimana bacaanmu?</string>
@@ -556,6 +634,158 @@
     <string name="baca_khatam_label">1 Al-Fatihah → 114 An-Nas</string>
     <string name="baca_juz_name">Juz %1$d</string>
     <string name="baca_next_up">Lanjut: %1$s</string>
+    <string name="mushaf_follow_preparing">Mengunduh model AI… %1$d%%</string>
+    <string name="mushaf_follow_preparing_init">Menyiapkan model AI…</string>
+    <string name="mushaf_follow_listening">Mendengarkan bacaan…</string>
+    <string name="mushaf_follow_searching">Mencari posisi…</string>
+    <string name="mushaf_follow_tracking">%1$s · ayat %2$d</string>
+    <string name="mushaf_follow_stop">Stop</string>
+    <string name="mushaf_follow_mic_denied">Izin mikrofon diperlukan untuk mendeteksi bacaanmu.</string>
+    <string name="mushaf_follow_perm_title">Baca dengan sorotan</string>
+    <string name="mushaf_follow_perm_body">Ruju memakai mikrofon untuk mendengarkan langsung di HP dan menyorot kata yang sedang dibaca. Audio tidak disimpan maupun dikirim ke mana pun.</string>
+    <string name="mushaf_follow_perm_ok">Lanjutkan</string>
 
     <string name="learn_teacher">Jangan belajar membaca Al-Qur\'an tanpa guru. Bacaanmu harus disimak dan dibetulkan langsung oleh guru yang berilmu (ustadz atau ustadzah). Aplikasi ini bukan pengganti guru, hanya pengingat untuk mengulang di antara pertemuan belajarmu.</string>
+    <string name="island_listen">Dengar</string>
+    <string name="island_follow">Simak saya</string>
+    <string name="reader_options">Opsi bacaan</string>
+    <string name="reader_show_verses">Tampilkan per ayat</string>
+    <string name="reader_show_mushaf">Tampilan mushaf</string>
+    <string name="reader_go_to_verse">Lompat ke ayat</string>
+    <string name="reader_text_bigger">Perbesar huruf</string>
+    <string name="reader_text_smaller">Perkecil huruf</string>
+    <string name="island_download">Unduh</string>
+    <string name="share_verse">Bagikan</string>
+    <string name="share_look_night">Malam</string>
+    <string name="share_look_paper">Kertas</string>
+    <string name="share_look_sand">Pasir</string>
+    <string name="share_pick_background">Latar</string>
+    <string name="share_pick_ink">Warna teks</string>
+    <string name="share_pick_font">Huruf</string>
+    <string name="share_ink_white">Putih</string>
+    <string name="share_ink_dark">Gelap</string>
+    <string name="share_ink_blue">Biru</string>
+    <string name="share_ink_gold">Emas</string>
+    <string name="share_ink_brown">Cokelat</string>
+    <string name="share_ink_mint">Mint</string>
+    <string name="share_from">Dari ayat</string>
+    <string name="share_to">Sampai ayat</string>
+    <string name="share_pick_size">Ukuran teks</string>
+    <string name="hafalan_mic">Setor pakai mikrofon</string>
+    <string name="hafalan_mic_stop">Berhenti mendengar</string>
+    <string name="hafalan_mic_preparing">Menyiapkan model… %1$d%%</string>
+    <string name="hafalan_mic_listening">Mendengarkan · %1$d dari %2$d kata</string>
+    <string name="learn_ask_listen">Dengarkan, lalu pilih tulisannya</string>
+    <string name="learn_ask_length">Pendek atau panjang? Dengarkan, lalu pilih</string>
+    <string name="learn_ask_trap">Hurufnya sama. Perhatikan tandanya</string>
+    <string name="learn_ask_rule">Hukum bacaan apa yang terdengar?</string>
+    <string name="learn_ask_pick">Putar rekamannya, lalu pilih yang cocok</string>
+    <string name="learn_ask_same">Apakah ini yang terdengar?</string>
+    <string name="learn_ask_order">Dengarkan, lalu ketuk sesuai urutan yang terdengar</string>
+    <string name="learn_ask_split">Huruf apa saja penyusunnya? Mulai dari kanan</string>
+    <string name="learn_recording">Rekaman %1$s</string>
+    <string name="learn_check">Periksa</string>
+    <!-- Learn to read as a solar system. Quotes are "words|source", each checked against its source; their order is Stages.quote. -->
+    <string name="level_link_new">Sudah bisa baca? Cek levelmu</string>
+    <string name="level_link">Cek level</string>
+    <string name="level_title">Cek level</string>
+    <string name="level_progress">%1$s · soal %2$d</string>
+    <string name="level_result">Levelmu: %1$s</string>
+    <string name="level_result_open">Semua pelajaran sebelumnya ikut terbuka tanpa dicentang, jadi bisa diulang kapan saja.</string>
+    <string name="level_result_first">Mulai dari huruf pertama, pelan-pelan saja.</string>
+    <string name="level_teacher">Tes ini mengukur huruf dan bunyi, bukan pelafalan. Minta guru menyimak bacaanmu.</string>
+    <string name="level_start">Mulai dari %1$s</string>
+    <string name="solar_juz_amma">Juz Amma %1$d</string>
+    <string name="solar_moon">Bulan</string>
+    <string name="simple_next">Lanjutkan</string>
+    <string name="simple_count">%1$d dari %2$d</string>
+    <string name="simple_shown">Terbuka</string>
+    <string name="simple_hidden">Tertutup</string>
+    <string name="simple_fresh">Sudah bisa baca? Cek levelmu untuk tahu mulai dari mana.</string>
+    <string name="simple_offer">Terasa berat?</string>
+    <string name="simple_offer_hint">Tampilan sederhana lebih ringan untuk HP ini. Bisa diubah di Pengaturan.</string>
+    <string name="simple_switch">Ganti</string>
+    <string name="iqro_view">Tampilan Iqro</string>
+    <string name="iqro_view_auto">Otomatis</string>
+    <string name="iqro_view_solar">Tata surya 3D</string>
+    <string name="iqro_view_simple">Sederhana</string>
+    <string name="iqro_view_hint">Otomatis memakai tampilan sederhana di HP dengan memori kecil. Pelajaran Iqro-nya sama, hanya tanpa planet.</string>
+    <string name="solar_all_done">%1$d dari %2$d pelajaran selesai</string>
+    <string name="solar_hint">Geser untuk terbang ke planet, atau ketuk planetnya. Di planet, geser satelitnya untuk pilih pelajaran, lalu ketuk untuk mulai.</string>
+    <string name="solar_credit">Peta planet: Solar System Scope (CC BY 4.0) · Peta satelit: NASA</string>
+    <string name="solar_progress">%1$s · %2$d dari %3$d selesai</string>
+    <string name="solar_finish_first">Selesaikan %1$s dulu</string>
+    <string name="solar_tap">Ketuk satelitnya atau nama pelajarannya untuk mulai</string>
+    <string name="solar_next_planet">Planet berikutnya</string>
+    <string name="solar_previous_planet">Planet sebelumnya</string>
+    <string name="solar_next_lesson">Pelajaran berikutnya</string>
+    <string name="solar_previous_lesson">Pelajaran sebelumnya</string>
+    <string-array name="planets">
+        <item>Merkurius</item>
+        <item>Venus</item>
+        <item>Bumi</item>
+        <item>Mars</item>
+        <item>Jupiter</item>
+        <item>Saturnus</item>
+        <item>Uranus</item>
+        <item>Neptunus</item>
+    </string-array>
+    <string-array name="solar_quotes">
+        <item>Bacalah dengan (menyebut) nama Tuhanmu yang menciptakan!|QS Al-‘Alaq: 1</item>
+        <item>Sesungguhnya beserta kesulitan ada kemudahan.|QS Al-Insyirah: 6</item>
+        <item>Ya Tuhanku, tambahkanlah ilmu kepadaku.|QS Taha: 114</item>
+        <item>Peliharalah selalu Al-Qur’an … ia lebih cepat hilang daripada unta yang terikat.|HR. Bukhari 5033</item>
+        <item>Bacalah Al-Qur’an itu dengan perlahan-lahan.|QS Al-Muzzammil: 4</item>
+        <item>Sungguh, Kami benar-benar telah memudahkan Al-Qur’an sebagai pelajaran.|QS Al-Qamar: 17</item>
+        <item>Sebaik-baik kalian adalah yang belajar Al-Qur’an dan mengajarkannya.|HR. Bukhari 5027</item>
+        <item>Orang yang membaca Al-Qur’an sedang ia kesulitan membacanya, baginya dua pahala.|HR. Muslim 798</item>
+        <item>Amalan yang paling dicintai Allah adalah yang terus-menerus walaupun sedikit.|HR. Bukhari 6464</item>
+        <item>Ilmu tidak bisa diraih dengan badan yang santai.|Yahya bin Abi Katsir, dalam Shahih Muslim 612</item>
+        <item>Siapa membaca satu huruf dari Kitab Allah, baginya satu kebaikan, dilipatgandakan sepuluh.|HR. Tirmidzi 2910</item>
+        <item>Siapa menempuh jalan untuk mencari ilmu, Allah mudahkan baginya jalan ke surga.|HR. Muslim 2699</item>
+        <item>Orang yang malu dan orang yang sombong tidak akan mempelajari ilmu.|Mujahid, dalam Shahih Bukhari, Kitab Ilmu</item>
+    </string-array>
+
+    <!-- Zakat calculator -->
+    <string name="zakat_title">Zakat</string>
+    <string name="zakat_fitrah">Fitrah</string>
+    <string name="zakat_income">Gaji</string>
+    <string name="zakat_wealth">Tabungan</string>
+    <string name="zakat_fitrah_rice">atau beras %1$s kg</string>
+    <string name="zakat_per_person">Nominal per jiwa</string>
+    <string name="zakat_fitrah_note">Zakat adalah bagian yang wajib diberikan seorang muslim kepada yang membutuhkan. Yang ini berupa makanan: beras (makanan pokok) 2,5 kg atau 3,5 liter per jiwa, atau uang yang senilai. Wajib kalau kamu punya kelebihan dari kebutuhan malam dan hari Idulfitri. Nominal uangnya berbeda tiap daerah, jadi pakai angka dari masjid atau BAZNAS (badan zakat nasional) setempat.</string>
+    <string name="zakat_due">Zakatmu</string>
+    <string name="zakat_short">Belum perlu bayar, kurang %1$s dari batas minimal</string>
+    <string name="zakat_how">2,5%% dari %1$s · batas minimal %2$s</string>
+    <string name="zakat_salary">Gaji</string>
+    <string name="zakat_bonus">Penghasilan lain</string>
+    <string name="zakat_income_nisab">Batas minimal per bulan (nisab)</string>
+    <string name="zakat_income_note">Batas minimal ini namanya nisab. Kalau penghasilanmu di bawahnya, zakat ini tidak wajib. Yang dihitung adalah penghasilan sebelum dipotong apa pun. BAZNAS (badan zakat nasional) memakai dasar 85 gram emas 14 karat. Ulama berbeda pendapat soal ini, dan dengan emas 24 karat batasnya lebih tinggi. Ubah angkanya kalau kamu mengikuti pendapat lain. Penghasilan yang kamu isi tidak disimpan.</string>
+    <string name="zakat_gold_price">Harga emas per gram</string>
+    <string name="zakat_gold_hint">24 karat, hari ini</string>
+    <string name="zakat_need_gold">Isi harga emas untuk mulai</string>
+    <string name="zakat_year">Sudah setahun di atas batas minimal</string>
+    <string name="zakat_not_yet">Belum wajib</string>
+    <string name="zakat_need_year">Wajib setelah setahun berada di atas batas minimal</string>
+    <string name="zakat_money">Uang dan tabungan</string>
+    <string name="zakat_gold">Emas</string>
+    <string name="zakat_silver">Perak, nilainya</string>
+    <string name="zakat_shares">Saham, surat berharga</string>
+    <string name="zakat_business">Aset usaha</string>
+    <string name="zakat_debts">Utang usaha</string>
+    <string name="zakat_wealth_note">Batas minimal ini namanya nisab, yaitu senilai 85 gram emas. Karena itu harga emas perlu diisi. Setahunnya memakai kalender hijriah, sekitar 11 hari lebih pendek dari kalender biasa. Pertanian, peternakan, perikanan, tambang, dan harta temuan punya aturan sendiri dan belum termasuk di sini. Harta yang kamu isi tidak disimpan, hanya harga emasnya.</string>
+    <string name="zakat_estimate">Ini perkiraan. Pastikan ke masjid atau lembaga zakat.</string>
+    <string name="zakat_baznas">BAZNAS %1$d</string>
+    <string name="zakat_own">Isianmu, %1$s</string>
+    <string name="zakat_old">Cek angka tahun ini</string>
+    <string name="zakat_business_hint">Kas, stok, piutang</string>
+    <string name="zakat_debts_hint">Jangka pendek</string>
+    <string name="zakat_more">+ Perak, saham, usaha</string>
+    <string name="zakat_how_title">Maksudnya apa?</string>
+    <string name="zakat_fitrah_what">Dibayar setahun sekali di akhir Ramadan, sebelum sholat Idulfitri, untuk setiap anggota keluarga.</string>
+    <string name="zakat_income_what">2,5% dari penghasilan sebulan, hanya kalau sudah mencapai batas minimal.</string>
+    <string name="zakat_wealth_what">2,5% dari uang, emas, dan investasi yang sudah disimpan setahun, hanya kalau mencapai batas minimal.</string>
+    <plurals name="zakat_people">
+        <item quantity="other">%1$d jiwa</item>
+    </plurals>
 </resources>

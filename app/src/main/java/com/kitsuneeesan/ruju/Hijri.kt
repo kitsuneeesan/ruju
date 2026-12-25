@@ -13,6 +13,10 @@ object Hijri {
 
     fun setOffset(c: Context, days: Int) = Shalat.prefs(c).edit().putInt("hijri_offset", days.coerceIn(-1, 1)).apply()
 
+    /** Effective Gregorian date for the Hijri calendar: advances to the next day once [maghrib] begins. */
+    fun effectiveDate(now: LocalDateTime, maghrib: LocalTime): LocalDate =
+        if (now.toLocalTime() >= maghrib) now.toLocalDate().plusDays(1) else now.toLocalDate()
+
     fun date(d: LocalDate, offset: Int): HijrahDate = HijrahDate.from(d.plusDays(offset.toLong()))
 
     fun isRamadan(d: LocalDate, offset: Int) = date(d, offset).get(ChronoField.MONTH_OF_YEAR) == 9

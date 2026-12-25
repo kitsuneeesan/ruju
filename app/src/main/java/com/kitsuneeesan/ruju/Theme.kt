@@ -48,11 +48,10 @@ internal object RujuColors {
     val inactive = Color(0xFF5D6680)
 }
 
-/** Fixed night and dawn palettes, following the device appearance. */
+/** Fixed night and dawn palettes, following the device appearance unless [dark] says otherwise. */
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
+fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val c = RujuColors
-    val dark = isSystemInDarkTheme()
     val scheme = if (dark) darkColorScheme(
         primary = c.accent, onPrimary = c.bg, primaryContainer = Color(0xFF1B2A42), onPrimaryContainer = c.accent,
         secondary = c.gold, onSecondary = c.bg, secondaryContainer = Color(0xFF30291C), onSecondaryContainer = c.gold,

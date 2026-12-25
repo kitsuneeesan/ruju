@@ -53,7 +53,7 @@ class MurottalService : MediaSessionService() {
             while (true) {
                 val k = wanted.take()
                 inFlight = k
-                val ok = have(k) || (canDownload() && Audio.fetch(Audio.url(k.first, k.second), Audio.file(this, k.first, k.second)))
+                val ok = have(k) || (canDownload() && Audio.fetch(Audio.url(this, k.first, k.second), Audio.file(this, k.first, k.second)))
                 inFlight = null
                 main.post { fetched(k, ok) }
             }
@@ -90,7 +90,7 @@ class MurottalService : MediaSessionService() {
         val (s, a) = key(p)
         return MediaItem.Builder().setMediaId("${p.index}:${Murottal.queue[p.index]}:${p.ayah}")
             .setUri(Uri.fromFile(Audio.file(this, s, a)))
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(title(p)).setArtist(ARTIST).setAlbumTitle(Murottal.name).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(title(p)).setArtist(Audio.reciter(this).displayName).setAlbumTitle(Murottal.name).build())
             .build()
     }
 
@@ -162,6 +162,11 @@ class MurottalService : MediaSessionService() {
         extend()
     }
 
+    /** Reciter changed: reload the active queue from the new reciter's folder. */
+    fun reciterChanged() {
+        if (Murottal.queue.isNotEmpty()) go(Murottal.pos, exoPlaying())
+    }
+
     /** Puts the next ready verses after the player's last, within the look-ahead from where it plays, and fetches the rest. */
     private fun extend() {
         if (exo.mediaItemCount == 0 || Murottal.queue.isEmpty()) return
@@ -218,7 +223,7 @@ class MurottalService : MediaSessionService() {
             var done = all.count(::have)
             for (k in all) {
                 if (have(k)) continue
-                if (!canDownload() || !Audio.fetch(Audio.url(k.first, k.second), Audio.file(this, k.first, k.second))) {
+                if (!canDownload() || !Audio.fetch(Audio.url(this, k.first, k.second), Audio.file(this, k.first, k.second))) {
                     main.post { Murottal.queueDownload = null; Murottal.message = blocked() }
                     return@execute
                 }
@@ -431,7 +436,6 @@ class MurottalService : MediaSessionService() {
         val pending = mutableListOf<MurottalService.() -> Unit>()
         private const val CLOSE = "com.kitsuneeesan.ruju.MUROTTAL_CLOSE"
         private const val CHANNEL = "murottal"
-        private const val ARTIST = "Mishary Alafasy"
         const val FADE_MS = 5000L
         private val NAV = setOf(
             Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_PREVIOUS,

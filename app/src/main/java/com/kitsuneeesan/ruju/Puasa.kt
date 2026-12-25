@@ -20,6 +20,9 @@ enum class Reason(val code: String) { SICK("sick"), MENSTRUATION("menstruation")
 /** A made-up day: a fast (QADHA) or settled another way (OTHER, e.g. fidyah, without Ruju judging which). */
 enum class DoneKind(val code: String) { QADHA("qadha"), OTHER("other") }
 
+/** Kind of scheduled fasting plan: making up owed Ramadan days (capped to remaining debt) or voluntary Sunnah. */
+enum class PlanKind(val code: String) { QADHA("qadha"), SUNNAH("sunnah") }
+
 /**
  * A Ramadan as kept for the user: its Hijri [year], first day [start] (epoch day) and [length] (29 or 30). Saved the
  * first time something is recorded in it, so changing the Hijri day correction later doesn't move it; the user can
@@ -40,11 +43,23 @@ data class DayRec(
 /** Why a date can't be a made-up fast. */
 enum class QadhaError { RAMADAN, EID, TASHRIQ, FUTURE, DUPLICATE }
 
-/** The two kinds of reminder: each evening of Ramadan not yet recorded, and 30 and 7 days before the next Ramadan while days are owed. */
-enum class PuasaAlarmKind { DAILY, BEFORE }
+/**
+ * Kinds of fasting reminders:
+ * - [DAILY]: each evening of Ramadan not yet recorded
+ * - [BEFORE]: 30 and 7 days before the next Ramadan while days are owed
+ * - [PLAN_EVE]: evening before a planned qadha date (niyyah & sahur prep)
+ * - [PLAN_DAY]: evening of a planned qadha date (quick confirmation)
+ */
+enum class PuasaAlarmKind { DAILY, BEFORE, PLAN_EVE, PLAN_DAY }
 
-/** A reminder due [at]: for the Ramadan day [date] (DAILY), or before the Ramadan starting on [date], [daysBefore] days ahead. */
-data class PuasaAlarm(val kind: PuasaAlarmKind, val at: LocalDateTime, val date: LocalDate, val daysBefore: Int = 0)
+/** A reminder due [at]: for Ramadan [date] (DAILY), before Ramadan (BEFORE), or a planned fast (PLAN_EVE/PLAN_DAY). */
+data class PuasaAlarm(
+    val kind: PuasaAlarmKind,
+    val at: LocalDateTime,
+    val date: LocalDate,
+    val daysBefore: Int = 0,
+    val planKind: PlanKind? = null,
+)
 
 /**
  * Keeping track of Ramadan fasts and making them up, without judging: only what the user confirms counts. What is owed
@@ -61,6 +76,17 @@ object Puasa {
         days.filter { it.qadha == Qadha.YES }.forEach { m.merge(it.year, 1, Int::plus) }
         owed.forEach { (y, n) -> if (n > 0) m.merge(y, n, Int::plus) }
         return m
+    }
+
+    /** Computes the `(year, newDays)` update for a simple +/- stepper over manual [owed] entries. */
+    fun adjustManualOwed(owed: Map<Int, Int>, defaultYear: Int, delta: Int): Pair<Int, Int>? {
+        if (delta == 0) return null
+        if (delta > 0) {
+            val next = ((owed[defaultYear] ?: 0) + delta).coerceAtMost(30)
+            return defaultYear to next
+        }
+        val latest = owed.entries.filter { it.value > 0 }.maxByOrNull { it.key } ?: return null
+        return latest.key to (latest.value + delta).coerceAtLeast(0)
     }
 
     class YearBalance(val year: Int, val owed: Int, val paid: Int) { val remaining get() = owed - paid }
@@ -117,12 +143,8 @@ object Puasa {
 
     // ---- Making up days ----------------------------------------------------------------------------------------
 
-    /**
-     * Why [date] can't be a made-up fast, or null. Not in Ramadan (the kept period, else the calendar's), on neither
-     * Eid nor the days of Tashriq (by the Hijri date under [offset]), not yet to come, and not a date that already has
-     * one ([editing]: the date of the record being changed).
-     */
-    fun validQadhaDate(date: LocalDate, today: LocalDate, saved: Map<Int, RamadanPeriod>, offset: Int, done: Set<Long>, editing: Long? = null): QadhaError? {
+    /** Shared check for days when qadha fasting is forbidden or already completed on [date]. */
+    private fun forbiddenOrDuplicate(date: LocalDate, saved: Map<Int, RamadanPeriod>, offset: Int, done: Set<Long>, editing: Long? = null): QadhaError? {
         val e = date.toEpochDay()
         val h = Hijri.date(date, offset)
         val month = h.get(ChronoField.MONTH_OF_YEAR)
@@ -131,9 +153,38 @@ object Puasa {
         fun on(id: String) = IslamicDays.ANNUAL.first { it.id == id }.let { month == it.month && day in it.from..it.to }
         if (on("eidfitr") || on("eidadha")) return QadhaError.EID
         if (on("tashriq")) return QadhaError.TASHRIQ
-        if (date.isAfter(today)) return QadhaError.FUTURE
         if (e in done && e != editing) return QadhaError.DUPLICATE
         return null
+    }
+
+    /**
+     * Why [date] can't be a made-up fast, or null. Not in Ramadan (the kept period, else the calendar's), on neither
+     * Eid nor the days of Tashriq (by the Hijri date under [offset]), not yet to come, and not a date that already has
+     * one ([editing]: the date of the record being changed).
+     */
+    fun validQadhaDate(date: LocalDate, today: LocalDate, saved: Map<Int, RamadanPeriod>, offset: Int, done: Set<Long>, editing: Long? = null): QadhaError? {
+        forbiddenOrDuplicate(date, saved, offset, done, editing)?.let { return it }
+        if (date.isAfter(today)) return QadhaError.FUTURE
+        return null
+    }
+
+    /** Why [date] can't be planned as an upcoming/current fast, or null. Allows today and future valid days. */
+    fun validPlanDate(
+        date: LocalDate,
+        saved: Map<Int, RamadanPeriod>,
+        offset: Int,
+        done: Set<Long>,
+        sunnahDone: Set<Long> = emptySet(),
+    ): QadhaError? {
+        forbiddenOrDuplicate(date, saved, offset, done)?.let { return it }
+        if (date.toEpochDay() in sunnahDone) return QadhaError.DUPLICATE
+        return null
+    }
+
+    /** Whether another Qadha target date can be added without exceeding [balanceRemaining]. */
+    fun canPlanQadha(balanceRemaining: Int, plans: Map<Long, PlanKind>, done: Set<Long>): Boolean {
+        val activeQadha = plans.count { (e, k) -> k == PlanKind.QADHA && e !in done }
+        return activeQadha < balanceRemaining
     }
 
     // ---- Recap --------------------------------------------------------------------------------------------------
@@ -160,18 +211,22 @@ object Puasa {
 
     const val DEFAULT_REMIND_MINUTES = 20 * 60
     private val BEFORE_TIME = LocalTime.of(9, 0)
+    private val PLAN_EVE_TIME = LocalTime.of(20, 0)
+    private val PLAN_DAY_TIME = LocalTime.of(19, 30)
     val BEFORE_DAYS = listOf(30, 7)
 
     /** The card and the notifications ahead of Ramadan: only while days are still owed. */
     fun beforeCard(daysUntil: Int, remaining: Int) = remaining > 0 && daysUntil in 1..BEFORE_DAYS.first()
 
     /**
-     * The next reminder after [now]: each Ramadan day's evening not yet [recorded] (when [daily]), and 30 and 7 days
-     * before each Ramadan in [periods] (when [before] and something is [remaining]).
+     * The next reminder after [now]: each Ramadan day's evening not yet [recorded] (when [daily]), 30 and 7 days
+     * before each Ramadan in [periods] (when [before] and something is [remaining]), plus H-1 evening and day-of
+     * evening reminders for every planned fast in [plans] not yet completed in [done] or [sunnahDone].
      */
     fun nextAlarm(
         now: LocalDateTime, daily: Boolean, dailyMinutes: Int, before: Boolean,
         periods: Collection<RamadanPeriod>, recorded: Set<Long>, remaining: Int,
+        plans: Map<Long, PlanKind>, done: Set<Long> = emptySet(), sunnahDone: Set<Long> = emptySet(),
     ): PuasaAlarm? {
         val found = mutableListOf<PuasaAlarm>()
         val time = LocalTime.of(dailyMinutes / 60, dailyMinutes % 60)
@@ -187,12 +242,37 @@ object Puasa {
                 if (at.isAfter(now)) found += PuasaAlarm(PuasaAlarmKind.BEFORE, at, first, n)
             }
         }
+        for ((e, pKind) in plans) {
+            if (e in done || e in sunnahDone) continue
+            val target = LocalDate.ofEpochDay(e)
+            val eveAt = target.minusDays(1).atTime(PLAN_EVE_TIME)
+            if (eveAt.isAfter(now)) found += PuasaAlarm(PuasaAlarmKind.PLAN_EVE, eveAt, target, planKind = pKind)
+            val dayAt = target.atTime(PLAN_DAY_TIME)
+            if (dayAt.isAfter(now)) found += PuasaAlarm(PuasaAlarmKind.PLAN_DAY, dayAt, target, planKind = pKind)
+        }
         return found.minByOrNull { it.at }
     }
 
+    /** Convenience overload treating a bare date set as Qadha plans. */
+    fun nextAlarm(
+        now: LocalDateTime, daily: Boolean, dailyMinutes: Int, before: Boolean,
+        periods: Collection<RamadanPeriod>, recorded: Set<Long>, remaining: Int,
+        plans: Set<Long> = emptySet(), done: Set<Long> = emptySet(),
+    ): PuasaAlarm? = nextAlarm(
+        now, daily, dailyMinutes, before, periods, recorded, remaining,
+        plans.associateWith { PlanKind.QADHA }, done,
+    )
+
     // ---- Storage format: key -> JSON ----------------------------------------------------------------------------
 
-    class Data(val periods: Map<Int, RamadanPeriod>, val days: Map<Long, DayRec>, val owed: Map<Int, Int>, val done: Map<Long, DoneKind>) {
+    class Data(
+        val periods: Map<Int, RamadanPeriod>,
+        val days: Map<Long, DayRec>,
+        val owed: Map<Int, Int>,
+        val done: Map<Long, DoneKind>,
+        val plans: Map<Long, PlanKind> = emptyMap(),
+        val sunnahDone: Set<Long> = emptySet(),
+    ) {
         val balance get() = balance(days.values, owed, done.keys)
     }
 
@@ -201,10 +281,14 @@ object Puasa {
         .put("qadha", d.qadha?.code).put("reason", d.reason?.code).put("kept", d.kept).toString()
     fun encodeOwed(days: Int) = JSONObject().put("days", days).toString()
     fun encode(k: DoneKind) = JSONObject().put("kind", k.code).toString()
+    fun encodePlan(kind: PlanKind = PlanKind.QADHA) = JSONObject().put("kind", kind.code).toString()
+    fun encodeSunnahDone() = JSONObject().put("done", true).toString()
 
-    /** Reads every "period:", "day:", "owed:" and "done:" entry; an entry that doesn't read is left out. */
+    /** Reads every "period:", "day:", "owed:", "done:", "plan:" and "sunnah:" entry; invalid ones are skipped. */
     fun decode(all: Map<String, String?>): Data {
-        val periods = HashMap<Int, RamadanPeriod>(); val days = HashMap<Long, DayRec>(); val owed = HashMap<Int, Int>(); val done = HashMap<Long, DoneKind>()
+        val periods = HashMap<Int, RamadanPeriod>(); val days = HashMap<Long, DayRec>()
+        val owed = HashMap<Int, Int>(); val done = HashMap<Long, DoneKind>()
+        val plans = HashMap<Long, PlanKind>(); val sunnahDone = HashSet<Long>()
         for ((key, json) in all) {
             val (kind, id) = key.split(":", limit = 2).takeIf { it.size == 2 } ?: continue
             val n = id.toLongOrNull() ?: continue
@@ -221,9 +305,11 @@ object Puasa {
                 }
                 "owed" -> owed[n.toInt()] = j.optInt("days").coerceAtLeast(0)
                 "done" -> done[n] = DoneKind.entries.firstOrNull { it.code == j.optString("kind") } ?: DoneKind.QADHA
+                "plan" -> plans[n] = PlanKind.entries.firstOrNull { it.code == j.optString("kind") } ?: PlanKind.QADHA
+                "sunnah" -> sunnahDone += n
             }
         }
-        return Data(periods, days, owed, done)
+        return Data(periods, days, owed, done, plans, sunnahDone)
     }
 
     // ---- On the phone -------------------------------------------------------------------------------------------
@@ -251,9 +337,34 @@ object Puasa {
     /** Days owed by hand for Hijri [year]; 0 removes it. */
     fun setOwed(c: Context, year: Int, days: Int) = edit(c) { if (days > 0) putString("owed:$year", encodeOwed(days)) else remove("owed:$year") }
 
-    fun setDone(c: Context, date: Long, kind: DoneKind) = edit(c) { putString("done:$date", encode(kind)) }
+    fun adjustOwed(c: Context, defaultYear: Int, delta: Int) {
+        val (year, next) = adjustManualOwed(load(c).owed, defaultYear, delta) ?: return
+        setOwed(c, year, next)
+    }
+
+    fun setDone(c: Context, date: Long, kind: DoneKind) = edit(c) {
+        putString("done:$date", encode(kind))
+        remove("plan:$date")
+        remove("sunnah:$date")
+    }
 
     fun removeDone(c: Context, date: Long) = edit(c) { remove("done:$date") }
+
+    fun setSunnahDone(c: Context, date: Long) = edit(c) {
+        putString("sunnah:$date", encodeSunnahDone())
+        remove("plan:$date")
+    }
+
+    fun removeSunnahDone(c: Context, date: Long) = edit(c) { remove("sunnah:$date") }
+
+    fun addPlan(c: Context, date: Long, kind: PlanKind = PlanKind.QADHA) = edit(c) { putString("plan:$date", encodePlan(kind)) }
+
+    fun removePlan(c: Context, date: Long) = edit(c) { remove("plan:$date") }
+
+    fun movePlan(c: Context, from: Long, to: Long, kind: PlanKind = PlanKind.QADHA) = edit(c) {
+        remove("plan:$from")
+        putString("plan:$to", encodePlan(kind))
+    }
 
     fun setPeriod(c: Context, p: RamadanPeriod) = edit(c) { putString("period:${p.year}", encode(p)) }
 

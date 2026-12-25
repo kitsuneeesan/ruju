@@ -18,9 +18,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -68,12 +66,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -92,18 +92,37 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 
 /** Where the phone is, in memory only; [precise] when it came from the location sensors rather than the saved city. */
 private class Place(val lat: Double, val lon: Double, val precise: Boolean)
 
-private fun locate(c: Context): Place? {
-    if (Shalat.hasLocation(c)) Shalat.currentLocation(c)?.let { return Place(it.latitude, it.longitude, true) }
+/** Instant non-blocking location from OS last-known fix or saved Qibla coordinates. */
+private fun fastPlace(c: Context): Place? {
+    Shalat.lastKnownLocation(c)?.let {
+        Shalat.saveCoords(c, it.latitude, it.longitude, true)
+        return Place(it.latitude, it.longitude, true)
+    }
+    return Shalat.savedCoords(c)?.let { (lat, lon, precise) -> Place(lat, lon, precise) }
+}
+
+/** Blocking fresh fix (or Geocoder fallback for saved city) used to refine [fastPlace]. */
+private fun freshPlace(c: Context): Place? {
+    if (Shalat.hasLocation(c)) {
+        Shalat.currentLocation(c, maxAgeMs = 2 * 60_000L, timeoutSec = 4L)?.let {
+            Shalat.saveCoords(c, it.latitude, it.longitude, true)
+            return Place(it.latitude, it.longitude, true)
+        }
+    }
     if (!Geocoder.isPresent()) return null
     val (province, city) = Shalat.location(c)
     @Suppress("DEPRECATION")
     return runCatching { Geocoder(c).getFromLocationName("$city, $province, Indonesia", 1)?.firstOrNull() }.getOrNull()
-        ?.let { Place(it.latitude, it.longitude, false) }
+        ?.let {
+            Shalat.saveCoords(c, it.latitude, it.longitude, false)
+            Place(it.latitude, it.longitude, false)
+        }
 }
 
 /**
@@ -117,13 +136,14 @@ fun QiblaScreen(onBack: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var askedPermission by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askedPermission = true; attempt++ }
-    var here by remember { mutableStateOf<Place?>(null) }
-    var locating by remember { mutableStateOf(true) }
+    var here by remember { mutableStateOf(fastPlace(context)) }
+    var locating by remember { mutableStateOf(here == null) }
     LaunchedEffect(attempt) {
         // Ask for location first (once); without it the saved city stands in.
         if (!Shalat.hasLocation(context) && !askedPermission) { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION); return@LaunchedEffect }
-        locating = true
-        here = withContext(Dispatchers.IO) { locate(context) } ?: here
+        if (here == null) here = fastPlace(context)
+        locating = here == null
+        here = withContext(Dispatchers.IO) { freshPlace(context) } ?: here
         locating = false
     }
     val bearing = here?.let { Qibla.bearing(it.lat, it.lon) }
@@ -138,8 +158,12 @@ fun QiblaScreen(onBack: () -> Unit) {
     DisposableEffect(Unit) {
         val sm = context.getSystemService(SensorManager::class.java)
         val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
         if (sensor == null) { hasSensor = false; return@DisposableEffect onDispose {} }
         val rotation = FloatArray(9); val remapped = FloatArray(9); val orientation = FloatArray(3)
+        var filtered: Double? = null
+        var lastEventNs = 0L
+        var lastPublishNs = 0L
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
                 SensorManager.getRotationMatrixFromVector(rotation, e.values)
@@ -152,7 +176,15 @@ fun QiblaScreen(onBack: () -> Unit) {
                 SensorManager.remapCoordinateSystem(rotation, x, y, remapped)
                 SensorManager.getOrientation(remapped, orientation)
                 val now = (Math.toDegrees(orientation[0].toDouble()) + 360) % 360
-                heading = heading?.let { (it + 0.15 * Qibla.turn(it, now) + 360) % 360 } ?: now
+                val dt = if (lastEventNs == 0L) 0.0 else ((e.timestamp - lastEventNs) / 1e9).coerceIn(0.0, 0.25)
+                lastEventNs = e.timestamp
+                val alpha = if (dt <= 0.0) 1.0 else (1.0 - exp(-dt / 0.08))
+                val next = filtered?.let { (it + alpha * Qibla.turn(it, now) + 360) % 360 } ?: now
+                filtered = next
+                if (lastPublishNs == 0L || e.timestamp - lastPublishNs >= 16_000_000L) {
+                    lastPublishNs = e.timestamp
+                    heading = next
+                }
             }
             override fun onAccuracyChanged(s: Sensor, a: Int) {}
         }
@@ -200,7 +232,7 @@ fun QiblaScreen(onBack: () -> Unit) {
                     Text("$q°", Modifier.padding(top = 2.dp), fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-.02).em)
                     Text(stringResource(R.string.qibla_city_distance, city, distanceKm), fontSize = 13.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center)
                     if (hasSensor) {
-                        Dial(trueHeading ?: 0.0, bearing, accent, Modifier.padding(top = 30.dp).widthIn(max = 300.dp).fillMaxWidth())
+                        Dial(trueHeading, bearing, accent, Modifier.padding(top = 30.dp).widthIn(max = 300.dp).fillMaxWidth())
                         val turnText = when {
                             turn == null -> stringResource(R.string.qibla_no_sensor)
                             aligned -> stringResource(R.string.qibla_aligned)
@@ -265,7 +297,7 @@ private fun ColumnScope.Calibrate(compass: Int, locating: Boolean, here: Place?,
             Modifier.padding(top = 6.dp), color = if (here?.precise == true) c.primary else c.onSurfaceVariant, style = MaterialTheme.typography.titleSmall,
         )
     }
-    Button(onDone, Modifier.fillMaxWidth(), enabled = !locating && here != null) { Text(stringResource(R.string.qibla_cal_done)) }
+    Button(onDone, Modifier.fillMaxWidth(), enabled = here != null) { Text(stringResource(R.string.qibla_cal_done)) }
 }
 
 /** A phone sweeping along a figure 8, the motion that calibrates a compass. */
@@ -302,13 +334,32 @@ private val SettleEasing = CubicBezierEasing(.3f, .7f, .3f, 1f)
  * follows the sensor on a spring, the short way round past north. Decorative; the pill under it says the same.
  */
 @Composable
-private fun Dial(heading: Double, qibla: Double, accent: Color, modifier: Modifier = Modifier) {
+private fun Dial(heading: Double?, qibla: Double, accent: Color, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     val still = reduceMotion()
-    val spin = remember { Animatable(heading.toFloat()) }
-    LaunchedEffect(heading) {
-        val to = spin.targetValue + Qibla.turn(spin.targetValue.toDouble(), heading).toFloat()
-        if (still) spin.snapTo(to) else spin.animateTo(to, spring(stiffness = Spring.StiffnessLow))
+    val latestHeading by rememberUpdatedState(heading)
+    var spin by remember { mutableFloatStateOf((heading ?: 0.0).toFloat()) }
+    var initialized by remember { mutableStateOf(heading != null) }
+    // Frame-paced smoothing never cancels/restarts when high-rate sensors (100+ Hz) report every frame.
+    LaunchedEffect(still) {
+        var lastNanos = 0L
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val target = latestHeading
+                if (target != null) {
+                    if (!initialized || still || lastNanos == 0L) {
+                        spin = if (!initialized) target.toFloat() else spin + Qibla.turn(spin.toDouble(), target).toFloat()
+                        initialized = true
+                    } else {
+                        val dt = ((frameNanos - lastNanos) / 1e9).coerceIn(0.0, 0.1)
+                        val diff = Qibla.turn(spin.toDouble(), target)
+                        val step = 1.0 - exp(-dt / 0.09)
+                        spin = (spin + diff * step).toFloat()
+                    }
+                }
+                lastNanos = frameNanos
+            }
+        }
     }
     val settle = remember { Animatable(if (still) 0f else -38f) }
     LaunchedEffect(Unit) {
@@ -327,12 +378,12 @@ private fun Dial(heading: Double, qibla: Double, accent: Color, modifier: Modifi
             drawCircle(c.onSurface.copy(alpha = .05f), 140 * u, o, style = Stroke(line))
             drawCircle(c.onSurface.copy(alpha = .015f), 130 * u, o)
             drawCircle(c.onSurface.copy(alpha = .08f), 130 * u, o, style = Stroke(line))
-            val card = -spin.value
+            val card = -spin
             for (deg in 0 until 360 step 5) drawLine(c.onSurface.copy(alpha = .28f), at(card + deg, 130f), at(card + deg, if (deg % 30 == 0) 114f else 122f), line)
             // Fixed: where the phone points.
             drawLine(c.onSurface.copy(alpha = .35f), o, at(0f, 116f), line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * u, 4 * u)))
             drawPath(Path().apply { val t = at(0f, 144f); moveTo(t.x, t.y); lineTo(t.x - 5 * u, t.y + 9 * u); lineTo(t.x + 5 * u, t.y + 9 * u); close() }, c.onSurfaceVariant)
-            val needle = Qibla.turn(spin.value.toDouble(), qibla).toFloat() + settle.value
+            val needle = Qibla.turn(spin.toDouble(), qibla).toFloat() + settle.value
             drawArc(accent.copy(alpha = .1f), -90f, needle, true, Offset(o.x - 90 * u, o.y - 90 * u), Size(180 * u, 180 * u))
             drawLine(accent, o, at(needle, 128f), 1.5.dp.toPx())
             val mark = at(needle, 142f)
@@ -344,7 +395,7 @@ private fun Dial(heading: Double, qibla: Double, accent: Color, modifier: Modifi
         // Upright letters riding the card.
         points.forEachIndexed { i, label ->
             Text(label, Modifier.offset {
-                val a = Math.toRadians((i * 90 - spin.value).toDouble())
+                val a = Math.toRadians((i * 90 - spin).toDouble())
                 val r = 100 * unit.toPx()
                 IntOffset((r * sin(a)).roundToInt(), (-r * cos(a)).roundToInt())
             }, fontSize = 13.sp, fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal, color = if (i == 0) c.onSurface else c.onSurfaceVariant)
